@@ -14,7 +14,7 @@ npm run dev     # servidor local en http://localhost:4173
 
 ## Publicar con Vercel (después de subir a GitHub)
 
-1. Desde Vercel → **Add New → Project**, importa `GrupoJuegos/la-vuelta-de-pipo` una vez creado.
+1. Desde Vercel → **Add New → Project**, importa `GrupoJuegos/La-vuelta` ya creado.
 2. Framework Preset: **Other**.
 3. Build Command: `npm run build`.
 4. Output Directory: `dist`.
