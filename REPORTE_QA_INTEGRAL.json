@@ -1,0 +1,276 @@
+{
+  "tests": [
+    {
+      "test": "arranque_menu",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "recursos_45_cargados",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "metrics_24",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "escala_protagonista_58",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "npc_mama_56",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "npc_dueno_56",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "pescador_sentado_39",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "jefes_112_114",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "dialogo_inicial",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "control_escena_jugar",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "movimiento_derecha",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "salto",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "pausa_teclado",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "pausa_congela_fisica",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "reanudar",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "mundo_1_carga_y_fisica",
+      "status": "PASS",
+      "detail": "{'world': 0, 'hp': 6, 'enemies': 11, 'platforms': 15, 'pickups': 56}"
+    },
+    {
+      "test": "mundo_2_carga_y_fisica",
+      "status": "PASS",
+      "detail": "{'world': 1, 'hp': 6, 'enemies': 9, 'platforms': 30, 'pickups': 54}"
+    },
+    {
+      "test": "mundo_3_carga_y_fisica",
+      "status": "PASS",
+      "detail": "{'world': 2, 'hp': 6, 'enemies': 12, 'platforms': 30, 'pickups': 39}"
+    },
+    {
+      "test": "mundo_4_carga_y_fisica",
+      "status": "PASS",
+      "detail": "{'world': 3, 'hp': 6, 'enemies': 8, 'platforms': 38, 'pickups': 39}"
+    },
+    {
+      "test": "mundo_5_carga_y_fisica",
+      "status": "PASS",
+      "detail": "{'world': 4, 'hp': 6, 'enemies': 9, 'platforms': 24, 'pickups': 39}"
+    },
+    {
+      "test": "invulnerabilidad_sin_doble_dano",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "powerup_velocidad",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "monedas_recolectables",
+      "status": "PASS",
+      "detail": "{'taken': True, 'before': 0, 'after': 1}"
+    },
+    {
+      "test": "meta_mundo_1_se_completa_al_tocarla",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "transicion_real_mundo_1_a_2",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "mono_roba_moneda",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "mono_guarda_moneda",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "mono_suelta_moneda_al_ser_derrotado",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "powerup_expira",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "caida_al_agua_quita_vida_y_reaparece",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "game_over_al_perder_vidas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "reintentar_restaurar_vidas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "checkpoints_son_persistidos",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "continuar_habilitado_con_checkpoint",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "continuar_desde_checkpoint",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "plataforma_fragil_existe",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "plataforma_se_rompe",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "plataforma_reaparece",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "meta_bloqueada_con_jefe_vivo",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "golpe_real_jefe_1_sin_debug_damage",
+      "status": "PASS",
+      "detail": "{'hp': 2}"
+    },
+    {
+      "test": "fase_2_gallina",
+      "status": "PASS",
+      "detail": "{'hp': 1}"
+    },
+    {
+      "test": "gallina_derrotada_por_controles",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "radioloco_hp_2",
+      "status": "PASS",
+      "detail": "{'expected': 2, 'actual': 2}"
+    },
+    {
+      "test": "radioloco_hp_1",
+      "status": "PASS",
+      "detail": "{'expected': 1, 'actual': 1}"
+    },
+    {
+      "test": "radioloco_hp_0",
+      "status": "PASS",
+      "detail": "{'expected': 0, 'actual': 0}"
+    },
+    {
+      "test": "radioloco_derrotado",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "dialogo_final_del_arroz",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "pantalla_final",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "final_con_animacion_canvas",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "errores_js_cero",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "test": "errores_consola_cero",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "test": "movil_botones_visibles",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "movil_derecha_responde",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "movil_sin_excepciones_js",
+      "status": "PASS",
+      "detail": "[]"
+    }
+  ],
+  "passed": 54,
+  "failed": 0
+}

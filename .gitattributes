@@ -1,0 +1,6 @@
+*.png binary
+*.gif binary
+*.jpg binary
+*.webp binary
+*.zip binary
+* text=auto

@@ -1,0 +1,50 @@
+{
+  "checks": [
+    {
+      "world": 0,
+      "x": 4160,
+      "max": 4160,
+      "scene": "cleared",
+      "goal": 4150,
+      "stalled": 0,
+      "life": 6
+    },
+    {
+      "world": 1,
+      "x": 3983,
+      "max": 3983,
+      "scene": "cleared",
+      "goal": 3985,
+      "stalled": 0,
+      "life": 6
+    },
+    {
+      "world": 2,
+      "x": 4289,
+      "max": 4289,
+      "scene": "cleared",
+      "goal": 4325,
+      "stalled": 0,
+      "life": 6
+    },
+    {
+      "world": 3,
+      "x": 4346,
+      "max": 4346,
+      "scene": "cleared",
+      "goal": 4380,
+      "stalled": 1,
+      "life": 4
+    },
+    {
+      "world": 4,
+      "x": 4385,
+      "max": 4385,
+      "scene": "dialogue",
+      "goal": 4420,
+      "stalled": 0,
+      "life": 6
+    }
+  ],
+  "passed": 5
+}

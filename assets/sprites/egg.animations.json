@@ -1,0 +1,29 @@
+{
+  "frameWidth": 22,
+  "frameHeight": 26,
+  "columns": 7,
+  "rows": 3,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "fall": {
+      "row": 1,
+      "start": 7,
+      "frames": 5,
+      "fps": 8,
+      "loop": false
+    },
+    "death": {
+      "row": 2,
+      "start": 14,
+      "frames": 7,
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

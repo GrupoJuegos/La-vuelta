@@ -1,0 +1,64 @@
+{
+  "frameWidth": 40,
+  "frameHeight": 48,
+  "columns": 8,
+  "rows": 8,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 2,
+      "fps": 8,
+      "loop": true
+    },
+    "cast": {
+      "row": 1,
+      "start": 8,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "line_tension": {
+      "row": 2,
+      "start": 16,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "reel": {
+      "row": 3,
+      "start": 24,
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    },
+    "talk": {
+      "row": 4,
+      "start": 32,
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    },
+    "interact": {
+      "row": 5,
+      "start": 40,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "shrug": {
+      "row": 6,
+      "start": 48,
+      "frames": 2,
+      "fps": 8,
+      "loop": false
+    },
+    "laugh": {
+      "row": 7,
+      "start": 56,
+      "frames": 2,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

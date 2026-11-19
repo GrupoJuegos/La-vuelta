@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#16273a">
+  <title>LA VUELTA DE PIPO · El día que el pueblo se volvió loco</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main id="shell" aria-label="La Vuelta de Pipo, juego de plataformas">
+  <div id="stage"><canvas id="game" width="960" height="540" aria-label="Pantalla del videojuego"></canvas>
+    <div id="hud" class="hidden" aria-live="polite">
+      <div class="hud-left"><span id="hearts" class="hearts">♥ ♥ ♥</span><span id="coins">🟡 000</span></div>
+      <div class="hud-center"><strong id="world-name">EL PUEBLO</strong><small id="power">SIN POWER-UP</small></div>
+      <div class="hud-right"><button id="mute" class="hud-btn" aria-label="Alternar sonido">♫</button><button id="pause" class="hud-btn" aria-label="Pausar">Ⅱ</button></div>
+    </div>
+    <div id="boss-bar" class="hidden"><span id="boss-label">JEFE</span><div class="meter"><i id="boss-fill"></i></div></div>
+    <div id="tip" class="hidden"></div>
+    <div id="dialogue" class="hidden" role="dialog" aria-label="Diálogo"><div class="portrait" id="portrait">☺</div><div class="bubble"><div id="speaker" class="speaker"></div><p id="dialogue-text"></p><small>ESPACIO / E / TOCAR PARA CONTINUAR ▸</small></div></div>
+    <div id="overlay" class="panel"><div id="panel-content"></div></div>
+    <div id="touch" aria-label="Controles de móvil">
+      <div class="touch-left"><button data-act="left" aria-label="Izquierda">◀</button><button data-act="right" aria-label="Derecha">▶</button></div>
+      <div class="touch-right"><button data-act="interact" aria-label="Interactuar">E</button><button data-act="attack" aria-label="Atacar con chancla">🩴</button><button data-act="jump" aria-label="Saltar">▲</button><button data-act="pause" aria-label="Pausar">Ⅱ</button></div>
+    </div>
+    <div id="rotate" class="hidden"><div class="rotate-icon">↻</div>Gira tu teléfono para jugar en horizontal.</div>
+  </div>
+  <p id="instructions">← → / A D mover · ESPACIO / ↑ saltar · Z / J atacar · E hablar · P / ESC pausar</p>
+</main>
+<script src="src/manifest.js"></script>
+<script src="src/visual_metrics.js"></script>
+<script src="src/game.js" defer></script>
+</body></html>

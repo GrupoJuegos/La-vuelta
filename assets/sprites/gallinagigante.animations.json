@@ -1,0 +1,78 @@
+{
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "columns": 12,
+  "rows": 10,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "row": 1,
+      "start": 12,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "warn": {
+      "row": 2,
+      "start": 24,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "attack": {
+      "row": 3,
+      "start": 36,
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    "jump": {
+      "row": 4,
+      "start": 48,
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "land": {
+      "row": 5,
+      "start": 60,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "eggs": {
+      "row": 6,
+      "start": 72,
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "hurt": {
+      "row": 7,
+      "start": 84,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "phase": {
+      "row": 8,
+      "start": 96,
+      "frames": 7,
+      "fps": 8,
+      "loop": false
+    },
+    "death": {
+      "row": 9,
+      "start": 108,
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

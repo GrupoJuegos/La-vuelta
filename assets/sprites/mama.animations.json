@@ -1,0 +1,71 @@
+{
+  "frameWidth": 40,
+  "frameHeight": 48,
+  "columns": 8,
+  "rows": 9,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "breathe": {
+      "row": 1,
+      "start": 8,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "talk": {
+      "row": 2,
+      "start": 16,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "point": {
+      "row": 3,
+      "start": 24,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "call_out": {
+      "row": 4,
+      "start": 32,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "arms_crossed": {
+      "row": 5,
+      "start": 40,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "scold": {
+      "row": 6,
+      "start": 48,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "surprised": {
+      "row": 7,
+      "start": 56,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "frozen": {
+      "row": 8,
+      "start": 64,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

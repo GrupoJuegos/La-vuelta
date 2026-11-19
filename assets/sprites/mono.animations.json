@@ -1,0 +1,71 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "columns": 8,
+  "rows": 9,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    },
+    "walk": {
+      "row": 1,
+      "start": 8,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "run": {
+      "row": 2,
+      "start": 16,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "jump": {
+      "row": 3,
+      "start": 24,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "steal": {
+      "row": 4,
+      "start": 32,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "flee": {
+      "row": 5,
+      "start": 40,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "hurt": {
+      "row": 6,
+      "start": 48,
+      "frames": 2,
+      "fps": 8,
+      "loop": false
+    },
+    "drop": {
+      "row": 7,
+      "start": 56,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "death": {
+      "row": 8,
+      "start": 64,
+      "frames": 2,
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "frameWidth": 24,
+  "frameHeight": 24,
+  "columns": 8,
+  "rows": 1,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

@@ -1,0 +1,2 @@
+Assets verificados: 45 spritesheets, 213 animaciones, 1110 fotogramas, 5 tilesets
+Fallos: []

@@ -1,0 +1,106 @@
+{
+  "frameWidth": 100,
+  "frameHeight": 96,
+  "columns": 16,
+  "rows": 14,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "laugh": {
+      "row": 1,
+      "start": 16,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "talk": {
+      "row": 2,
+      "start": 32,
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "bananas": {
+      "row": 3,
+      "start": 48,
+      "frames": 7,
+      "fps": 8,
+      "loop": false
+    },
+    "summon": {
+      "row": 4,
+      "start": 64,
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "gravity": {
+      "row": 5,
+      "start": 80,
+      "frames": 7,
+      "fps": 8,
+      "loop": false
+    },
+    "vanish": {
+      "row": 6,
+      "start": 96,
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "sound": {
+      "row": 7,
+      "start": 112,
+      "frames": 7,
+      "fps": 8,
+      "loop": false
+    },
+    "autorun": {
+      "row": 8,
+      "start": 128,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "warn": {
+      "row": 9,
+      "start": 144,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "attack": {
+      "row": 10,
+      "start": 160,
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "hurt": {
+      "row": 11,
+      "start": 176,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "phase": {
+      "row": 12,
+      "start": 192,
+      "frames": 7,
+      "fps": 8,
+      "loop": false
+    },
+    "death": {
+      "row": 13,
+      "start": 208,
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

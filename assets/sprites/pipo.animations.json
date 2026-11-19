@@ -1,0 +1,162 @@
+{
+  "frameWidth": 48,
+  "frameHeight": 48,
+  "columns": 10,
+  "rows": 22,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 5,
+      "fps": 8,
+      "loop": true
+    },
+    "blink": {
+      "row": 1,
+      "start": 10,
+      "frames": 3,
+      "fps": 8,
+      "loop": true
+    },
+    "walk": {
+      "row": 2,
+      "start": 20,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "run": {
+      "row": 3,
+      "start": 30,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "jump_start": {
+      "row": 4,
+      "start": 40,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "jump_loop": {
+      "row": 5,
+      "start": 50,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "fall": {
+      "row": 6,
+      "start": 60,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "land": {
+      "row": 7,
+      "start": 70,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "attack_chancla": {
+      "row": 8,
+      "start": 80,
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "throw_chancla": {
+      "row": 9,
+      "start": 90,
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "hurt": {
+      "row": 10,
+      "start": 100,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "knockback": {
+      "row": 11,
+      "start": 110,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "death": {
+      "row": 12,
+      "start": 120,
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "interact": {
+      "row": 13,
+      "start": 130,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "talk": {
+      "row": 14,
+      "start": 140,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "crouch": {
+      "row": 15,
+      "start": 150,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "slide": {
+      "row": 16,
+      "start": 160,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "celebrate": {
+      "row": 17,
+      "start": 170,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "scared": {
+      "row": 18,
+      "start": 180,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "frozen": {
+      "row": 19,
+      "start": 190,
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "run_rice": {
+      "row": 20,
+      "start": 200,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "climb": {
+      "row": 21,
+      "start": 210,
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

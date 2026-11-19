@@ -1,0 +1,16 @@
+{
+  "name": "la-vuelta-de-pipo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "La Vuelta de Pipo: El día que el pueblo se volvió loco — juego de plataformas 2D pixel art",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "npm run check && npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

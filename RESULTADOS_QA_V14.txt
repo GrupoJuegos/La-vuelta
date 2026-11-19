@@ -1,0 +1,55 @@
+PASS arranque_menu 
+PASS recursos_45_cargados 
+PASS metrics_24 
+PASS escala_protagonista_58 
+PASS npc_mama_56 
+PASS npc_dueno_56 
+PASS pescador_sentado_39 
+PASS jefes_112_114 
+PASS dialogo_inicial 
+PASS control_escena_jugar 
+PASS movimiento_derecha 
+PASS salto 
+PASS pausa_teclado 
+PASS pausa_congela_fisica 
+PASS reanudar 
+PASS mundo_1_carga_y_fisica {'world': 0, 'hp': 6, 'enemies': 11, 'platforms': 15, 'pickups': 56}
+PASS mundo_2_carga_y_fisica {'world': 1, 'hp': 6, 'enemies': 9, 'platforms': 30, 'pickups': 54}
+PASS mundo_3_carga_y_fisica {'world': 2, 'hp': 6, 'enemies': 12, 'platforms': 30, 'pickups': 39}
+PASS mundo_4_carga_y_fisica {'world': 3, 'hp': 6, 'enemies': 8, 'platforms': 38, 'pickups': 39}
+PASS mundo_5_carga_y_fisica {'world': 4, 'hp': 6, 'enemies': 9, 'platforms': 24, 'pickups': 39}
+PASS invulnerabilidad_sin_doble_dano 
+PASS powerup_velocidad 
+PASS monedas_recolectables {'taken': True, 'before': 0, 'after': 1}
+PASS meta_mundo_1_se_completa_al_tocarla 
+PASS transicion_real_mundo_1_a_2 
+PASS mono_roba_moneda 
+PASS mono_guarda_moneda 
+PASS mono_suelta_moneda_al_ser_derrotado 
+PASS powerup_expira 
+PASS caida_al_agua_quita_vida_y_reaparece 
+PASS game_over_al_perder_vidas 
+PASS reintentar_restaurar_vidas 
+PASS checkpoints_son_persistidos 
+PASS continuar_habilitado_con_checkpoint 
+PASS continuar_desde_checkpoint 
+PASS plataforma_fragil_existe 
+PASS plataforma_se_rompe 
+PASS plataforma_reaparece 
+PASS meta_bloqueada_con_jefe_vivo 
+PASS golpe_real_jefe_1_sin_debug_damage {'hp': 2}
+PASS fase_2_gallina {'hp': 1}
+PASS gallina_derrotada_por_controles 
+PASS radioloco_hp_2 {'expected': 2, 'actual': 2}
+PASS radioloco_hp_1 {'expected': 1, 'actual': 1}
+PASS radioloco_hp_0 {'expected': 0, 'actual': 0}
+PASS radioloco_derrotado 
+PASS dialogo_final_del_arroz 
+PASS pantalla_final 
+PASS final_con_animacion_canvas 
+PASS errores_js_cero []
+PASS errores_consola_cero []
+PASS movil_botones_visibles 
+PASS movil_derecha_responde 
+PASS movil_sin_excepciones_js []
+QA OK: 54 checks. Saved: /mnt/data/LA_VUELTA_DE_PIPO_V14/REPORTE_QA_INTEGRAL.json

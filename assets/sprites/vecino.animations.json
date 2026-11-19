@@ -1,0 +1,50 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 40,
+  "columns": 8,
+  "rows": 6,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "start": 0,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "walk": {
+      "row": 1,
+      "start": 8,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "talk": {
+      "row": 2,
+      "start": 16,
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "scared": {
+      "row": 3,
+      "start": 24,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "run": {
+      "row": 4,
+      "start": 32,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "celebrate": {
+      "row": 5,
+      "start": 40,
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

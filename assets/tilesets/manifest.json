@@ -1,0 +1,25 @@
+{
+  "tileSize": 16,
+  "columns": 12,
+  "biomes": [
+    "pueblo",
+    "colmado",
+    "monte",
+    "rio",
+    "montana"
+  ],
+  "tiles": [
+    "top",
+    "dirt",
+    "stone",
+    "wood",
+    "brick",
+    "roof",
+    "grass",
+    "flower",
+    "water",
+    "bush",
+    "metal",
+    "shadow"
+  ]
+}
