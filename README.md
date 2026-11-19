@@ -1,6 +1,6 @@
 # La Vuelta de Pipo — repositorio preparado para GitHub y Vercel
 
-Esta carpeta contiene el **proyecto fuente V14**, su juego web en `index.html`, recursos PNG/JSON de los cinco mundos y pruebas heredadas. El HTML autónomo opcional está en `extras/juego-autonomo.html`.
+Esta carpeta contiene el **proyecto fuente V14**, su juego web en `index.html`, recursos PNG/JSON de los cinco mundos y pruebas heredadas. El juego web se construye desde `index.html`, `src/` y `assets/`. Si necesitas un HTML autónomo, ejecuta `python build_standalone.py`; el archivo resultante se guarda en la carpeta superior del proyecto.
 
 ## Ejecutar y construir
 
