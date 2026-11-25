@@ -543,6 +543,19 @@ function drawPlatform(p,id){
     ctx.drawImage(tile,texX*16,texY*16,16,16,Math.round(xx),Math.round(yy),Math.min(16,p.x+p.w-xx),Math.min(16,p.y+p.h-yy));
   }}
  }else{ctx.fillStyle='#33423a';ctx.fillRect(p.x,p.y,p.w,p.h)}
+ // Biome-specific texture relief: sharp pixel highlights, erosion and layered soil.
+ const surfaceColors=['#8aca78','#e9a66e','#77b969','#89d8d4','#bed6de'];
+ const stoneColors=['#574638','#6b4a49','#345b48','#467f86','#66728a'];
+ ctx.fillStyle=surfaceColors[id];ctx.globalAlpha=.72;
+ ctx.fillRect(p.x,p.y,Math.max(0,p.w),Math.min(3,p.h));ctx.globalAlpha=1;
+ ctx.fillStyle=stoneColors[id];
+ const minX=Math.max(p.x,Math.floor((cam.x-24)/32)*32);
+ for(let tx=minX;tx<p.x+p.w&&tx<cam.x+W+24;tx+=32){
+  const k=Math.abs(Math.floor(tx/32)*19+id*29)%7;
+  if(p.h>20){ctx.globalAlpha=.32;ctx.fillRect(tx+6,p.y+18+k,11,2);ctx.fillRect(tx+16,p.y+34+k,7,3);ctx.globalAlpha=1}
+  if(id===3&&p.kind==='wood'){ctx.fillStyle='#c6a17b';ctx.fillRect(tx+5,p.y+3,9,2);ctx.fillStyle=stoneColors[id]}
+  if(id===4&&p.kind==='ground'){ctx.fillStyle='#cbdbe0';ctx.fillRect(tx+3,p.y+3,8,2);ctx.fillStyle=stoneColors[id]}
+ }
  if(p.kind==='wood'){
   ctx.fillStyle='#b48b5e';for(let x=p.x+5;x<p.x+p.w-4;x+=15){ctx.fillRect(x,p.y+6,3,7);ctx.fillStyle='#2a3032';ctx.fillRect(x+5,p.y+9,1,2);ctx.fillStyle='#b48b5e';}
  }
@@ -571,7 +584,16 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
  let state=!b.alive?'death':b.phaseFx>0&&b.invuln<.5?'phase':b.invuln>0?'hurt':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
  drawActor(b,b.type,state,b.dir>0,alpha);
- if(b.warning>0){ctx.font='bold 37px monospace';ctx.fillStyle='#fff0b0';ctx.fillText('!!!',b.x+b.w/2-33,b.y-18)}
+ if(b.warning>0){
+   const pulse=.6+.4*Math.sin(frameClock*20);
+   ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle='#fff0b0';ctx.font='bold 37px monospace';
+   ctx.fillText('!!!',b.x+b.w/2-33,b.y-18);
+   ctx.strokeStyle='#ff9b65';ctx.lineWidth=3;
+   ctx.strokeRect(Math.round(b.x-5),Math.round(b.y-5),b.w+10,b.h+10);
+   const heading=b.dir>0?1:-1;
+   ctx.fillStyle='#ffe09e';ctx.fillRect(b.x+b.w*.5+heading*54,b.y+34,heading*28,5);
+   ctx.restore();
+  }
  if(b.invuln>0){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
 }
 function drawObjects(){for(let c of level.pickups){if(c.taken||c.x<cam.x-35||c.x>cam.x+W+35)continue;let yy=c.y+Math.sin(level.time*4+c.clock)*3;sprite(c.type,'idle',c.x,yy,false,1,1,level.time+c.clock);if(c.type==='specialcoin'||['cafe','platano','chancla'].includes(c.type)){drawMagicArc(c.x+c.w/2,yy+c.h/2,17+Math.sin(frameClock*3+c.clock)*2,frameClock*.09,'#ffdf91',.55)}if(c.secret){ctx.fillStyle='#ffedb2';ctx.fillRect(c.x-3,yy+2,2,2);ctx.fillRect(c.x+c.w+3,yy+10,2,2)}}
@@ -624,7 +646,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu};
 loadSave();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
