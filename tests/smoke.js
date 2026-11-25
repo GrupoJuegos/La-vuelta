@@ -39,6 +39,27 @@ setTimeout(()=>{
  g.player.x=fragile.x;g.player.y=fragile.y-25;g.player.vx=0;g.player.vy=0;
  g.tick(1/60);assert(fragile.broken,'fragile platform stays broken while occupied');
  console.log('PASS: rock activation, death animation and fragile-platform respawn');
+ // NPCs face the player and react without leaving their dialogue anchor.
+ g.startLevel(1);const npc=g.level.npcs.find(n=>n.type==='dueno');assert(npc);
+ g.player.x=npc.x-72;g.player.y=npc.y;g.tick(1/60);
+ assert.equal(npc.facing,-1,'NPC should look left at nearby Pipo');
+ assert(npc.alert,'shopkeeper should react to approaching Pipo');
+ g.player.x=npc.x+72;g.tick(1/60);
+ assert.equal(npc.facing,1,'NPC should turn to face Pipo on the right');
+ // Bosses wait for the player to enter their arena and aim attacks correctly.
+ const hen=g.level.boss;const frozenCooldown=hen.cooldown;
+ g.player.x=100;for(let i=0;i<100;i++)g.tick(1/60);
+ assert.equal(hen.cooldown,frozenCooldown,'boss should not attack from outside arena');
+ g.player.x=hen.x+hen.w+125;g.player.y=390;g.tick(1/60);
+ assert.equal(hen.dir,1,'hen should face Pipo on the right');
+ hen.cooldown=.01;hen.attack=0;
+ let egg=null;
+ for(let i=0;i<70;i++){g.tick(1/60);egg=g.projectiles.find(p=>p.type==='egg');if(egg)break;}
+ assert(egg&&egg.vx>0,'hen should throw eggs toward player');
+ g.startLevel(4);const radio=g.level.boss;
+ g.player.x=radio.x-120;g.player.y=radio.y;g.tick(1/60);
+ assert.equal(radio.dir,-1,'final boss should face Pipo on the left');
+ console.log('PASS: responsive NPCs, boss activation and directional attacks');
  g.startLevel(4);assert(g.level.boss.alive);g.damageBoss(g.level.boss);g.level.boss.invuln=0;g.damageBoss(g.level.boss);g.level.boss.invuln=0;g.damageBoss(g.level.boss);assert(!g.level.boss.alive);console.log('PASS: boss phase progression and defeat');
  g.completeLevel();assert.equal(g.save.unlocked,5);console.log('PASS: progress saved');
  }catch(e){console.error('FAIL',e);process.exitCode=1}
