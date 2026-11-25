@@ -83,7 +83,7 @@ function showMenu(){scene=SCENE.MENU;player=null;level=null;ui.tip.classList.add
 function showWorldSelect(){scene=SCENE.SELECT;let levels=WORLD_INFO.map((w,i)=>`<button class="level" data-do="world" data-world="${i}" ${i>=save.unlocked?'disabled':''}><strong>${i+1}</strong><small>${w.short}</small><small>${i>=save.unlocked?'🔒':'▶'}</small></button>`).join('');panel(`<div class="eyebrow">TU AVENTURA</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">ELEGIR MUNDO</h2><div class="levels">${levels}</div><p>Completa cada mundo para desbloquear el siguiente. Los checkpoints se guardan.</p><div class="panel-buttons">${btn('← VOLVER','menu','secondary')}</div>`)}
 function showOptions(){scene=SCENE.MENU;panel(`<div class="eyebrow">AJUSTES</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">OPCIONES</h2><p><b>Teclado:</b> A/D o ←/→ mover, Espacio o ↑ saltar, Z/J lanzar chancla, E interactuar, P/Esc pausar, M silenciar.</p><p><b>Móvil:</b> botones grandes ◀ ▶ E 🩴 ▲ Ⅱ. Salto variable, coyote time y buffer de salto.</p><div class="panel-buttons">${btn('SONIDO: '+(save.volume?'SÍ':'NO'),'mute')}${btn('TEMBLOR: '+(save.reduceShake?'BAJO':'NORMAL'),'shake','secondary')}${btn('← VOLVER','menu','secondary')}</div>`)}
 function showCredits(){scene=SCENE.MENU;panel(`<div class="eyebrow">CRÉDITOS</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">LA VUELTA DE PIPO</h2><p>Basado en el documento de diseño original «La Vuelta de Pipo: El día que el pueblo se volvió loco».</p><p>Programación y sprites de demostración originales generados para esta edición. Sonidos sintetizados en tiempo real, sin archivos de audio externos.</p><div class="panel-buttons">${btn('← VOLVER','menu')}</div>`)}
-function togglePause(force=false){if(scene===SCENE.PLAY||force&&scene===SCENE.PLAY){scene=SCENE.PAUSE;panel(`<div class="eyebrow">LA RADIO SE QUEDÓ QUIETA</div><h2 class="main-title" style="font-size:clamp(35px,7vw,75px)">PAUSA</h2><div class="panel-buttons">${btn('▶ REANUDAR','resume')}${btn('↻ REINICIAR','restart','secondary')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}else if(scene===SCENE.PAUSE){scene=SCENE.PLAY;hidePanel();clearPulses()}}
+function togglePause(force=false){if(scene===SCENE.PLAY){Object.keys(held).forEach(k=>held[k]=false);clearPulses();scene=SCENE.PAUSE;panel(`<div class="eyebrow">LA RADIO SE QUEDÓ QUIETA</div><h2 class="main-title" style="font-size:clamp(35px,7vw,75px)">PAUSA</h2><div class="panel-buttons">${btn('▶ REANUDAR','resume')}${btn('↻ REINICIAR','restart','secondary')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}else if(scene===SCENE.PAUSE){scene=SCENE.PLAY;hidePanel();clearPulses()}}
 function showTip(text,sec=3){ui.tip.textContent=text;ui.tip.classList.remove('hidden');tipTimer=sec;}
 
 // Spritesheet loader: all animations are real pixel art PNG cells, no CSS stretch artifacts.
@@ -226,7 +226,7 @@ class Pipo {
   this.y+=this.vy*dt;box=this.box();let landed=null;
   // Resolve landing in top-to-bottom order; one-way ledges never block ascending.
   if(this.vy>=0){let yHit=Infinity;for(let p of level.platforms){if(p.broken||box.x+box.w<=p.x+2||box.x>=p.x+p.w-2)continue;if(oldBottom<=p.y+9 && box.y+box.h>=p.y && p.y<yHit){landed=p;yHit=p.y;}}
-   if(landed){const wasGround=this.grounded;this.y=landed.y-47;this.vy=0;this.grounded=true;this.on=landed;if(!wasGround){this.landTime=.12;spawnParticles(this.x+24,this.y+47,worldIndex===3?'#bfeefa':'#d8b780',8,80);audio.fx('land')};if(landed.kind==='fragile'&&landed.crack==null)landed.crack=.5;}
+   if(landed){const wasGround=this.grounded;this.y=landed.y-47;this.vy=0;this.grounded=true;this.on=landed;if(!wasGround){this.landTime=.16;this._animState=null;spawnParticles(this.x+24,this.y+47,worldIndex===3?'#bfeefa':'#d8b780',8,80);audio.fx('land')};if(landed.kind==='fragile'&&landed.crack==null)landed.crack=.5;}
    else{this.grounded=false;this.on=null}
   }else{for(let p of level.platforms){if(p.broken||p.oneway||box.x+box.w<=p.x+2||box.x>=p.x+p.w-2)continue;if(oldTop>=p.y+p.h-3&&box.y<=p.y+p.h){this.y=p.y+p.h-9;this.vy=0;break}}this.grounded=false;this.on=null}
   if(this.grounded&&Math.abs(this.vx)>10&&Math.random()<.16)spawnParticles(this.x+24,this.y+47,'#d5c29c',1,45);
@@ -245,7 +245,7 @@ function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;b.hp--;b.invuln=1.25;b
  if(b.hp<=0){b.alive=false;b.state='death';b.deadClock=2.5;ui.boss.classList.add('hidden');quake(22);showTip('¡PUM! · ¡JEFE DERROTADO!',3);audio.fx('victory');for(let k=0;k<50;k++)spawnParticles(b.x+Math.random()*b.w,b.y+Math.random()*b.h,['#ffd368','#e5f7be','#ff6e77'][k%3],2,190);for(let i=0;i<15;i++)pickup(level,'coin',b.x+Math.random()*80,b.y+Math.random()*55,{bossDrop:true});}
  else showTip('¡GOLPE '+(3-b.hp)+' DE 3!',1.35);
 }
-function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadClock=(e.deadClock||.4)-dt;continue}if(Math.abs(e.x-cam.x-W/2)>920)continue;
+function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadClock=Math.max(0,(e.deadClock??.4)-dt);continue}if(Math.abs(e.x-cam.x-W/2)>920)continue;
   e.clock+=dt;e.cooldown=Math.max(0,e.cooldown-dt);e.invuln=Math.max(0,(e.invuln||0)-dt);e.stealCooldown=Math.max(0,(e.stealCooldown||0)-dt);
   const px=player.x+24,ex=e.x+e.w*.5,dy=Math.abs(player.y+28-e.y-e.h*.5),dx=px-ex,near=Math.abs(dx)<260&&dy<165;
   const fly=['abeja','abejagigante','lata'].includes(e.type);
@@ -295,7 +295,7 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
   if(e.vx===undefined)e.vx=0;
   const oldX=e.x;e.x+=e.vx*dt;
   if(!['roca','mono'].includes(e.type)&&Math.abs(e.x-e.startX)>e.patrol&&(!near||Math.abs(e.x-e.startX)>e.patrol*2)){e.dir*=-1;e.x=clamp(e.x,e.startX-e.patrol*1.1,e.startX+e.patrol*1.1)}
-  if(!fly){
+  if(!fly&&(e.type!=='roca'||e.drop)){
    e.vy=(e.vy||0)+GRAVITY*dt;
    const oldBottom=e.y+e.h;e.y+=e.vy*dt;
    let hit=null,top=Infinity;for(let p of level.platforms){if(p.broken||e.x+e.w<=p.x+2||e.x>=p.x+p.w-2)continue;if(oldBottom<=p.y+9&&e.y+e.h>=p.y&&p.y<top){hit=p;top=p.y}}
@@ -325,7 +325,7 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock
    if(b.phase===3){b.autoTimer=2.3;for(let j=0;j<3;j++)projectiles.push({type:'soundwave',x:b.x,y:b.y+24+j*18,vx:-220-j*30,vy:0,life:3,own:'enemy',w:24,h:24,clock:0});showTip('¡LA RADIO TE OBLIGA A CORRER!',1.6)}
   }}
  }
- if(b.leap>0)b.leap-=dt;
+ if(b.leap>0)b.leap=Math.max(0,b.leap-dt);
  if(b.phase===3&&b.autoTimer>0&&Math.abs(d)<230)player.vx=Math.max(90,player.vx);
  ui.boss.classList.toggle('hidden',Math.abs(player.x-b.x)>600);ui.bossLabel.textContent=b.type==='radioloco'?'EL RADIOLOCO':'LA GALLINA GIGANTE';ui.bossFill.style.width=(b.hp/b.maxHp*100)+'%';
 }
@@ -364,7 +364,7 @@ function updatePlatforms(dt){for(let p of level.platforms){p.dx=0;p.dy=0;p.age+=
   p.dx=nx-p.x;p.dy=ny-p.y;p.x=nx;p.y=ny;
  }
  if(p.crack!=null){p.crack-=dt;if(p.crack<=0){p.broken=true;p.crack=null;p.respawnTimer=1.9;}}
- if(p.respawnTimer>0){p.respawnTimer-=dt;if(p.respawnTimer<=0){p.respawnTimer=0;p.broken=false;p.age=0;}}
+ if(p.respawnTimer>0){p.respawnTimer-=dt;if(p.respawnTimer<=0){p.respawnTimer=0;const pb=player?.box();p.broken=!!(pb&&overlap(pb,p));if(p.broken)p.respawnTimer=.12;else p.age=0;}}
  if(p.hiddenTimer>0){p.hiddenTimer-=dt;p.broken=true;if(p.hiddenTimer<=0)p.broken=false}
  }}
 function updateParticles(dt){for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=250*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);screenShake=Math.max(0,screenShake-23*dt);}
@@ -377,7 +377,7 @@ function startEpilogue(){scene=SCENE.PLAY;openDialogue([['Mamá','¿Y el arroz?'
   scene=SCENE.ENDING;endingStarted=frameClock;panel(`<div class="eyebrow">FIN · EL PUEBLO VOLVIÓ A LA NORMALIDAD</div><h2 class="main-title" style="font-size:clamp(33px,6vw,76px)">¡PUM!</h2><p>Las gallinas volvieron a ser normales. Los perros dejaron de correr. Los monos dejaron de robar.</p><canvas id="ending-canvas" width=520 height=125 aria-label="Pipo sale corriendo mientras mamá lo regaña"></canvas><p style="font-weight:1000;color:#ffd27b;font-size:clamp(18px,2.8vw,32px)">Pipo salvó al pueblo... pero nunca llegó con el arroz.</p><div class="panel-buttons">${btn('↻ VOLVER A JUGAR','play')}${btn('⌂ MENÚ','menu','secondary')}</div>`)
  });}
 function gameOver(){if(scene!==SCENE.PLAY)return;scene=SCENE.GAMEOVER;audio.fx('dead');panel(`<div class="eyebrow">¡AY, MI MADRE!</div><h2 class="main-title">GAME<br>OVER</h2><p>¡La radio te agarró fuera de base! Vuelve a intentarlo, el arroz todavía te espera.</p><div class="panel-buttons">${btn('↻ REINTENTAR','retry')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
-function startLevel(index){worldIndex=clamp(index,0,4);level=buildLevel(worldIndex);particles=[];projectiles=[];cam={x:0,y:0};screenShake=0;const yy=getSurface(level,108)||level.info.floor;player=new Pipo(100,yy-48);const savedCP=save.checkpoints[worldIndex];if(savedCP){const cp=level.checkpoints.find(c=>c.x===savedCP);if(cp){cp.hit=true;player.x=cp.x+10;player.y=cp.y-1;for(const c of level.checkpoints){if(c.x<cp.x)c.hit=true}}}cam.x=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));cam.y=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));scene=SCENE.PLAY;hidePanel();clearPulses();ui.name.textContent=WORLD_INFO[worldIndex].short;audio.step=0;audio.bpm=0;ui.boss.classList.add('hidden');ui.tip.classList.add('hidden');ui.dialogue.classList.add('hidden');updateHUD();
+function startLevel(index){Object.keys(held).forEach(k=>held[k]=false);clearPulses();worldIndex=clamp(index,0,4);level=buildLevel(worldIndex);particles=[];projectiles=[];cam={x:0,y:0};screenShake=0;const yy=getSurface(level,108)||level.info.floor;player=new Pipo(100,yy-48);const savedCP=save.checkpoints[worldIndex];if(savedCP){const cp=level.checkpoints.find(c=>c.x===savedCP);if(cp){cp.hit=true;player.x=cp.x+10;player.y=cp.y-1;for(const c of level.checkpoints){if(c.x<cp.x)c.hit=true}}}cam.x=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));cam.y=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));scene=SCENE.PLAY;hidePanel();clearPulses();ui.name.textContent=WORLD_INFO[worldIndex].short;audio.step=0;audio.bpm=0;ui.boss.classList.add('hidden');ui.tip.classList.add('hidden');ui.dialogue.classList.add('hidden');updateHUD();
  if(worldIndex===0){showTip('← → MOVER · ESPACIO SALTAR · Z/J CHANCLA · E HABLAR',5);const mom=level.npcs.find(n=>n.type==='mama');if(mom&&!save.introDone){save.introDone=true;writeSave();openDialogue(mom.lines,()=>showTip('¡CORRE, PIPO! ¡HAY QUE APAGAR ESA RADIO!',3))}}
  else showTip(WORLD_INFO[worldIndex].tag.toUpperCase(),2.5);
 }
@@ -534,7 +534,7 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(e.stolen){sprite('coin','idle',e.x+e.w/2-9,e.y-14,false,1,1,e.clock)}}
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
  let state=!b.alive?'death':b.phaseFx>0&&b.invuln<.5?'phase':b.invuln>0?'hurt':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
- drawActor(b,b.type,state,Math.floor(b.clock)%2===0,alpha);
+ drawActor(b,b.type,state,b.dir>0,alpha);
  if(b.warning>0){ctx.font='bold 37px monospace';ctx.fillStyle='#fff0b0';ctx.fillText('!!!',b.x+b.w/2-33,b.y-18)}
  if(b.invuln>0){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
 }
