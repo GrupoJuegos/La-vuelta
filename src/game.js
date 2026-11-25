@@ -109,6 +109,9 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
  const bottom=entity.y+entity.h;
  const x=Math.round(center-meta.frameWidth*scale*.5);
  const y=Math.round(bottom-meta.frameHeight*scale);
+ if(entity.grounded||entity.on||['mama','dueno','pescador','vendedor','vecino','gato'].includes(name)){
+  ctx.save();ctx.fillStyle='rgba(9,16,25,.28)';ctx.fillRect(Math.round(center-entity.w*.32),Math.round(bottom-2),Math.round(entity.w*.64),3);ctx.restore();
+ }
  animated(entity,name,state,x,y,flip,scale,alpha);
 }
 function scaleInfo(name){return VISUAL_METRICS[name]||null;}
@@ -313,16 +316,21 @@ function showEnemyWarn(e){e.warn=Math.max(e.warn||0,.28)}
 function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock-=dt;return}
  b.clock+=dt;b.actionFx=Math.max(0,(b.actionFx||0)-dt);b.phaseFx=Math.max(0,(b.phaseFx||0)-dt);b.invuln=Math.max(0,b.invuln-dt);b.cooldown-=dt;b.gravityTimer=Math.max(0,(b.gravityTimer||0)-dt);b.autoTimer=Math.max(0,(b.autoTimer||0)-dt);
  let d=player.x-b.x;
+ const bossCenter=b.x+b.w*.5;
+ b.dir=player.x+24<bossCenter?-1:1;
+ const active=Math.abs(d)<740;
+ if(!active){ui.boss.classList.add('hidden');return}
  if(b.type==='gallinagigante'){
-  b.y=364+Math.sin(b.clock*3)*5-(b.leap>0?Math.sin((.6-b.leap)/.6*Math.PI)*54:0);
+  b.y=364+Math.sin(b.clock*3)*4-(b.leap>0?Math.sin((.6-b.leap)/.6*Math.PI)*65:0);
+   if(b.leap>0)b.x=clamp(b.x+b.dir*105*dt,3550,3890);
   if(b.cooldown<=0&&b.warning<=0){b.warning=.7;b.cooldown=2.1;b.attack=(b.attack+1)%3;audio.fx('warning')}
-  if(b.warning>0){b.warning-=dt;if(b.warning<=0){if(b.attack===1){for(let j=0;j<3;j++)projectiles.push({type:'egg',x:b.x+j*24,y:b.y+70,vx:-135-j*40,vy:-190-j*30,life:3,own:'enemy',w:22,h:26,clock:0})}else{b.leap=0.6;spawnParticles(b.x+40,b.y+84,'#f5e7c4',15,90)}b.state='attack';b.actionFx=.9;b.visualAction=b.attack===1?'eggs':b.attack===2?'jump':'attack';}}
+  if(b.warning>0){b.warning-=dt;if(b.warning<=0){if(b.attack===1){for(let j=0;j<3;j++)projectiles.push({type:'egg',x:b.x+b.w*.5+b.dir*28,y:b.y+55,vx:b.dir*(145+j*34),vy:-175-j*35,life:3,own:'enemy',w:22,h:26,clock:0})}else{b.leap=.6;spawnParticles(b.x+40,b.y+84,'#f5e7c4',15,90)}b.state='attack';b.actionFx=.9;b.visualAction=b.attack===1?'eggs':b.attack===2?'jump':'attack';}}
  }else{
   if(b.cooldown<=0&&b.warning<=0){b.warning=.75;b.cooldown=2.35-(b.phase-1)*.35;b.attack=(b.attack+1)%3;audio.fx('warning')}
   if(b.warning>0){b.warning-=dt;if(b.warning<=0){b.state='attack';b.actionFx=.95;b.visualAction=b.phase===1?'bananas':b.phase===2?'gravity':(b.attack%2?'sound':'autorun');
-   if(b.phase===1){for(let j=0;j<3;j++)projectiles.push({type:'banana_projectile',x:b.x+15,y:b.y+30+j*20,vx:-190-j*27,vy:-130+j*65,life:3,own:'enemy',w:24,h:24,clock:0});if(b.attack%2===0)enemy(level,'gallina',b.x-110,level.info.floor-32,{patrol:38});}
+   if(b.phase===1){for(let j=0;j<3;j++)projectiles.push({type:'banana_projectile',x:b.x+15,y:b.y+30+j*20,vx:b.dir*(190+j*27),vy:-130+j*65,life:3,own:'enemy',w:24,h:24,clock:0});if(b.attack%2===0)enemy(level,'gallina',b.x-110,level.info.floor-32,{patrol:38});}
    if(b.phase===2){b.gravityTimer=2.4;for(let p of level.platforms.filter(p=>p.kind==='ledge'||p.kind==='fragile').slice(-5))p.hiddenTimer=1.8;showTip('¡LA RADIO CAMBIÓ LA GRAVEDAD!',1.4)}
-   if(b.phase===3){b.autoTimer=2.3;for(let j=0;j<3;j++)projectiles.push({type:'soundwave',x:b.x,y:b.y+24+j*18,vx:-220-j*30,vy:0,life:3,own:'enemy',w:24,h:24,clock:0});showTip('¡LA RADIO TE OBLIGA A CORRER!',1.6)}
+   if(b.phase===3){b.autoTimer=2.3;for(let j=0;j<3;j++)projectiles.push({type:'soundwave',x:b.x,y:b.y+24+j*18,vx:b.dir*(220+j*30),vy:0,life:3,own:'enemy',w:24,h:24,clock:0});showTip('¡LA RADIO TE OBLIGA A CORRER!',1.6)}
   }}
  }
  if(b.leap>0)b.leap=Math.max(0,b.leap-dt);
@@ -354,8 +362,30 @@ function updatePickups(){const pb=player.box();for(let c of level.pickups){if(c.
  }}
 function updateCheckpoints(){for(let c of level.checkpoints){if(!c.hit&&player.x>=c.x-6){c.hit=true;audio.fx('checkpoint');spawnParticles(c.x+15,c.y+24,'#fbe99b',13,85);showTip('¡CHECKPOINT ACTIVADO!',2);save.checkpoints[worldIndex]=c.x;writeSave()}}}
 function updateGoal(){if(!level.goal||!overlap(player.box(),level.goal))return;if(level.goal.bossGate&&level.boss?.alive){if(tipTimer<.3)showTip('¡DERROTA AL JEFE ANTES DE SEGUIR!',1);return}completeLevel()}
-function updateNPCs(dt){for(let n of level.npcs){n.clock+=dt;if(n.chasing){n.walk=Math.sin(n.clock*3)*23;}if(n.type==='vendedor'||n.type==='vecino')n.walk=Math.sin(n.clock*1.2)*9;}
- if(consume('interact')){let closest=null,short=80;for(let n of level.npcs){let d=dist(player.x+24,player.y+24,n.x+n.w/2+n.walk,n.y+n.h/2);if(d<short){closest=n;short=d}}if(closest){dialogueNPC=closest;player.interactAnimUntil=frameClock+.5;openDialogue(closest.lines);closest.used=true;}}
+function updateNPCs(dt){
+ for(const n of level.npcs){
+  n.clock+=dt;
+  const delta=player.x+24-(n.x+n.w/2+(n.walk||0));
+  const close=Math.abs(delta)<145 && Math.abs(player.y-n.y)<100;
+  n.alert=close && !['gato','mama','pescador'].includes(n.type);
+  n.facing=Math.abs(delta)>5?(delta>0?1:-1):(n.facing||1);
+  const pace=n.chasing?2.1:n.type==='vendedor'||n.type==='vecino'?.8:0;
+  const amplitude=n.chasing?19:n.type==='vendedor'||n.type==='vecino'?10:0;
+  n.walk=amplitude*Math.sin(n.clock*pace+((n.x/70)|0));
+  if(close&&n.alert)n.walk*=.38;
+ }
+ if(consume('interact')){
+  let closest=null,short=89;
+  for(const n of level.npcs){
+   const d=dist(player.x+24,player.y+24,n.x+n.w/2+(n.walk||0),n.y+n.h/2);
+   if(d<short){closest=n;short=d}
+  }
+  if(closest){
+   dialogueNPC=closest;closest.facing=player.x<closest.x?-1:1;
+   player.dir=player.x<closest.x?1:-1;
+   player.interactAnimUntil=frameClock+.5;openDialogue(closest.lines);closest.used=true;
+  }
+ }
 }
 function updatePlatforms(dt){for(let p of level.platforms){p.dx=0;p.dy=0;p.age+=dt;
  if(p.kind==='moving'){
@@ -523,8 +553,14 @@ function drawPlatform(p,id){
 }
 function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W+80)continue;
  let talking=scene===SCENE.DIALOG&&(dialogueNPC===n||({'mama':'Mamá','dueno':'Dueño del colmado','pescador':'Pescador','vendedor':'Vendedor','vecino':'Vecino'})[n.type]===dialog?.lines[dialog?.at]?.[0]);
- let state=talking?(n.type==='dueno'&&dialog?.lines[dialog.at]?.[1]?.includes('río')?'interact':n.type==='pescador'&&dialog?.lines[dialog.at]?.[1]?.includes('montaña')?'interact':'talk'):n.chasing?'run':n.type==='pescador'?(Math.floor(frameClock/3)%2?'cast':'idle'):n.type==='mama'?(Math.floor(frameClock/5)%2?'breathe':'idle'):n.type==='dueno'?'restock':n.type==='vendedor'||n.type==='vecino'?'walk':'idle';
- drawActor(n,n.type,state,false,.98,n.walk||0);
+ let state=talking?(n.type==='gato'?'look':n.type==='dueno'&&dialog?.lines[dialog.at]?.[1]?.includes('río')?'interact':n.type==='pescador'&&dialog?.lines[dialog.at]?.[1]?.includes('montaña')?'shrug':'talk'):
+   n.type==='gato'?(n.alert?'look':'idle'):
+   n.type==='mama'?(Math.abs(player.x-n.x)<130?'call_out':Math.floor(n.clock/5)%2?'breathe':'idle'):
+   n.type==='pescador'?(Math.abs(player.x-n.x)<130?'line_tension':Math.floor(n.clock/3)%2?'cast':'idle'):
+   n.type==='dueno'?(n.alert?'panic':'restock'):
+   n.alert?(n.type==='vendedor'?'scared':'talk'):
+   n.chasing?'run':n.type==='vendedor'||n.type==='vecino'?'walk':'idle';
+ drawActor(n,n.type,state,n.facing<0,.98,n.walk||0);
  if(Math.abs(player.x-n.x)<84&&scene===SCENE.PLAY){ctx.fillStyle='#fff1c1';ctx.fillRect(n.x+n.w*.5-14,n.y-29,28,23);ctx.fillStyle='#19374c';ctx.font='bold 16px monospace';ctx.fillText('E',n.x+n.w*.5-5,n.y-12)}}
  for(let e of level.enemies){if(e.x<cam.x-120||e.x>cam.x+W+120)continue;if(!e.alive&&e.deadClock<=0)continue;
  let state=e.alive?(e.invuln>0?'hurt':e.warn>0?'warn':e.type==='mono'&&e.stealCooldown>3?'steal':e.type==='mono'&&e.flee>0?'flee':e.state):'death';
@@ -564,7 +600,7 @@ function drawMagicArc(cx,cy,r,progress,color='#fce88a',alpha=.95){
  }
  ctx.restore();
 }
-function drawPlayer(){if(!player)return;let state='idle';if(player.hp<=0)state='death';else if(player.hitTime>0)state='hurt';else if(player.attackFlash>0)state=player.powerType==='chancla'?'throw_chancla':'attack_chancla';else if(!player.grounded)state=player.vy< -300?'jump_start':player.vy<0?'jump_loop':'fall';else if(player.landTime>0)state='land';else if(player.slideTime>0)state='slide';else if(held.duck&&player.grounded)state='crouch';else if(scene===SCENE.DIALOG&&dialog?.lines[dialog.at]?.[0]==='Pipo')state=dialog?.lines[dialog.at]?.[1]==='...'?'frozen':'talk';else if(player.interactAnimUntil>frameClock)state='interact';else if(Math.abs(player.vx)>19)state=player.autoRun?'run_rice':'run';else if(Math.floor(frameClock*1.3)%7===0)state='blink';let alpha=player.invuln>0&&Math.floor(frameClock*16)%2===0?.48:1;drawActor(player,'pipo',state,player.dir<0,alpha);
+function drawPlayer(){if(!player)return;let state='idle';if(player.hp<=0)state='death';else if(player.hitTime>0)state='hurt';else if(player.attackFlash>0)state=player.powerType==='chancla'?'throw_chancla':'attack_chancla';else if(!player.grounded)state=player.vy< -300?'jump_start':player.vy<0?'jump_loop':'fall';else if(player.landTime>0)state='land';else if(player.slideTime>0)state='slide';else if(held.duck&&player.grounded)state='crouch';else if(scene===SCENE.DIALOG&&dialog?.lines[dialog.at]?.[0]==='Pipo')state=dialog?.lines[dialog.at]?.[1]==='...'?'frozen':'talk';else if(player.interactAnimUntil>frameClock)state='interact';else if(Math.abs(player.vx)>19)state=player.autoRun?'run_rice':Math.abs(player.vx)<PLAYER_SPEED*.72?'walk':'run';else if(Math.floor(frameClock*1.3)%7===0)state='blink';let alpha=player.invuln>0&&Math.floor(frameClock*16)%2===0?.48:1;drawActor(player,'pipo',state,player.dir<0,alpha);
  if(player.attackFlash>.19){let life=1-player.attackFlash/.64;drawMagicArc(player.x+24+player.dir*16,player.y+22,28+life*23,life,'#ffe38a',.72)}
  if(player.powerTime>0&&Math.floor(frameClock*10)%3===0){ctx.fillStyle=player.powerType==='cafe'?'#ffe685':player.powerType==='platano'?'#a4e66f':'#79dafa';const a=Math.sin(frameClock*3);ctx.fillRect(player.x+2+Math.round(a*9),player.y-8,4,4);ctx.fillRect(player.x+39-Math.round(a*9),player.y+17,3,3)}
  if(player.powerTime>0){const fx=player.powerType==='cafe'?'spark':player.powerType==='platano'?'leaf_fx':'feather';sprite(fx,'idle',player.x+5,player.y-5,false,1.5,.7,frameClock);}if(player.attackFlash>0&&player.powerType!=='chancla')sprite('chancla','idle',player.x+24+player.dir*20,player.y+7,player.dir<0,1.18,1,frameClock);}
