@@ -314,12 +314,13 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
 }
 function showEnemyWarn(e){e.warn=Math.max(e.warn||0,.28)}
 function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock-=dt;return}
- b.clock+=dt;b.actionFx=Math.max(0,(b.actionFx||0)-dt);b.phaseFx=Math.max(0,(b.phaseFx||0)-dt);b.invuln=Math.max(0,b.invuln-dt);b.cooldown-=dt;b.gravityTimer=Math.max(0,(b.gravityTimer||0)-dt);b.autoTimer=Math.max(0,(b.autoTimer||0)-dt);
+ b.clock+=dt;b.actionFx=Math.max(0,(b.actionFx||0)-dt);b.phaseFx=Math.max(0,(b.phaseFx||0)-dt);b.invuln=Math.max(0,b.invuln-dt);b.gravityTimer=Math.max(0,(b.gravityTimer||0)-dt);b.autoTimer=Math.max(0,(b.autoTimer||0)-dt);
  let d=player.x-b.x;
  const bossCenter=b.x+b.w*.5;
  b.dir=player.x+24<bossCenter?-1:1;
  const active=Math.abs(d)<740;
  if(!active){ui.boss.classList.add('hidden');return}
+ b.cooldown-=dt;
  if(b.type==='gallinagigante'){
   b.y=364+Math.sin(b.clock*3)*4-(b.leap>0?Math.sin((.6-b.leap)/.6*Math.PI)*65:0);
    if(b.leap>0)b.x=clamp(b.x+b.dir*105*dt,3550,3890);
