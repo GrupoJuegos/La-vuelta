@@ -1,5 +1,10 @@
-'use strict';const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('assert');
-const base=path.join(__dirname,'..');const nodes=new Map();
+'use strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import assert from 'node:assert';
+import {fileURLToPath} from 'node:url';
+const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const nodes=new Map();
 const node=id=>{if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){},append(){},getContext(){return ctx;}});return nodes.get(id)};
 const ctx=new Proxy({},{get(_,p){if(p==='canvas')return node('#game');if(p==='measureText')return()=>({width:20});return ()=>{}},set(){return true}});
 const document={querySelector:node,querySelectorAll:()=>[],createElement:tag=>node("created:"+tag)};
