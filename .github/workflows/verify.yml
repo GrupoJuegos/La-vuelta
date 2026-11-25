@@ -13,5 +13,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check
+      - run: node tests/smoke.js
       - run: npm run build
       - run: test -f dist/index.html
