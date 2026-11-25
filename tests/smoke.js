@@ -20,6 +20,20 @@ setTimeout(()=>{
   for(let i=0;i<180;i++)g.tick(1/60);
   console.log('PASS: world',k+1,'platforms',g.level.platforms.length,'enemies',g.level.enemies.length,'hp',g.player.hp);
  }
+ // Regression: mountain rocks must remain suspended until triggered.
+ g.startLevel(4);const rock=g.level.enemies.find(e=>e.type==='roca');assert(rock,'mountain rock exists');
+ const rockInitialY=rock.y;for(let i=0;i<45;i++)g.tick(1/60);
+ assert.equal(rock.y,rockInitialY,'untriggered rock must not fall under gravity');
+ // Regression: expired death animations must never restart.
+ g.startLevel(0);const defeated=g.level.enemies[0];g.damageEnemy(defeated,10);
+ for(let i=0;i<160;i++)g.tick(1/60);
+ assert.equal(defeated.deadClock,0,'enemy death animation must expire once');
+ // Regression: fragile platform must not materialize inside the character.
+ g.startLevel(1);const fragile=g.level.platforms.find(p=>p.kind==='fragile');assert(fragile);
+ fragile.broken=true;fragile.respawnTimer=1/120;
+ g.player.x=fragile.x;g.player.y=fragile.y-25;g.player.vx=0;g.player.vy=0;
+ g.tick(1/60);assert(fragile.broken,'fragile platform stays broken while occupied');
+ console.log('PASS: rock activation, death animation and fragile-platform respawn');
  g.startLevel(4);assert(g.level.boss.alive);g.damageBoss(g.level.boss);g.level.boss.invuln=0;g.damageBoss(g.level.boss);g.level.boss.invuln=0;g.damageBoss(g.level.boss);assert(!g.level.boss.alive);console.log('PASS: boss phase progression and defeat');
  g.completeLevel();assert.equal(g.save.unlocked,5);console.log('PASS: progress saved');
  }catch(e){console.error('FAIL',e);process.exitCode=1}
