@@ -24,5 +24,13 @@ for(const world of tiles.biomes) {
  assert(fs.existsSync(rel(p)),`Falta ${p}`);checked++;
  }
 }
+// New high-detail art must be present and valid; older sprites remain as fallbacks.
+for(const [file,minSize] of [['assets/hd/characters.webp',100000],['assets/hd/controls.webp',10000]]){
+ const data=fs.readFileSync(rel(file));
+ assert(data.length>=minSize,`Atlas de alta calidad incompleto: ${file}`);
+ assert(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP',`Formato WebP incorrecto: ${file}`);
+ checked++;
+}
+assert(html.includes('src/hd_sprites_data.js'),'Falta el cargador de sprites HD de respaldo');
 assert(html.includes('id="game"'),'Falta canvas del juego');
 console.log(`Integridad correcta: ${checked} referencias y recursos esenciales comprobados`);
