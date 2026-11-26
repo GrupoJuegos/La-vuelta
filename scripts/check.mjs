@@ -23,6 +23,11 @@ for(const world of tiles.biomes) {
  for(const p of [`assets/tilesets/${world}.png`,`assets/backgrounds/${world}.png`]){
  assert(fs.existsSync(rel(p)),`Falta ${p}`);checked++;
  }
+ const svgPath=`assets/hd/tiles_${world}.svg`;
+ const svg=fs.readFileSync(rel(svgPath),'utf8');
+ assert(svg.includes('<svg')&&svg.includes('width="192"')&&svg.includes('height="48"'),`Atlas de texturas HD inválido: ${svgPath}`);
+ assert(svg.length>10000,`Atlas de texturas incompleto: ${svgPath}`);
+ checked++;
 }
 // New high-detail art must be present and valid; older sprites remain as fallbacks.
 for(const [file,minSize] of [['assets/hd/characters.webp',100000],['assets/hd/controls.webp',10000]]){
@@ -31,6 +36,7 @@ for(const [file,minSize] of [['assets/hd/characters.webp',100000],['assets/hd/co
  assert(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP',`Formato WebP incorrecto: ${file}`);
  checked++;
 }
+assert(fs.readFileSync(rel('src/game.js'),'utf8').includes('repairHDAtlas('),'Falta saneamiento de atlas HD');
 assert(html.includes('src/hd_sprites_data.js'),'Falta el cargador de sprites HD de respaldo');
 assert(html.includes('id="game"'),'Falta canvas del juego');
 console.log(`Integridad correcta: ${checked} referencias y recursos esenciales comprobados`);
