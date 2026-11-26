@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const nodes=new Map();
 const node=id=>{if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){},append(){},getContext(){return ctx;}});return nodes.get(id)};
 const ctx=new Proxy({},{get(_,p){if(p==='canvas')return node('#game');if(p==='measureText')return()=>({width:20});return ()=>{}},set(){return true}});
-const document={querySelector:node,querySelectorAll:()=>[],createElement:tag=>node("created:"+tag)};
+const document={body:node('body'),querySelector:node,querySelectorAll:()=>[],createElement:tag=>node("created:"+tag)};
 class ImageMock{set src(v){this._src=v;queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
 const storage={};const window={addEventListener(){},requestAnimationFrame(){},AudioContext:null,webkitAudioContext:null};
 const sandbox={document,window,Image:ImageMock,matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>{storage[k]=v}},requestAnimationFrame(){},setTimeout,Math,console,Promise,fetch(){throw Error('Unexpected fetch')},performance:{now:()=>0}};
@@ -16,6 +16,15 @@ setTimeout(()=>{
  const g=window.__PIPO_DEBUG;
  try{
  assert.equal(g.scene,'menu');console.log('PASS: menu, art manifest and startup');
+ // Accessibility settings are persisted, can be toggled, and preserve saved progress.
+ assert.equal(g.save.accessibility.assistJump,false);
+ assert.equal(g.save.accessibility.highContrast,false);
+ g.toggleAccessibility('assistJump');
+ assert.equal(g.save.accessibility.assistJump,true);
+ assert.equal(JSON.parse(storage['la-vuelta-de-pipo-v1']).accessibility.assistJump,true);
+ g.toggleAccessibility('highContrast');
+ assert.equal(g.save.accessibility.highContrast,true);
+ console.log('PASS: accessibility options persist and load safely');
  g.startLevel(0);assert.equal(g.world,0);assert(g.level.enemies.length>=10);
  console.log('PASS: level 1 starts, '+g.level.pickups.length+' pickups');
  for(let i=0;i<200;i++)g.tick(1/60);
