@@ -31,7 +31,7 @@ function loadSave(){
   save={...defaults,
    coins:clamp(Math.floor(finite(old.coins)),0,9999999),
    unlocked:clamp(Math.floor(finite(old.unlocked)||1),1,5),
-   lastWorld:clamp(Math.floor(finite(old.lastWorld)),0,4),
+   lastWorld:clamp(Math.floor(Number.isFinite(old.lastWorld)?old.lastWorld:(Number.isFinite(old.unlocked)?old.unlocked-1:0)),0,4),
    completed:Array.isArray(old.completed)?[...new Set(old.completed.filter(i=>Number.isInteger(i)&&i>=0&&i<5))]:[],
    secrets:old.secrets&&typeof old.secrets==='object'&&!Array.isArray(old.secrets)?old.secrets:{},
    checkpoints:old.checkpoints&&typeof old.checkpoints==='object'&&!Array.isArray(old.checkpoints)?old.checkpoints:{},
@@ -134,7 +134,7 @@ function showMenu(){
   </div>
   ${save.unlocked>1||cp!=null?`<div class="menu-resume"><strong>CONTINUAR · ${WORLD_INFO[resume].short}</strong><small>${resumeText}</small></div>`:''}
   <div class="menu-primary">${btn('▶ '+(save.unlocked>1||cp!=null?'CONTINUAR PARTIDA':'EMPEZAR A JUGAR'),save.unlocked>1||cp!=null?'continue':'play','menu-play')}</div>
-  <div class="panel-buttons">${btn('↻ NUEVA PARTIDA','play','secondary')}${btn('▤ ELEGIR MUNDO','select','secondary')}</div>
+  <div class="panel-buttons">${btn('↻ JUGAR MUNDO 1','play','secondary')}${btn('▤ ELEGIR MUNDO','select','secondary')}</div>
   <div class="panel-buttons">${btn('⚙ ACCESIBILIDAD','options','secondary')}${btn('★ CRÉDITOS','credits','secondary')}</div>
   <small>5 mundos · 2 jefes · guardado automático · teclado y mando táctil</small>
  </div>`);
