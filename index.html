@@ -18,12 +18,23 @@
     <div id="tip" class="hidden"></div>
     <div id="dialogue" class="hidden" role="dialog" aria-label="Diálogo"><div class="portrait" id="portrait">☺</div><div class="bubble"><div id="speaker" class="speaker"></div><p id="dialogue-text"></p><small>ESPACIO / E / TOCAR PARA CONTINUAR ▸</small></div></div>
     <div id="overlay" class="panel"><div id="panel-content"></div></div>
-    <div id="touch" aria-label="Controles de móvil">
-      <div class="touch-left"><button data-act="left" aria-label="Izquierda">◀</button><button data-act="right" aria-label="Derecha">▶</button></div>
-      <div class="touch-right"><button data-act="interact" aria-label="Interactuar">E</button><button data-act="attack" aria-label="Atacar con chancla">🩴</button><button data-act="jump" aria-label="Saltar">▲</button><button data-act="pause" aria-label="Pausar">Ⅱ</button></div>
-    </div>
-    <div id="rotate" class="hidden"><div class="rotate-icon">↻</div>Gira tu teléfono para jugar en horizontal.</div>
   </div>
+  <nav id="touch" aria-label="Mando táctil de videojuego">
+    <div class="touch-left" aria-label="Cruceta">
+      <div class="dpad" role="group" aria-label="Direcciones">
+        <button class="dpad-up" data-act="jump" aria-label="Arriba y saltar">▲</button>
+        <button class="dpad-left" data-act="left" aria-label="Mover a la izquierda">◀</button>
+        <button class="dpad-center" data-act="duck" aria-label="Agacharse">●</button>
+        <button class="dpad-right" data-act="right" aria-label="Mover a la derecha">▶</button>
+        <button class="dpad-down" data-act="duck" aria-label="Abajo y agacharse">▼</button>
+      </div>
+    </div>
+    <div class="touch-center"><button class="system-button" data-act="pause" aria-label="Pausar partida">Ⅱ <small>START</small></button><button class="system-button" data-act="interact" aria-label="Hablar o interactuar">E <small>HABLAR</small></button></div>
+    <div class="touch-right" aria-label="Botones de acción">
+      <button class="face-button face-b" data-act="attack" aria-label="Botón B: atacar con chancla">B<small>ATAQUE</small></button>
+      <button class="face-button face-a" data-act="jump" aria-label="Botón A: saltar">A<small>SALTAR</small></button>
+    </div>
+  </nav>
   <p id="instructions">← → / A D mover · ESPACIO / ↑ saltar · Z / J atacar · E hablar · P / ESC pausar</p>
 </main>
 <script src="src/manifest.js"></script>
