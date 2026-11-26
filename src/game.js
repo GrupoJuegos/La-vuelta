@@ -19,7 +19,7 @@ const WORLD_INFO=[
 const VISUAL_METRICS=window.PIPO_VISUAL_METRICS||{};
 const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motorista:[64,40],mono:[32,32],iguana:[32,24],serpiente:[32,24],abeja:[24,24],planta:[24,24],cocodrilo:[48,32],roca:[32,32],monogigante:[64,64],abejagigante:[48,48],lata:[24,24],botella:[24,32],gato:[32,32],gallinagigante:[96,96],radioloco:[100,96],mama:[40,48],dueno:[40,48],pescador:[40,48],vendedor:[32,40],vecino:[32,40],coin:[16,16],specialcoin:[20,20],cafe:[24,24],platano:[24,24],chancla:[24,24],key:[24,24],cd:[24,24],empanada:[24,24],checkpoint:[32,48],egg:[22,26],banana_projectile:[24,24],soundwave:[24,24]};
 const SCENE={LOADING:'loading',MENU:'menu',PLAY:'play',DIALOG:'dialogue',PAUSE:'pause',GAMEOVER:'gameover',CLEARED:'cleared',ENDING:'ending',SELECT:'select'};
-let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
+let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},hdSprites={},tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='la-vuelta-de-pipo-v1';
 function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
 function loadSave(){
@@ -162,14 +162,79 @@ function showPausePanel(){panel(`<div class="eyebrow">LA RADIO SE QUEDÓ QUIETA<
 function togglePause(force=false){if(scene===SCENE.PLAY){Object.keys(held).forEach(k=>held[k]=false);clearPulses();scene=SCENE.PAUSE;showPausePanel()}else if(scene===SCENE.PAUSE){scene=SCENE.PLAY;hidePanel();clearPulses()}}
 function showTip(text,sec=3){ui.tip.textContent=text;ui.tip.classList.remove('hidden');tipTimer=sec;announce(text);}
 
+
+// Higher-detail artist-generated sprites are packed into the repository as a
+// zlib-compressed, indexed-palette atlas. Fallback to the full original sprite
+// sheets when native browser decompression is unsupported.
+const HD_ACTORS=['pipo','mama','dueno','pescador','vendedor','vecino','gato','gallina','perro','mono','abeja','planta','roca','gallinagigante','radioloco','monogigante','abejagigante'];
+const HD_W=40,HD_H=48;
+function hdFrameIndex(name,state,clock){
+ if(name==='pipo'){
+  const fixed={blink:1,jump_start:4,jump_loop:4,fall:4,land:4,attack_chancla:5,hurt:6,knockback:6,crouch:7,slide:8,celebrate:9,interact:5,talk:5};
+  if(state==='idle')return 0;
+  if(state==='walk')return Math.floor(clock*9)%2?2:3;
+  if(state==='run')return Math.floor(clock*12)%2?3:2;
+  return Object.hasOwn(fixed,state)?fixed[state]:-1;
+ }
+ if(['hurt','dead','death','warn','attack','phase','panic','scared','scold','drop','crack','ground_slam','soundwave','dive','stretch'].some(x=>state.includes(x)))return 2;
+ if(['walk','run','flee','move','hover','fly','cast','talk','interact','restock','line_tension','jump','breathe','look','call_out'].some(x=>state.includes(x)))return 1;
+ return Math.floor(clock*1.8)%2;
+}
+async function loadHDArt(){
+ const compressed=window.PIPO_HD_SPRITES_DATA;
+ if(!compressed||typeof DecompressionStream!=='function'||typeof atob!=='function')return;
+ try{
+  const packed=Uint8Array.from(atob(compressed),c=>c.charCodeAt(0));
+  const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'));
+  const raw=new Uint8Array(await new Response(stream).arrayBuffer());
+  const scratch={};let at=0;
+  for(const [index,name] of HD_ACTORS.entries()){
+   const count=name==='pipo'?10:3;
+   const palette=raw.subarray(at,at+45);at+=45;
+   const sheet=document.createElement('canvas');sheet.width=count*HD_W;sheet.height=HD_H;
+   const context=sheet.getContext('2d',{willReadFrequently:false});
+   if(!context||typeof context.createImageData!=='function')throw new Error('Canvas ImageData unavailable');
+   const image=context.createImageData(count*HD_W,HD_H);
+   for(let frame=0;frame<count;frame++){
+    for(let i=0;i<HD_W*HD_H;i++){
+     const packedPixel=raw[at+Math.floor(i/2)];
+     const idx=i%2?packedPixel&15:packedPixel>>4;
+     const offset=(Math.floor(i/HD_W)*count*HD_W+frame*HD_W+i%HD_W)*4;
+     if(idx){
+      image.data[offset]=palette[(idx-1)*3];
+      image.data[offset+1]=palette[(idx-1)*3+1];
+      image.data[offset+2]=palette[(idx-1)*3+2];
+      image.data[offset+3]=255;
+     }
+    }
+    at+=HD_W*HD_H/2;
+   }
+   context.putImageData(image,0,0);scratch[name]=sheet;
+  }
+  if(at!==raw.length)throw new Error('Incomplete generated sprite atlas');
+  hdSprites=scratch;
+ }catch(error){console.warn('Sprites HD no disponibles, usando arte original',error);hdSprites={}}
+}
+
 // Spritesheet loader: all animations are real pixel art PNG cells, no CSS stretch artifacts.
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest=mf;
  const entries=Object.keys(mf),biomes=['pueblo','colmado','monte','rio','montana'];let done=0,total=entries.length+biomes.length*2;
  const load=(name,url,dest)=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{dest[name]=img;done++;const el=$('#load-progress');if(el)el.textContent=`${Math.round(done/total*100)}% · ${name}`;resolve()};img.onerror=()=>reject(new Error('Imagen no disponible: '+name));img.src=url;});
  await Promise.all([...entries.map(name=>load(name,window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png',sprites)),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_TILESETS?.[name]||'assets/tilesets/'+name+'.png',tileSprites)),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_BACKGROUNDS?.[name]||'assets/backgrounds/'+name+'.png',sceneBackgrounds))]);
+ await loadHDArt();
 }
-function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){let img=sprites[name],m=manifest[name];if(!img||!m)return;const data=m.animations[state]||m.animations.idle||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight;if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww,data.row*hh,ww,hh,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww,data.row*hh,ww,hh,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
+function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
+ let img=sprites[name],m=manifest[name];if(!img||!m)return;
+ const hd=hdSprites[name];const hdFrame=hd?hdFrameIndex(name,state,clock):-1;
+ if(hdFrame>=0){
+  const width=m.frameWidth*scale,height=m.frameHeight*scale;
+  ctx.save();ctx.globalAlpha=alpha;
+  if(flip){ctx.translate(Math.round(x+width),Math.round(y));ctx.scale(-1,1);ctx.drawImage(hd,hdFrame*HD_W,0,HD_W,HD_H,0,0,width,height)}
+  else ctx.drawImage(hd,hdFrame*HD_W,0,HD_W,HD_H,Math.round(x),Math.round(y),width,height);
+  ctx.restore();return;
+ }
+ const data=m.animations[state]||m.animations.idle||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight;if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww,data.row*hh,ww,hh,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww,data.row*hh,ww,hh,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
 function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  if(entity._animState!==state){entity._animState=state;entity._animStart=frameClock;}
  sprite(name,state,x,y,flip,scale,alpha,Math.max(0,frameClock-entity._animStart));
@@ -746,7 +811,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get hdActors(){return Object.keys(hdSprites)},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
