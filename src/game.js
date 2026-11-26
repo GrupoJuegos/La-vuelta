@@ -21,6 +21,17 @@ const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motoris
 const SCENE={LOADING:'loading',MENU:'menu',PLAY:'play',DIALOG:'dialogue',PAUSE:'pause',GAMEOVER:'gameover',CLEARED:'cleared',ENDING:'ending',SELECT:'select'};
 let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},hdSprites={},hdSource=null,tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='la-vuelta-de-pipo-v1';
+const BIOMES=['pueblo','colmado','monte','rio','montana'];
+const COMMON_SPRITES=['coin','specialcoin','cafe','platano','chancla','key','cd','empanada','checkpoint','heart','dust','spark','feather','splash','leaf_fx','confetti','explosion','water_animation'];
+const WORLD_SPRITES=[
+ ['pipo','gallina','perro','cangrejo','motorista','mama','vendedor','vecino'],
+ ['pipo','lata','botella','gallina','dueno','gato','gallinagigante','egg'],
+ ['pipo','mono','iguana','serpiente','abeja','planta','vecino'],
+ ['pipo','cocodrilo','abeja','pescador'],
+ ['pipo','roca','monogigante','abejagigante','radioloco','gallina','mama','banana_projectile','soundwave']
+];
+const spriteLoads=new Map(),tileLoads=new Map(),backgroundLoads=new Map();
+let hdFullLoad=null;
 function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,graphicsMode:'hd',accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
 function loadSave(){
  try{
@@ -102,10 +113,10 @@ document.querySelectorAll('[data-act]').forEach(el=>{
 window.addEventListener('blur',()=>{touchPointers.clear();document.querySelectorAll('#touch .pressed').forEach(el=>el.classList.remove('pressed'))});
 ui.dialogue.addEventListener('pointerdown',e=>{e.preventDefault();if(scene===SCENE.DIALOG)advanceDialogue()});
 $('#pause').addEventListener('click',()=>togglePause());$('#mute').addEventListener('click',()=>setMute(!save.volume));
-ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')startLevel(0);if(a==='continue')startLevel(clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')startLevel(worldIndex);if(a==='retry')startLevel(worldIndex);if(a==='next')startLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
+ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')void launchLevel(0);if(a==='continue')void launchLevel(clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')void launchLevel(worldIndex);if(a==='retry')void launchLevel(worldIndex);if(a==='next')void launchLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
  if(a==='access'){toggleAccessibility(b.dataset.access);return}
  if(a==='back-options'){if(scene===SCENE.PAUSE)showPausePanel();else showMenu();return}
- if(a==='graphics'){save.graphicsMode=save.graphicsMode==='hd'?'classic':'hd';writeSave();showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')startLevel(+b.dataset.world);});
+ if(a==='graphics'){save.graphicsMode=save.graphicsMode==='hd'?'classic':'hd';writeSave();if(save.graphicsMode==='classic')void Promise.all(['pipo','gallina'].map(loadSpriteAsset));showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')void launchLevel(+b.dataset.world);});
 
 class Sound {
  constructor(){this.ctx=null;this.muted=false;this.step=0;this.bpm=0;}
@@ -221,22 +232,8 @@ function repairHDAtlas(source){
  }
  return atlas;
 }
-async function loadHDArt(){
- // Prefer the full-color HD atlas; retain the small embedded atlas and the
- // existing sprites as fallbacks for older devices or offline file playback.
- try{
-  const source=await new Promise((resolve,reject)=>{
-   const image=new Image();
-   image.onload=()=>resolve(image);
-   image.onerror=()=>reject(new Error('WebP unavailable'));
-   image.src='assets/hd/characters.webp';
-  });
-  if(source.naturalWidth!==HD_SOURCE_W*10||source.naturalHeight!==HD_SOURCE_H*HD_ACTORS.length)
-   throw new Error('Unexpected HD atlas dimensions');
-  hdSource=repairHDAtlas(source);
-  if(!hdSource)throw new Error('No se pudo reparar el atlas HD');
-  return;
- }catch(error){console.warn('HD atlas unavailable; loading compact fallback',error)}
+async function loadCompactHDArt(){
+ if(hdSource||Object.keys(hdSprites).length)return;
  const compressed=window.PIPO_HD_SPRITES_DATA;
  if(!compressed||typeof DecompressionStream!=='function'||typeof atob!=='function')return;
  try{
@@ -269,24 +266,90 @@ async function loadHDArt(){
   }
   if(at!==raw.length)throw new Error('Incomplete generated sprite atlas');
   hdSprites=scratch;
- }catch(error){console.warn('Sprites HD no disponibles, usando arte original',error);hdSprites={}}
+ }catch(error){console.warn('Sprites HD compactos no disponibles, usando arte original',error);hdSprites={}}
+}
+async function loadHDArt(){
+ if(hdSource)return;
+ if(hdFullLoad)return hdFullLoad;
+ hdFullLoad=(async()=>{
+  try{
+   const source=await new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>resolve(image);
+    image.onerror=()=>reject(new Error('WebP unavailable'));
+    image.src='assets/hd/characters.webp';
+   });
+   if(source.naturalWidth!==HD_SOURCE_W*10||source.naturalHeight!==HD_SOURCE_H*HD_ACTORS.length)
+    throw new Error('Unexpected HD atlas dimensions');
+   const repaired=repairHDAtlas(source);
+   if(!repaired)throw new Error('No se pudo reparar el atlas HD');
+   hdSource=repaired;
+  }catch(error){console.warn('Atlas HD completo no disponible; se mantiene el atlas compacto',error)}
+ })();
+ return hdFullLoad;
 }
 
-// Spritesheet loader: all animations are real pixel art PNG cells, no CSS stretch artifacts.
-async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
- const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest=mf;
- const entries=Object.keys(mf),biomes=['pueblo','colmado','monte','rio','montana'];let done=0,total=entries.length+biomes.length*2;
- const load=(name,url,dest,fallback=null)=>new Promise((resolve,reject)=>{
+function loadImageAsset(name,url,dest,fallback=null){return new Promise((resolve,reject)=>{
  const img=new Image();
- img.onload=()=>{dest[name]=img;done++;const el=$('#load-progress');if(el)el.textContent=`${Math.round(done/total*100)}% · ${name}`;resolve()};
+ img.onload=()=>{dest[name]=img;resolve(img)};
  img.onerror=()=>{if(fallback&&fallback!==img.src){const next=fallback;fallback=null;img.src=next}else reject(new Error('Imagen no disponible: '+name))};
  img.src=url;
-});
- await Promise.all([...entries.map(name=>load(name,window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png',sprites)),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_TILESETS?.[name]||'assets/hd/tiles_'+name+'.svg',tileSprites,'assets/tilesets/'+name+'.png')),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_BACKGROUNDS?.[name]||'assets/backgrounds/'+name+'.png',sceneBackgrounds))]);
- await loadHDArt();
+})}
+function loadSpriteAsset(name){
+ if(sprites[name])return Promise.resolve(sprites[name]);
+ if(!manifest[name])return Promise.reject(new Error('Sprite desconocido: '+name));
+ if(!spriteLoads.has(name)){
+  const task=loadImageAsset(name,window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png',sprites).catch(error=>{spriteLoads.delete(name);throw error});
+  spriteLoads.set(name,task);
+ }
+ return spriteLoads.get(name);
+}
+function loadTileAsset(index){
+ const name=BIOMES[index];if(tileSprites[name])return Promise.resolve(tileSprites[name]);
+ if(!tileLoads.has(name)){
+  const task=loadImageAsset(name,window.PIPO_EMBEDDED_TILESETS?.[name]||'assets/hd/tiles_'+name+'.svg',tileSprites,'assets/tilesets/'+name+'.png').catch(error=>{tileLoads.delete(name);throw error});
+  tileLoads.set(name,task);
+ }
+ return tileLoads.get(name);
+}
+function loadBackgroundAsset(index){
+ const name=BIOMES[index];if(sceneBackgrounds[name])return Promise.resolve(sceneBackgrounds[name]);
+ if(!backgroundLoads.has(name)){
+  const task=loadImageAsset(name,window.PIPO_EMBEDDED_BACKGROUNDS?.[name]||'assets/backgrounds/'+name+'.png',sceneBackgrounds).catch(error=>{backgroundLoads.delete(name);throw error});
+  backgroundLoads.set(name,task);
+ }
+ return backgroundLoads.get(name);
+}
+function worldAssetTasks(index){
+ const names=[...new Set([...COMMON_SPRITES,...WORLD_SPRITES[index]])];
+ const tasks=[...names.map(loadSpriteAsset),loadTileAsset(index),loadBackgroundAsset(index)];
+ if(save.graphicsMode!=='classic')tasks.push(loadHDArt());
+ return tasks;
+}
+async function launchLevel(index){
+ if(scene===SCENE.LOADING)return;
+ const target=clamp(index,0,4);scene=SCENE.LOADING;
+ panel(`<div class="eyebrow">PREPARANDO ${WORLD_INFO[target].short}</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>`);
+ const tasks=worldAssetTasks(target),total=tasks.length;let done=0;
+ try{
+  await Promise.all(tasks.map(async task=>{await task;done++;const el=$('#load-progress');if(el)el.textContent=Math.round(done/total*100)+'%'}));
+  startLevel(target);
+ }catch(error){
+  console.error(error);scene=SCENE.MENU;
+  panel(`<div class="eyebrow">NO SE PUDO CARGAR EL MUNDO</div><h2 class="main-title" style="font-size:45px">INTÉNTALO DE NUEVO</h2><p>${String(error.message||error).replace(/[<>]/g,'')}</p><div class="panel-buttons">${btn('↻ REINTENTAR','world','',`data-world="${target}"`)}${btn('⌂ MENÚ','menu','secondary')}</div>`);
+ }
+}
+
+// Only the menu backdrop and compact HD atlas block first paint. Native sheets,
+// bosses and the full-color atlas load after the player chooses a world.
+async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
+ const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest=mf;
+ await loadCompactHDArt();
+ await Promise.all([loadTileAsset(0),loadBackgroundAsset(0)]);
+ if(save.graphicsMode==='classic'||(!hdSource&&!Object.keys(hdSprites).length))await Promise.all(['pipo','gallina'].map(loadSpriteAsset));
 }
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
- let img=sprites[name],m=manifest[name];if(!img||!m)return;
+ let img=sprites[name],m=manifest[name];if(!m)return;
  const hdRow=HD_ROW[name];
  const hd=save.graphicsMode!=='classic'&&hdRow!==undefined?(hdSource||hdSprites[name]):null;
  const hdFrame=hd?hdFrameIndex(name,state,clock):-1;
@@ -299,6 +362,7 @@ function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
   else ctx.drawImage(hd,hdFrame*srcW,srcY,srcW,srcH,Math.round(x),Math.round(y),width,height);
   ctx.restore();return;
  }
+ if(!img)return;
  const data=m.animations[state]||m.animations.idle||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight;if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww,data.row*hh,ww,hh,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww,data.row*hh,ww,hh,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
 function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  if(entity._animState!==state){entity._animState=state;entity._animStart=frameClock;}
@@ -657,7 +721,7 @@ function updateParticles(dt){for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p
 function paintPortrait(character,state,cv,clock=0){
  if(!cv)return;
  const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
- const meta=manifest[character],im=sprites[character];if(!meta||!im)return;
+ const meta=manifest[character],im=sprites[character];if(!meta)return;
  const index=HD_ROW[character];
  const atlas=save.graphicsMode!=='classic'&&index!==undefined?(hdSource||hdSprites[character]):null;
  const frame=atlas?hdFrameIndex(character,state,clock):-1;
@@ -667,6 +731,7 @@ function paintPortrait(character,state,cv,clock=0){
   const scale=Math.min(62/sw,62/sh),w=Math.round(sw*scale),h=Math.round(sh*scale);
   pc.drawImage(atlas,frame*sw,sy,sw,sh,Math.round((64-w)/2),64-h,w,h);
  }else{
+  if(!im)return;
   const a=meta.animations[state]||meta.animations.idle||Object.values(meta.animations)[0];
   const f=a.loop===false?Math.min(a.frames-1,Math.floor(clock*a.fps)):Math.floor(clock*a.fps)%a.frames;
   const k=Math.min(60/meta.frameWidth,60/meta.frameHeight);
@@ -957,9 +1022,10 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
 requestAnimationFrame(loop);
 })();
+
