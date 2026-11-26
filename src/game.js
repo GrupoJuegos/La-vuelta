@@ -171,7 +171,7 @@ const HD_W=40,HD_H=48,HD_SOURCE_W=72,HD_SOURCE_H=84;
 const HD_ROW=Object.fromEntries(HD_ACTORS.map((name,i)=>[name,i]));
 function hdFrameIndex(name,state,clock){
  if(name==='pipo'){
-  const fixed={blink:1,jump_start:7,jump_loop:8,fall:9,land:0,
+  const fixed={blink:1,jump_start:4,jump_loop:4,fall:4,land:0,
    attack_chancla:5,throw_chancla:5,hurt:6,knockback:6,crouch:7,
    slide:8,celebrate:9,interact:1,talk:1};
   if(state==='idle')return Math.floor(clock*1.3)%7===0?1:0;
