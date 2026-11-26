@@ -16,6 +16,11 @@ setTimeout(()=>{
  const g=window.__PIPO_DEBUG;
  try{
  assert.equal(g.scene,'menu');console.log('PASS: menu, art manifest and startup');
+ const initiallyLoaded=g.loadedSprites;
+ assert.deepEqual([...g.loadedBiomes],['pueblo'],'only the menu biome loads before play');
+ assert(!initiallyLoaded.includes('radioloco')&&!initiallyLoaded.includes('gallinagigante'),'boss sheets stay deferred');
+ assert(initiallyLoaded.length<=2,'native sprite sheets stay deferred until a world starts');
+ console.log('PASS: progressive menu assets and deferred boss sheets');
  // Accessibility settings are persisted, can be toggled, and preserve saved progress.
  assert.equal(g.save.accessibility.assistJump,false);
  assert.equal(g.save.accessibility.highContrast,false);
@@ -119,3 +124,5 @@ setTimeout(()=>{
  g.completeLevel();assert.equal(g.save.unlocked,5);console.log('PASS: progress saved');
  }catch(e){console.error('FAIL',e);process.exitCode=1}
 },50);
+
+
