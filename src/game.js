@@ -171,15 +171,54 @@ const HD_W=40,HD_H=48,HD_SOURCE_W=72,HD_SOURCE_H=84;
 const HD_ROW=Object.fromEntries(HD_ACTORS.map((name,i)=>[name,i]));
 function hdFrameIndex(name,state,clock){
  if(name==='pipo'){
-  const fixed={blink:1,jump_start:4,jump_loop:4,fall:4,land:4,attack_chancla:5,hurt:6,knockback:6,crouch:7,slide:8,celebrate:9,interact:5,talk:5};
-  if(state==='idle')return 0;
+  const fixed={blink:1,jump_start:7,jump_loop:8,fall:9,land:0,
+   attack_chancla:5,throw_chancla:5,hurt:6,knockback:6,crouch:7,
+   slide:8,celebrate:9,interact:1,talk:1};
+  if(state==='idle')return Math.floor(clock*1.3)%7===0?1:0;
   if(state==='walk')return Math.floor(clock*9)%2?2:3;
-  if(state==='run')return Math.floor(clock*12)%2?3:2;
+  if(state==='run'||state==='run_rice')return Math.floor(clock*12)%2?3:4;
   return Object.hasOwn(fixed,state)?fixed[state]:-1;
  }
- if(['hurt','dead','death','warn','attack','phase','panic','scared','scold','drop','crack','ground_slam','soundwave','dive','stretch'].some(x=>state.includes(x)))return 2;
- if(['walk','run','flee','move','hover','fly','cast','talk','interact','restock','line_tension','jump','breathe','look','call_out'].some(x=>state.includes(x)))return 1;
- return Math.floor(clock*1.8)%2;
+ // Native sheets contain full action cycles; HD composites do not.
+ const complex=/(?:hurt|dead|death|warn|attack|phase|panic|scared|scold|drop|crack|ground_slam|soundwave|dive|stretch|slam|egg|bananas|autorun|gravity)/;
+ if(complex.test(state))return -1;
+ const moving=/(?:walk|run|flee|move|hover|fly|cast|talk|interact|restock|line_tension|jump|breathe|look|call_out)/;
+ return moving.test(state)?1+Math.floor(clock*7)%2:Math.floor(clock*2)%3;
+}
+// Repair the original atlas once: crop to nontransparent bounds, center,
+// align the base of each character and avoid contaminated enemy frames.
+function repairHDAtlas(source){
+ const fw=HD_SOURCE_W,fh=HD_SOURCE_H;
+ const atlas=document.createElement('canvas');atlas.width=fw*10;atlas.height=fh*HD_ACTORS.length;
+ const context=atlas.getContext('2d',{willReadFrequently:true});if(!context)return source;
+ const cell=document.createElement('canvas');cell.width=fw;cell.height=fh;
+ const scan=cell.getContext('2d',{willReadFrequently:true});if(!scan)return source;
+ context.imageSmoothingEnabled=false;
+ for(let row=0;row<HD_ACTORS.length;row++){
+  const count=row===0?10:3;
+  for(let frame=0;frame<count;frame++){
+   // Reject malformed frame 2/3 in enemy and boss rows.
+   const from=row>=7&&frame>0?0:frame;
+   scan.clearRect(0,0,fw,fh);scan.drawImage(source,from*fw,row*fh,fw,fh,0,0,fw,fh);
+   const pixels=scan.getImageData(0,0,fw,fh).data;
+   let left=fw,right=-1,top=fh,bottom=-1;
+   for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){
+    if(pixels[(y*fw+x)*4+3]<60)continue;
+    if(x<left)left=x;if(x>right)right=x;
+    if(y<top)top=y;if(y>bottom)bottom=y;
+   }
+   if(right<left)continue;
+   const bw=right-left+1,bh=bottom-top+1;
+   const ratio=Math.min((row<7?64:66)/bw,(row<7?76:74)/bh);
+   const w=Math.max(1,Math.round(bw*ratio)),h=Math.max(1,Math.round(bh*ratio));
+   const shiftX=row>=7&&frame===2?2:0;
+   const shiftY=row>=7&&frame===1?-2:row>=7&&frame===2?-1:0;
+   const x=frame*fw+Math.round((fw-w)/2)+shiftX;
+   const y=row*fh+fh-4-h+shiftY;
+   context.drawImage(cell,left,top,bw,bh,x,y,w,h);
+  }
+ }
+ return atlas;
 }
 async function loadHDArt(){
  // Prefer the full-color HD atlas; retain the small embedded atlas and the
@@ -193,7 +232,7 @@ async function loadHDArt(){
   });
   if(source.naturalWidth!==HD_SOURCE_W*10||source.naturalHeight!==HD_SOURCE_H*HD_ACTORS.length)
    throw new Error('Unexpected HD atlas dimensions');
-  hdSource=source;
+  try{hdSource=repairHDAtlas(source)}catch(error){console.warn('No se pudo normalizar el atlas HD',error);hdSource=source;}
   return;
  }catch(error){console.warn('HD atlas unavailable; loading compact fallback',error)}
  const compressed=window.PIPO_HD_SPRITES_DATA;
