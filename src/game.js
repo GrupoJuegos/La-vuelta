@@ -274,8 +274,13 @@ async function loadHDArt(){
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest=mf;
  const entries=Object.keys(mf),biomes=['pueblo','colmado','monte','rio','montana'];let done=0,total=entries.length+biomes.length*2;
- const load=(name,url,dest)=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{dest[name]=img;done++;const el=$('#load-progress');if(el)el.textContent=`${Math.round(done/total*100)}% · ${name}`;resolve()};img.onerror=()=>reject(new Error('Imagen no disponible: '+name));img.src=url;});
- await Promise.all([...entries.map(name=>load(name,window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png',sprites)),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_TILESETS?.[name]||'assets/tilesets/'+name+'.png',tileSprites)),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_BACKGROUNDS?.[name]||'assets/backgrounds/'+name+'.png',sceneBackgrounds))]);
+ const load=(name,url,dest,fallback=null)=>new Promise((resolve,reject)=>{
+ const img=new Image();
+ img.onload=()=>{dest[name]=img;done++;const el=$('#load-progress');if(el)el.textContent=`${Math.round(done/total*100)}% · ${name}`;resolve()};
+ img.onerror=()=>{if(fallback&&fallback!==img.src){const next=fallback;fallback=null;img.src=next}else reject(new Error('Imagen no disponible: '+name))};
+ img.src=url;
+});
+ await Promise.all([...entries.map(name=>load(name,window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png',sprites)),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_TILESETS?.[name]||'assets/hd/tiles_'+name+'.svg',tileSprites,'assets/tilesets/'+name+'.png')),...biomes.map(name=>load(name,window.PIPO_EMBEDDED_BACKGROUNDS?.[name]||'assets/backgrounds/'+name+'.png',sceneBackgrounds))]);
  await loadHDArt();
 }
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
@@ -647,10 +652,52 @@ function updatePlatforms(dt){for(let p of level.platforms){p.dx=0;p.dy=0;p.age+=
  if(p.hiddenTimer>0){p.hiddenTimer-=dt;p.broken=true;if(p.hiddenTimer<=0)p.broken=false}
  }}
 function updateParticles(dt){for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=250*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);screenShake=Math.max(0,screenShake-23*dt);}
-function showDialogueLine(){if(!dialog)return;let line=dialog.lines[dialog.at];ui.speaker.textContent=line[0];ui.text.textContent='';const accessible=$('#dialogue-accessible');if(accessible)accessible.textContent=save.accessibility.subtitles?line[0]+': '+line[1]:'';const character=({'Mamá':'mama','Pipo':'pipo','Dueño del colmado':'dueno','Pescador':'pescador','Vecino':'vecino','Vendedor':'vendedor'})[line[0]]||'pipo';ui.portrait.textContent='';const portrait=document.createElement('canvas');portrait.width=64;portrait.height=64;portrait.className='pixel-portrait';const pc=portrait.getContext('2d');pc.imageSmoothingEnabled=false;const im=sprites[character],m=manifest[character];if(im&&m){const sc=Math.min(60/m.frameWidth,60/m.frameHeight);const w=Math.round(m.frameWidth*sc),h=Math.round(m.frameHeight*sc);pc.drawImage(im,0,0,m.frameWidth,m.frameHeight,Math.round((64-w)/2),64-h,w,h);}ui.portrait.append(portrait);dialog.avatarCharacter=character;dialog.avatarState=line[0]==='Mamá'&&line[1]==='PIPO.'?'scold':line[0]==='Pipo'&&line[1]==='...'?'frozen':'talk';dialog.characters=0;dialog.elapsed=0;audio.fx('talk')}
+function paintPortrait(character,state,cv,clock=0){
+ if(!cv)return;
+ const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
+ const meta=manifest[character],im=sprites[character];if(!meta||!im)return;
+ const index=HD_ROW[character];
+ const atlas=index!==undefined?(hdSource||hdSprites[character]):null;
+ const frame=atlas?hdFrameIndex(character,state,clock):-1;
+ if(atlas&&frame>=0){
+  const sw=hdSource?HD_SOURCE_W:HD_W,sh=hdSource?HD_SOURCE_H:HD_H;
+  const sy=hdSource?index*HD_SOURCE_H:0;
+  const scale=Math.min(62/sw,62/sh),w=Math.round(sw*scale),h=Math.round(sh*scale);
+  pc.drawImage(atlas,frame*sw,sy,sw,sh,Math.round((64-w)/2),64-h,w,h);
+ }else{
+  const a=meta.animations[state]||meta.animations.idle||Object.values(meta.animations)[0];
+  const f=a.loop===false?Math.min(a.frames-1,Math.floor(clock*a.fps)):Math.floor(clock*a.fps)%a.frames;
+  const k=Math.min(60/meta.frameWidth,60/meta.frameHeight);
+  const w=Math.round(meta.frameWidth*k),h=Math.round(meta.frameHeight*k);
+  pc.drawImage(im,f*meta.frameWidth,a.row*meta.frameHeight,meta.frameWidth,meta.frameHeight,Math.round((64-w)/2),64-h,w,h);
+ }
+}
+function showDialogueLine(){
+ if(!dialog)return;
+ const line=dialog.lines[dialog.at];
+ ui.speaker.textContent=line[0];ui.text.textContent='';
+ const accessible=$('#dialogue-accessible');
+ if(accessible)accessible.textContent=save.accessibility.subtitles?line[0]+': '+line[1]:'';
+ const character=({'Mamá':'mama','Pipo':'pipo','Dueño del colmado':'dueno','Pescador':'pescador','Vecino':'vecino','Vendedor':'vendedor'})[line[0]]||'pipo';
+ ui.portrait.textContent='';
+ const portrait=document.createElement('canvas');portrait.width=64;portrait.height=64;portrait.className='pixel-portrait';
+ ui.portrait.append(portrait);
+ dialog.avatarCharacter=character;dialog.avatarState=line[0]==='Mamá'&&line[1]==='PIPO.'?'scold':line[0]==='Pipo'&&line[1]==='...'?'frozen':'talk';
+ paintPortrait(character,dialog.avatarState,portrait,0);
+ dialog.characters=0;dialog.elapsed=0;audio.fx('talk');
+}
 function openDialogue(lines,onFinish=null){if(!lines||lines.length===0)return;dialog={lines,at:0,characters:0,elapsed:0,onFinish};scene=SCENE.DIALOG;ui.dialogue.classList.remove('hidden');ui.tip.classList.add('hidden');clearPulses();showDialogueLine()}
 function advanceDialogue(){if(!dialog)return;let text=dialog.lines[dialog.at][1];if(dialog.characters<text.length){dialog.characters=text.length;ui.text.textContent=text;return}dialog.at++;if(dialog.at>=dialog.lines.length){const cb=dialog.onFinish;dialog=null;dialogueNPC=null;ui.dialogue.classList.add('hidden');scene=SCENE.PLAY;clearPulses();if(cb)cb();return}showDialogueLine()}
-function updateDialogue(dt){if(!dialog)return;const str=dialog.lines[dialog.at][1];dialog.elapsed+=dt;if(dialog.elapsed>.018&&dialog.characters<str.length){dialog.elapsed=0;dialog.characters++;ui.text.textContent=str.slice(0,dialog.characters)}const av=sprites[dialog.avatarCharacter],meta=manifest[dialog.avatarCharacter],cv=ui.portrait.firstChild;if(av&&meta&&cv?.getContext){const d=meta.animations[dialog.avatarState]||meta.animations.idle,frame=Math.floor(frameClock*d.fps)%d.frames,pc=cv.getContext('2d');pc.clearRect(0,0,64,64);(()=>{const sc=Math.min(60/meta.frameWidth,60/meta.frameHeight);const w=Math.round(meta.frameWidth*sc),h=Math.round(meta.frameHeight*sc);pc.drawImage(av,frame*meta.frameWidth,d.row*meta.frameHeight,meta.frameWidth,meta.frameHeight,Math.round((64-w)/2),64-h,w,h)})()}if(consume('interact')||consume('jump'))advanceDialogue();}
+function updateDialogue(dt){
+ if(!dialog)return;
+ const str=dialog.lines[dialog.at][1];
+ dialog.elapsed+=dt;
+ if(dialog.elapsed>.018&&dialog.characters<str.length){
+  dialog.elapsed=0;dialog.characters++;ui.text.textContent=str.slice(0,dialog.characters);
+ }
+ paintPortrait(dialog.avatarCharacter,dialog.avatarState,ui.portrait.firstChild,frameClock);
+ if(consume('interact')||consume('jump'))advanceDialogue();
+}
 function completeLevel(){if(scene!==SCENE.PLAY)return;save.completed=Array.from(new Set([...save.completed,worldIndex]));save.lastWorld=Math.min(4,worldIndex+1);save.unlocked=Math.max(save.unlocked,Math.min(5,worldIndex+2));delete save.checkpoints[worldIndex];writeSave();audio.fx('victory');if(worldIndex===4){startEpilogue();return}scene=SCENE.CLEARED;panel(`<div class="eyebrow">¡LO LOGRASTE, PIPO!</div><h2 class="main-title" style="font-size:clamp(30px,6vw,70px)">NIVEL<br>COMPLETADO</h2><p>${WORLD_INFO[worldIndex].name} superado. Pero la radio sigue sonando…</p><p>🟡 Monedas acumuladas: <b>${save.coins}</b> &nbsp; ★ Objetos secretos: <b>${(save.secrets[worldIndex]||[]).length}/3</b></p><div class="panel-buttons">${btn('▶ SIGUIENTE MUNDO','next')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
 function startEpilogue(){scene=SCENE.PLAY;openDialogue([['Mamá','¿Y el arroz?'],['Pipo','...'],['Mamá','PIPO.']],()=>{
   scene=SCENE.ENDING;endingStarted=frameClock;panel(`<div class="eyebrow">FIN · EL PUEBLO VOLVIÓ A LA NORMALIDAD</div><h2 class="main-title" style="font-size:clamp(33px,6vw,76px)">¡PUM!</h2><p>Las gallinas volvieron a ser normales. Los perros dejaron de correr. Los monos dejaron de robar.</p><canvas id="ending-canvas" width=520 height=125 aria-label="Pipo sale corriendo mientras mamá lo regaña"></canvas><p style="font-weight:1000;color:#ffd27b;font-size:clamp(18px,2.8vw,32px)">Pipo salvó al pueblo... pero nunca llegó con el arroz.</p><div class="panel-buttons">${btn('↻ VOLVER A JUGAR','play')}${btn('⌂ MENÚ','menu','secondary')}</div>`)
@@ -908,7 +955,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
