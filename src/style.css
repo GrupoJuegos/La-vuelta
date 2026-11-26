@@ -131,3 +131,34 @@ html,body{background:#090d19;font-family:monospace}
  #touch .touch-right{gap:7px}
 }
 @media (prefers-reduced-motion:reduce){#touch button{transition:none!important}}
+
+/* V17 — accessible settings, readable status and assistive technology. */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
+ margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.access-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px auto;max-width:660px}
+.access-options .access-toggle{min-width:0;margin:0;padding:12px 8px;font-size:clamp(11px,1.35vw,16px);line-height:1.45}
+.access-options [aria-pressed="true"]{background:#ffe2a3!important;color:#172b40!important;border-color:#1f4562!important}
+body.high-contrast #stage{border-color:#fff!important}
+body.high-contrast .panel{background:#060606!important;color:#fff}
+body.high-contrast .panel:before{display:none}
+body.high-contrast .panel p,body.high-contrast .panel .subtitle,body.high-contrast .eyebrow{color:#fff!important}
+body.high-contrast .big-btn,body.high-contrast .level{background:#fff!important;color:#000!important;border-color:#ffe500!important;box-shadow:3px 4px #ffe500}
+body.high-contrast .big-btn:focus-visible{outline:4px solid #00ffff;outline-offset:4px}
+body.high-contrast #hud .hud-left,body.high-contrast #hud .hud-center,body.high-contrast #boss-bar{background:#000;border-color:#fff;color:#fff}
+body.high-contrast #dialogue .bubble{background:#fff;color:#000;border-color:#000}
+body.high-contrast #tip{background:#000;color:#fff;border-color:#ffeb00}
+body.large-text .bubble p{font-size:clamp(18px,2.6vw,30px);line-height:1.35}
+body.large-text #dialogue .speaker{font-size:clamp(16px,2vw,24px)}
+body.large-text .panel p{font-size:clamp(16px,2vw,23px)}
+body.large-text .access-toggle{font-size:clamp(14px,1.55vw,19px)}
+body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{
+ animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+body.left-handed #touch{flex-direction:row-reverse}
+body.left-handed #touch .touch-right{transform:rotate(15deg)}
+body.no-subtitles #dialogue .bubble small{display:none}
+@media(max-width:600px){.access-options{gap:6px}.access-options .access-toggle{padding:8px 5px}}
+@media(max-width:350px){.access-options{grid-template-columns:1fr}}
+@media (hover:none) and (orientation:landscape), (pointer:coarse) and (orientation:landscape){
+ .access-options .access-toggle{font-size:clamp(11px,2.7dvh,15px);padding:5px}
+ .panel{padding:7px}.panel p{margin:5px auto 7px}
+}
