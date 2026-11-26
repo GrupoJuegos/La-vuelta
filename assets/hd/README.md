@@ -19,3 +19,17 @@ Estos recursos provienen de las imágenes pixel art generadas para el rediseño 
 ## Limitaciones y próximas mejoras
 
 Los sprites nuevos están **integrados pero todavía no contienen todas las fases de animación propias de cada personaje**. Para lograr ciclos completos por acción faltan más fotogramas coherentes, sin fondos ni solapamientos. Hay enemigos secundarios y objetos que todavía emplean recursos de la versión anterior. El juego conserva cinco mundos y sus colisiones originales.
+
+
+## Corrección visual y compatibilidad (noviembre 2026)
+
+El motor reconstruye el atlas original con `repairHDAtlas()` al cargarlo:
+- Recorta cada celda usando su transparencia y centra los personajes en un margen seguro, evitando cortar extremidades contra celdas vecinas.
+- Alinea los pies visuales con la plataforma sin modificar las cajas de colisión.
+- Reemplaza temporalmente poses contaminadas de enemigos y jefes por variantes de su pose completa. No deben confundirse con una animación nueva de ataque.
+- En acciones complejas (ataque, daño, advertencia, muerte, etc.), conserva las secuencias originales completas cuando no existe un equivalente HD fiable.
+- Utiliza el mismo atlas saneado para los retratos de diálogos.
+
+Además, las cinco texturas de mundo se dibujan desde `assets/hd/tiles_{pueblo,colmado,monte,rio,montana}.svg`. Las hojas PNG originales permanecen como respaldo si un navegador no admite esos SVG.
+
+**Limitación:** los fotogramas reconstruidos de monstruos no son 100 % animaciones HD redibujadas cuadro por cuadro. Para sustituirlos completamente aún hace falta ilustrar y revisar cada movimiento individual de esos personajes.
