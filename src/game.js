@@ -19,7 +19,7 @@ const WORLD_INFO=[
 const VISUAL_METRICS=window.PIPO_VISUAL_METRICS||{};
 const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motorista:[64,40],mono:[32,32],iguana:[32,24],serpiente:[32,24],abeja:[24,24],planta:[24,24],cocodrilo:[48,32],roca:[32,32],monogigante:[64,64],abejagigante:[48,48],lata:[24,24],botella:[24,32],gato:[32,32],gallinagigante:[96,96],radioloco:[100,96],mama:[40,48],dueno:[40,48],pescador:[40,48],vendedor:[32,40],vecino:[32,40],coin:[16,16],specialcoin:[20,20],cafe:[24,24],platano:[24,24],chancla:[24,24],key:[24,24],cd:[24,24],empanada:[24,24],checkpoint:[32,48],egg:[22,26],banana_projectile:[24,24],soundwave:[24,24]};
 const SCENE={LOADING:'loading',MENU:'menu',PLAY:'play',DIALOG:'dialogue',PAUSE:'pause',GAMEOVER:'gameover',CLEARED:'cleared',ENDING:'ending',SELECT:'select'};
-let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},hdSprites={},tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
+let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},hdSprites={},hdSource=null,tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='la-vuelta-de-pipo-v1';
 function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
 function loadSave(){
@@ -167,7 +167,8 @@ function showTip(text,sec=3){ui.tip.textContent=text;ui.tip.classList.remove('hi
 // zlib-compressed, indexed-palette atlas. Fallback to the full original sprite
 // sheets when native browser decompression is unsupported.
 const HD_ACTORS=['pipo','mama','dueno','pescador','vendedor','vecino','gato','gallina','perro','mono','abeja','planta','roca','gallinagigante','radioloco','monogigante','abejagigante'];
-const HD_W=40,HD_H=48;
+const HD_W=40,HD_H=48,HD_SOURCE_W=72,HD_SOURCE_H=84;
+const HD_ROW=Object.fromEntries(HD_ACTORS.map((name,i)=>[name,i]));
 function hdFrameIndex(name,state,clock){
  if(name==='pipo'){
   const fixed={blink:1,jump_start:4,jump_loop:4,fall:4,land:4,attack_chancla:5,hurt:6,knockback:6,crouch:7,slide:8,celebrate:9,interact:5,talk:5};
@@ -181,6 +182,20 @@ function hdFrameIndex(name,state,clock){
  return Math.floor(clock*1.8)%2;
 }
 async function loadHDArt(){
+ // Prefer the full-color HD atlas; retain the small embedded atlas and the
+ // existing sprites as fallbacks for older devices or offline file playback.
+ try{
+  const source=await new Promise((resolve,reject)=>{
+   const image=new Image();
+   image.onload=()=>resolve(image);
+   image.onerror=()=>reject(new Error('WebP unavailable'));
+   image.src='assets/hd/characters.webp';
+  });
+  if(source.naturalWidth!==HD_SOURCE_W*10||source.naturalHeight!==HD_SOURCE_H*HD_ACTORS.length)
+   throw new Error('Unexpected HD atlas dimensions');
+  hdSource=source;
+  return;
+ }catch(error){console.warn('HD atlas unavailable; loading compact fallback',error)}
  const compressed=window.PIPO_HD_SPRITES_DATA;
  if(!compressed||typeof DecompressionStream!=='function'||typeof atob!=='function')return;
  try{
@@ -226,12 +241,16 @@ async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ
 }
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  let img=sprites[name],m=manifest[name];if(!img||!m)return;
- const hd=hdSprites[name];const hdFrame=hd?hdFrameIndex(name,state,clock):-1;
+ const hdRow=HD_ROW[name];
+ const hd=hdRow!==undefined?(hdSource||hdSprites[name]):null;
+ const hdFrame=hd?hdFrameIndex(name,state,clock):-1;
  if(hdFrame>=0){
   const width=m.frameWidth*scale,height=m.frameHeight*scale;
+  const srcW=hdSource?HD_SOURCE_W:HD_W,srcH=hdSource?HD_SOURCE_H:HD_H;
+  const srcY=hdSource?hdRow*HD_SOURCE_H:0;
   ctx.save();ctx.globalAlpha=alpha;
-  if(flip){ctx.translate(Math.round(x+width),Math.round(y));ctx.scale(-1,1);ctx.drawImage(hd,hdFrame*HD_W,0,HD_W,HD_H,0,0,width,height)}
-  else ctx.drawImage(hd,hdFrame*HD_W,0,HD_W,HD_H,Math.round(x),Math.round(y),width,height);
+  if(flip){ctx.translate(Math.round(x+width),Math.round(y));ctx.scale(-1,1);ctx.drawImage(hd,hdFrame*srcW,srcY,srcW,srcH,0,0,width,height)}
+  else ctx.drawImage(hd,hdFrame*srcW,srcY,srcW,srcH,Math.round(x),Math.round(y),width,height);
   ctx.restore();return;
  }
  const data=m.animations[state]||m.animations.idle||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight;if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww,data.row*hh,ww,hh,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww,data.row*hh,ww,hh,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
@@ -811,7 +830,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get hdActors(){return Object.keys(hdSprites)},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
