@@ -21,7 +21,7 @@ const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motoris
 const SCENE={LOADING:'loading',MENU:'menu',PLAY:'play',DIALOG:'dialogue',PAUSE:'pause',GAMEOVER:'gameover',CLEARED:'cleared',ENDING:'ending',SELECT:'select'};
 let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},hdSprites={},hdSource=null,tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='la-vuelta-de-pipo-v1';
-function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
+function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,graphicsMode:'hd',accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
 function loadSave(){
  try{
   const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
@@ -36,6 +36,7 @@ function loadSave(){
    secrets:old.secrets&&typeof old.secrets==='object'&&!Array.isArray(old.secrets)?old.secrets:{},
    checkpoints:old.checkpoints&&typeof old.checkpoints==='object'&&!Array.isArray(old.checkpoints)?old.checkpoints:{},
    volume:typeof old.volume==='boolean'?old.volume:true,
+   graphicsMode:old.graphicsMode==='classic'?'classic':'hd',
    reduceShake:typeof old.reduceShake==='boolean'?old.reduceShake:false,
    tutorial:typeof old.tutorial==='boolean'?old.tutorial:true,
    introDone:old.introDone===true,
@@ -104,7 +105,7 @@ $('#pause').addEventListener('click',()=>togglePause());$('#mute').addEventListe
 ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')startLevel(0);if(a==='continue')startLevel(clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')startLevel(worldIndex);if(a==='retry')startLevel(worldIndex);if(a==='next')startLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
  if(a==='access'){toggleAccessibility(b.dataset.access);return}
  if(a==='back-options'){if(scene===SCENE.PAUSE)showPausePanel();else showMenu();return}
- if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')startLevel(+b.dataset.world);});
+ if(a==='graphics'){save.graphicsMode=save.graphicsMode==='hd'?'classic':'hd';writeSave();showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')startLevel(+b.dataset.world);});
 
 class Sound {
  constructor(){this.ctx=null;this.muted=false;this.step=0;this.bpm=0;}
@@ -155,7 +156,7 @@ function showOptions(){
   <p><b>Teclado:</b> flechas o A/D mover, Espacio saltar, Z/J atacar, E hablar y P pausar.</p>
   <p><b>Móvil:</b> cruceta y botones A (saltar), B (atacar), E (hablar), START (pausar).</p>
   <div class="access-options" role="group" aria-label="Opciones de accesibilidad">${options}</div>
-  <div class="panel-buttons">${btn('SONIDO: '+(save.volume?'SÍ':'NO'),'mute')}${btn('TEMBLOR: '+(save.reduceShake?'BAJO':'NORMAL'),'shake','secondary')}${btn('← VOLVER','back-options','secondary')}</div>`);
+  <div class="panel-buttons">${btn('GRÁFICOS: '+(save.graphicsMode==='hd'?'HD CORREGIDOS':'CLÁSICOS'),'graphics','secondary')}${btn('SONIDO: '+(save.volume?'SÍ':'NO'),'mute')}${btn('TEMBLOR: '+(save.reduceShake?'BAJO':'NORMAL'),'shake','secondary')}${btn('← VOLVER','back-options','secondary')}</div>`);
 }
 function showCredits(){scene=SCENE.MENU;panel(`<div class="eyebrow">CRÉDITOS</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">LA VUELTA DE PIPO</h2><p>Basado en el documento de diseño original «La Vuelta de Pipo: El día que el pueblo se volvió loco».</p><p>Programación y sprites de demostración originales generados para esta edición. Sonidos sintetizados en tiempo real, sin archivos de audio externos.</p><div class="panel-buttons">${btn('← VOLVER','menu')}</div>`)}
 function showPausePanel(){panel(`<div class="eyebrow">LA RADIO SE QUEDÓ QUIETA</div><h2 class="main-title" style="font-size:clamp(35px,7vw,75px)">PAUSA</h2><div class="panel-buttons">${btn('▶ REANUDAR','resume')}${btn('⚙ ACCESIBILIDAD','options','secondary')}${btn('↻ REINICIAR','restart','secondary')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
@@ -190,9 +191,9 @@ function hdFrameIndex(name,state,clock){
 function repairHDAtlas(source){
  const fw=HD_SOURCE_W,fh=HD_SOURCE_H;
  const atlas=document.createElement('canvas');atlas.width=fw*10;atlas.height=fh*HD_ACTORS.length;
- const context=atlas.getContext('2d',{willReadFrequently:true});if(!context)return source;
+ const context=atlas.getContext('2d',{willReadFrequently:true});if(!context)return null;
  const cell=document.createElement('canvas');cell.width=fw;cell.height=fh;
- const scan=cell.getContext('2d',{willReadFrequently:true});if(!scan)return source;
+ const scan=cell.getContext('2d',{willReadFrequently:true});if(!scan)return null;
  context.imageSmoothingEnabled=false;
  for(let row=0;row<HD_ACTORS.length;row++){
   const count=row===0?10:3;
@@ -232,7 +233,8 @@ async function loadHDArt(){
   });
   if(source.naturalWidth!==HD_SOURCE_W*10||source.naturalHeight!==HD_SOURCE_H*HD_ACTORS.length)
    throw new Error('Unexpected HD atlas dimensions');
-  try{hdSource=repairHDAtlas(source)}catch(error){console.warn('No se pudo normalizar el atlas HD',error);hdSource=source;}
+  hdSource=repairHDAtlas(source);
+  if(!hdSource)throw new Error('No se pudo reparar el atlas HD');
   return;
  }catch(error){console.warn('HD atlas unavailable; loading compact fallback',error)}
  const compressed=window.PIPO_HD_SPRITES_DATA;
@@ -286,7 +288,7 @@ async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  let img=sprites[name],m=manifest[name];if(!img||!m)return;
  const hdRow=HD_ROW[name];
- const hd=hdRow!==undefined?(hdSource||hdSprites[name]):null;
+ const hd=save.graphicsMode!=='classic'&&hdRow!==undefined?(hdSource||hdSprites[name]):null;
  const hdFrame=hd?hdFrameIndex(name,state,clock):-1;
  if(hdFrame>=0){
   const width=m.frameWidth*scale,height=m.frameHeight*scale;
@@ -657,7 +659,7 @@ function paintPortrait(character,state,cv,clock=0){
  const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
  const meta=manifest[character],im=sprites[character];if(!meta||!im)return;
  const index=HD_ROW[character];
- const atlas=index!==undefined?(hdSource||hdSprites[character]):null;
+ const atlas=save.graphicsMode!=='classic'&&index!==undefined?(hdSource||hdSprites[character]):null;
  const frame=atlas?hdFrameIndex(character,state,clock):-1;
  if(atlas&&frame>=0){
   const sw=hdSource?HD_SOURCE_W:HD_W,sh=hdSource?HD_SOURCE_H:HD_H;
