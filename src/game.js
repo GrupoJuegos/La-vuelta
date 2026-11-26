@@ -21,7 +21,7 @@ const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motoris
 const SCENE={LOADING:'loading',MENU:'menu',PLAY:'play',DIALOG:'dialogue',PAUSE:'pause',GAMEOVER:'gameover',CLEARED:'cleared',ENDING:'ending',SELECT:'select'};
 let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='la-vuelta-de-pipo-v1';
-function initialSave(){return {unlocked:1,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true};}
+function initialSave(){return {unlocked:1,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
 function loadSave(){
  try{
   const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
@@ -38,12 +38,26 @@ function loadSave(){
    reduceShake:typeof old.reduceShake==='boolean'?old.reduceShake:false,
    tutorial:typeof old.tutorial==='boolean'?old.tutorial:true,
    introDone:old.introDone===true,
+   accessibility:Object.fromEntries(Object.entries(defaults.accessibility).map(([k,v])=>[k,typeof old.accessibility?.[k]==='boolean'?old.accessibility[k]:v])),
   };
   for(const key of Object.keys(save.checkpoints))if(!Number.isFinite(save.checkpoints[key])||save.checkpoints[key]<0)delete save.checkpoints[key];
   for(const key of Object.keys(save.secrets))if(!Array.isArray(save.secrets[key]))delete save.secrets[key];
  }catch{save=initialSave()}
 }
 function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{}}
+const ACCESS_LABELS={highContrast:'ALTO CONTRASTE',largeText:'TEXTOS GRANDES',reducedMotion:'REDUCIR MOVIMIENTO',assistJump:'SALTO ASISTIDO',leftHanded:'CONTROLES ZURDOS',subtitles:'SUBTÍTULOS'};
+let previousAnnouncement='';
+function announce(message){const target=$('#game-announcement');if(target&&previousAnnouncement!==message){target.textContent=message;previousAnnouncement=message}}
+function applyAccessibility(){
+ const a=save.accessibility;
+ for(const [name,active] of [['high-contrast',a.highContrast],['large-text',a.largeText],['reduce-motion',a.reducedMotion],['left-handed',a.leftHanded],['no-subtitles',!a.subtitles]])document.body.classList.toggle(name,active);
+}
+function toggleAccessibility(key){
+ if(!Object.hasOwn(ACCESS_LABELS,key))return;
+ save.accessibility[key]=!save.accessibility[key];writeSave();applyAccessibility();
+ announce(ACCESS_LABELS[key]+(save.accessibility[key]?' activado':' desactivado'));
+ showOptions();
+}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const overlap=(a,b)=>a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
@@ -54,7 +68,9 @@ function pulse(a){pressed.add(a)}
 function consume(a){if(pressed.has(a)){pressed.delete(a);return true}return false}
 function clearPulses(){pressed.clear()}
 const keyAct={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',Space:'jump',KeyW:'jump',KeyZ:'attack',KeyJ:'attack',KeyE:'interact',ArrowDown:'duck',KeyS:'duck',ShiftLeft:'slide',ShiftRight:'slide',KeyP:'pause',Escape:'pause',KeyM:'mute',Enter:'interact'};
-window.addEventListener('keydown',e=>{const act=keyAct[e.code];if(!act)return;e.preventDefault();audio.unlock();if(!e.repeat){if(act==='mute'){setMute(!save.volume);return}if(act==='pause'){togglePause();return}pulse(act)}if(act in held)held[act]=true;});
+window.addEventListener('keydown',e=>{const act=keyAct[e.code];if(!act)return;
+ if(e.target?.closest?.('button,input,textarea,select,[role="button"]')&&(e.code==='Space'||e.code==='Enter'))return;
+ e.preventDefault();audio.unlock();if(!e.repeat){if(act==='mute'){setMute(!save.volume);return}if(act==='pause'){togglePause();return}pulse(act)}if(act in held)held[act]=true;});
 window.addEventListener('keyup',e=>{let act=keyAct[e.code];if(act&&act in held){held[act]=false;e.preventDefault()}});
 window.addEventListener('blur',()=>{Object.keys(held).forEach(x=>held[x]=false);clearPulses();if(scene===SCENE.PLAY)togglePause(true)});
 // Pointer state is tracked per control: releasing one finger must not cancel
@@ -103,7 +119,7 @@ function showWorldSelect(){scene=SCENE.SELECT;let levels=WORLD_INFO.map((w,i)=>`
 function showOptions(){scene=SCENE.MENU;panel(`<div class="eyebrow">AJUSTES</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">OPCIONES</h2><p><b>Teclado:</b> A/D o ←/→ mover, Espacio o ↑ saltar, Z/J lanzar chancla, E interactuar, P/Esc pausar, M silenciar.</p><p><b>Móvil:</b> botones grandes ◀ ▶ E 🩴 ▲ Ⅱ. Salto variable, coyote time y buffer de salto.</p><div class="panel-buttons">${btn('SONIDO: '+(save.volume?'SÍ':'NO'),'mute')}${btn('TEMBLOR: '+(save.reduceShake?'BAJO':'NORMAL'),'shake','secondary')}${btn('← VOLVER','menu','secondary')}</div>`)}
 function showCredits(){scene=SCENE.MENU;panel(`<div class="eyebrow">CRÉDITOS</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">LA VUELTA DE PIPO</h2><p>Basado en el documento de diseño original «La Vuelta de Pipo: El día que el pueblo se volvió loco».</p><p>Programación y sprites de demostración originales generados para esta edición. Sonidos sintetizados en tiempo real, sin archivos de audio externos.</p><div class="panel-buttons">${btn('← VOLVER','menu')}</div>`)}
 function togglePause(force=false){if(scene===SCENE.PLAY){Object.keys(held).forEach(k=>held[k]=false);clearPulses();scene=SCENE.PAUSE;panel(`<div class="eyebrow">LA RADIO SE QUEDÓ QUIETA</div><h2 class="main-title" style="font-size:clamp(35px,7vw,75px)">PAUSA</h2><div class="panel-buttons">${btn('▶ REANUDAR','resume')}${btn('↻ REINICIAR','restart','secondary')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}else if(scene===SCENE.PAUSE){scene=SCENE.PLAY;hidePanel();clearPulses()}}
-function showTip(text,sec=3){ui.tip.textContent=text;ui.tip.classList.remove('hidden');tipTimer=sec;}
+function showTip(text,sec=3){ui.tip.textContent=text;ui.tip.classList.remove('hidden');tipTimer=sec;announce(text);}
 
 // Spritesheet loader: all animations are real pixel art PNG cells, no CSS stretch artifacts.
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
@@ -226,8 +242,8 @@ class Pipo {
  }
  update(dt){if(this.invuln>0)this.invuln=Math.max(0,this.invuln-dt);this.attackCd=Math.max(0,this.attackCd-dt);this.attackFlash=Math.max(0,this.attackFlash-dt);this.hitTime=Math.max(0,this.hitTime-dt);this.landTime=Math.max(0,this.landTime-dt);this.slideTime=Math.max(0,this.slideTime-dt);
   if(this.powerTime>0){this.powerTime=Math.max(0,this.powerTime-dt);if(this.powerTime===0){this.powerType='';showTip('EL POWER-UP SE AGOTÓ',1.3)}}
-  if(consume('attack'))this.attack();if(!this.attackHitDone&&this.attackFlash<=.42)this.performAttack();if(consume('jump'))this.buffer=.12;this.buffer=Math.max(0,this.buffer-dt);
-  if(this.grounded){this.coyote=.1;this.extraJump=false;}else this.coyote=Math.max(0,this.coyote-dt);
+  if(consume('attack'))this.attack();if(!this.attackHitDone&&this.attackFlash<=.42)this.performAttack();if(consume('jump'))this.buffer=save.accessibility.assistJump?.20:.12;this.buffer=Math.max(0,this.buffer-dt);
+  if(this.grounded){this.coyote=save.accessibility.assistJump?.20:.1;this.extraJump=false;}else this.coyote=Math.max(0,this.coyote-dt);
   const double=(this.powerType==='platano'&&this.powerTime>0&&!this.extraJump);
   if(this.buffer>0&&(this.coyote>0||double)){
    if(this.coyote<=0){this.extraJump=true;spawnParticles(this.x+24,this.y+46,'#fcda77',10)}
@@ -418,7 +434,7 @@ function updatePlatforms(dt){for(let p of level.platforms){p.dx=0;p.dy=0;p.age+=
  if(p.hiddenTimer>0){p.hiddenTimer-=dt;p.broken=true;if(p.hiddenTimer<=0)p.broken=false}
  }}
 function updateParticles(dt){for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=250*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);screenShake=Math.max(0,screenShake-23*dt);}
-function showDialogueLine(){if(!dialog)return;let line=dialog.lines[dialog.at];ui.speaker.textContent=line[0];ui.text.textContent='';const character=({'Mamá':'mama','Pipo':'pipo','Dueño del colmado':'dueno','Pescador':'pescador','Vecino':'vecino','Vendedor':'vendedor'})[line[0]]||'pipo';ui.portrait.textContent='';const portrait=document.createElement('canvas');portrait.width=64;portrait.height=64;portrait.className='pixel-portrait';const pc=portrait.getContext('2d');pc.imageSmoothingEnabled=false;const im=sprites[character],m=manifest[character];if(im&&m){const sc=Math.min(60/m.frameWidth,60/m.frameHeight);const w=Math.round(m.frameWidth*sc),h=Math.round(m.frameHeight*sc);pc.drawImage(im,0,0,m.frameWidth,m.frameHeight,Math.round((64-w)/2),64-h,w,h);}ui.portrait.append(portrait);dialog.avatarCharacter=character;dialog.avatarState=line[0]==='Mamá'&&line[1]==='PIPO.'?'scold':line[0]==='Pipo'&&line[1]==='...'?'frozen':'talk';dialog.characters=0;dialog.elapsed=0;audio.fx('talk')}
+function showDialogueLine(){if(!dialog)return;let line=dialog.lines[dialog.at];ui.speaker.textContent=line[0];ui.text.textContent='';const accessible=$('#dialogue-accessible');if(accessible)accessible.textContent=save.accessibility.subtitles?line[0]+': '+line[1]:'';const character=({'Mamá':'mama','Pipo':'pipo','Dueño del colmado':'dueno','Pescador':'pescador','Vecino':'vecino','Vendedor':'vendedor'})[line[0]]||'pipo';ui.portrait.textContent='';const portrait=document.createElement('canvas');portrait.width=64;portrait.height=64;portrait.className='pixel-portrait';const pc=portrait.getContext('2d');pc.imageSmoothingEnabled=false;const im=sprites[character],m=manifest[character];if(im&&m){const sc=Math.min(60/m.frameWidth,60/m.frameHeight);const w=Math.round(m.frameWidth*sc),h=Math.round(m.frameHeight*sc);pc.drawImage(im,0,0,m.frameWidth,m.frameHeight,Math.round((64-w)/2),64-h,w,h);}ui.portrait.append(portrait);dialog.avatarCharacter=character;dialog.avatarState=line[0]==='Mamá'&&line[1]==='PIPO.'?'scold':line[0]==='Pipo'&&line[1]==='...'?'frozen':'talk';dialog.characters=0;dialog.elapsed=0;audio.fx('talk')}
 function openDialogue(lines,onFinish=null){if(!lines||lines.length===0)return;dialog={lines,at:0,characters:0,elapsed:0,onFinish};scene=SCENE.DIALOG;ui.dialogue.classList.remove('hidden');ui.tip.classList.add('hidden');clearPulses();showDialogueLine()}
 function advanceDialogue(){if(!dialog)return;let text=dialog.lines[dialog.at][1];if(dialog.characters<text.length){dialog.characters=text.length;ui.text.textContent=text;return}dialog.at++;if(dialog.at>=dialog.lines.length){const cb=dialog.onFinish;dialog=null;dialogueNPC=null;ui.dialogue.classList.add('hidden');scene=SCENE.PLAY;clearPulses();if(cb)cb();return}showDialogueLine()}
 function updateDialogue(dt){if(!dialog)return;const str=dialog.lines[dialog.at][1];dialog.elapsed+=dt;if(dialog.elapsed>.018&&dialog.characters<str.length){dialog.elapsed=0;dialog.characters++;ui.text.textContent=str.slice(0,dialog.characters)}const av=sprites[dialog.avatarCharacter],meta=manifest[dialog.avatarCharacter],cv=ui.portrait.firstChild;if(av&&meta&&cv?.getContext){const d=meta.animations[dialog.avatarState]||meta.animations.idle,frame=Math.floor(frameClock*d.fps)%d.frames,pc=cv.getContext('2d');pc.clearRect(0,0,64,64);(()=>{const sc=Math.min(60/meta.frameWidth,60/meta.frameHeight);const w=Math.round(meta.frameWidth*sc),h=Math.round(meta.frameHeight*sc);pc.drawImage(av,frame*meta.frameWidth,d.row*meta.frameHeight,meta.frameWidth,meta.frameHeight,Math.round((64-w)/2),64-h,w,h)})()}if(consume('interact')||consume('jump'))advanceDialogue();}
@@ -431,7 +447,7 @@ function startLevel(index){Object.keys(held).forEach(k=>held[k]=false);clearPuls
  if(worldIndex===0){showTip('← → MOVER · ESPACIO SALTAR · Z/J CHANCLA · E HABLAR',5);const mom=level.npcs.find(n=>n.type==='mama');if(mom&&!save.introDone){save.introDone=true;writeSave();openDialogue(mom.lines,()=>showTip('¡CORRE, PIPO! ¡HAY QUE APAGAR ESA RADIO!',3))}}
  else showTip(WORLD_INFO[worldIndex].tag.toUpperCase(),2.5);
 }
-function updateHUD(){if(!player||!level)return;if(ui.hearts.dataset.hp!==String(player.hp)){const src=window.PIPO_EMBEDDED_SPRITES?.heart || 'assets/sprites/heart.png';ui.hearts.innerHTML=Array.from({length:3},(_,i)=>{let rem=player.hp-i*2;return `<span class="pixel-heart ${rem>=2?'full':rem===1?'half':'empty'}" style="background-image:url('${src}')"></span>`}).join('');ui.hearts.dataset.hp=String(player.hp);}ui.coins.textContent='🟡 '+String(save.coins).padStart(3,'0');ui.name.textContent=level.info.short;ui.power.textContent=player.powerTime>0?`${({cafe:'CAFÉ TURBO',platano:'PLÁTANO SALTARÍN',chancla:'CHANCLA SUPREMA'})[player.powerType]} ${Math.ceil(player.powerTime)} s`:'SIN POWER-UP';}
+function updateHUD(){if(!player||!level)return;if(ui.hearts.dataset.hp!==String(player.hp)){const src=window.PIPO_EMBEDDED_SPRITES?.heart || 'assets/sprites/heart.png';ui.hearts.innerHTML=Array.from({length:3},(_,i)=>{let rem=player.hp-i*2;return `<span class="pixel-heart ${rem>=2?'full':rem===1?'half':'empty'}" style="background-image:url('${src}')"></span>`}).join('');ui.hearts.dataset.hp=String(player.hp);}ui.coins.textContent='🟡 '+String(save.coins).padStart(3,'0');if(ui.hearts.dataset.announcedHp!==String(player.hp)){ui.hearts.dataset.announcedHp=String(player.hp);announce('Salud: '+player.hp+' de 6')}ui.name.textContent=level.info.short;ui.power.textContent=player.powerTime>0?`${({cafe:'CAFÉ TURBO',platano:'PLÁTANO SALTARÍN',chancla:'CHANCLA SUPREMA'})[player.powerType]} ${Math.ceil(player.powerTime)} s`:'SIN POWER-UP';}
 function tick(dt){frameClock+=dt;if(scene===SCENE.DIALOG){updateDialogue(dt);updateParticles(dt*.2);clearPulses();return}if(scene!==SCENE.PLAY){clearPulses();return}
  level.time+=dt;tipTimer-=dt;if(tipTimer<=0)ui.tip.classList.add('hidden');
  updatePlatforms(dt);player.update(dt);if(scene!==SCENE.PLAY)return;
@@ -660,14 +676,14 @@ function drawEndingCutscene(){
 function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  if(!level){ctx.fillStyle='#90d3e7';ctx.fillRect(0,0,W,H);drawReferenceBackdrop(0);ctx.fillStyle='#14251f';ctx.fillRect(0,463,W,77);ctx.fillStyle='#5a9b51';ctx.fillRect(0,460,W,5);sprite('pipo','run',420,382,false,1.7,1,frameClock);sprite('gallina','run',650,418,true,1.3,1,frameClock);ctx.restore();return}
  drawBG();drawReferenceBackdrop(level.index);ctx.translate(-Math.floor(cam.x),-Math.floor(cam.y));
- if(screenShake>0&&!save.reduceShake)ctx.translate((Math.random()-.5)*screenShake,(Math.random()-.5)*screenShake);
+ if(screenShake>0&&!save.reduceShake&&!save.accessibility.reducedMotion)ctx.translate((Math.random()-.5)*screenShake,(Math.random()-.5)*screenShake);
  for(let p of level.platforms)drawPlatform(p,level.index);
  drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
 window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},startLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu};
-loadSave();setMute(save.volume);
+loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
 requestAnimationFrame(loop);
