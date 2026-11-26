@@ -284,7 +284,38 @@ function getSurface(l,x){let grounds=l.platforms.filter(p=>!p.broken&&x>=p.x+4&&
 function enemy(l,type,x,y=null,attrs={}){let s=SIZES[type]||[32,32];if(y===null)y=(getSurface(l,x)||l.info.floor)-s[1];l.enemies.push({type,x,y,w:s[0],h:s[1],startX:x,startY:y,vx:0,vy:0,dir:-1,hp:({gallina:1,perro:2,cangrejo:2,motorista:2,mono:2,iguana:2,serpiente:1,abeja:1,planta:1,cocodrilo:3,roca:2,monogigante:3,abejagigante:3,lata:1,botella:1})[type]||1,alive:true,state:'idle',clock:0,cooldown:0,warn:0,stolen:0,stealCooldown:0,patrol:70,attackTime:0,...attrs});}
 function npc(l,type,x,lines,y=null,attrs={}){const h=SIZES[type][1];l.npcs.push({type,x,y:y??((getSurface(l,x)||l.info.floor)-h),w:SIZES[type][0],h,lines,clock:0,walk:0,used:false,...attrs})}
 function pickup(l,type,x,y,attrs={}){l.pickups.push({type,x,y,w:SIZES[type][0],h:SIZES[type][1],taken:false,clock:Math.random()*4,...attrs})}
-function checkpoint(l,x){let y=getSurface(l,x)||l.info.floor;l.checkpoints.push({x,y:y-48,hit:false});}
+function checkpoint(l,x){l.checkpoints.push({requestedX:x,x,y:0,hit:false,spawnX:null,spawnY:null,support:null});}
+// Checkpoints only sit over fixed walkable surfaces, never water or fragile/moving platforms.
+function safeCheckpointPosition(l,requestedX){
+ const candidates=[];
+ for(const p of l.platforms){
+  if(!['ground','wood','ledge'].includes(p.kind)||p.broken||p.w<84)continue;
+  const min=p.x+12,max=p.x+p.w-48-12;
+  if(max<min)continue;
+  const x=clamp(requestedX,min,max),y=p.y-48;
+  const body={x:x+11,y:y+9,w:26,h:38};
+  if(l.water.some(w=>overlap(body,w)))continue;
+  if(l.platforms.some(other=>other!==p&&!other.broken&&!['moving','fragile'].includes(other.kind)&&overlap(body,other)))continue;
+  const distance=Math.abs(x-requestedX);
+  const score=distance+(p.kind==='ground'?0:10)+Math.abs(y-l.info.floor)*.003;
+  candidates.push({x,y,p,score});
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ return candidates[0]||null;
+}
+function placeCheckpoints(l){
+ for(const cp of l.checkpoints){
+  const site=safeCheckpointPosition(l,cp.requestedX);
+  if(!site)throw new Error('No hay terreno seguro para checkpoint '+l.index+': '+cp.requestedX);
+  cp.x=site.x;cp.y=site.y;cp.spawnX=site.x;cp.spawnY=site.y;
+  cp.support=site.p;cp.supportKind=site.p.kind;
+ }
+}
+function nearestSavedCheckpoint(l,x){
+ if(!Number.isFinite(x))return null;
+ const c=l.checkpoints.reduce((best,cp)=>Math.abs(cp.requestedX-x)<Math.abs((best?.requestedX??Infinity)-x)?cp:best,null);
+ return c&&Math.abs(c.requestedX-x)<=180?c:null;
+}
 function special(l,type,x,h=75){const y=(getSurface(l,x)||l.info.floor)-h;pickup(l,type,x,y,{secret:true});}
 function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,platforms:[],enemies:[],pickups:[],npcs:[],checkpoints:[],boss:null,goal:null,water:[],decor:[],ambient:[],wind:0};
  if(index===0){
@@ -340,6 +371,7 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
  for(let x=225;x<info.width-185;x+=stride){let support=getSurface(l,x),top=support??(index===3?423:info.floor);if(index===3&&x>510&&x<4170)top=410;if(index===4&&support===null)continue;let y=top-50-(Math.round(x/stride)%4===1?25:0);if(y>30)pickup(l,'coin',x,y);}
  [680,info.width*.49,info.width*.78].forEach((x,i)=>{let yy=getSurface(l,x)||info.floor; if(index===3&&x>510&&x<4170)yy=414;pickup(l,'specialcoin',x,yy-145-i%2*27,{secret:true})});
  if(index===4){l.goal.y=(getSurface(l,4410)||815)-80;l.boss.y=(getSurface(l,4250)||815)-100;}
+ placeCheckpoints(l);
  return l;
 }
 
@@ -400,9 +432,14 @@ class Pipo {
    if(this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else this.hurt(1,e.x);}}
   if(level.boss?.alive&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
  }
- fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y-49;this.vx=0;this.vy=0;this.grounded=false;this.invuln=1.8;showTip('¡CUIDADO! VUELVE AL CHECKPOINT',1.5)}
+ fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;showTip('¡CUIDADO! VUELVE AL CHECKPOINT',1.5)}
 }
-function lastCheckpoint(){let cp=level.checkpoints.filter(c=>c.hit).at(-1);if(cp)return {x:cp.x+10,y:cp.y+48};return {x:100,y:level.info.floor}}
+function lastCheckpoint(){
+ const cp=level.checkpoints.filter(c=>c.hit&&c.support&&!c.support.broken).at(-1);
+ if(cp)return {x:cp.spawnX,y:cp.spawnY};
+ const start=safeCheckpointPosition(level,100);
+ return start?{x:start.x,y:start.y}:{x:100,y:level.info.floor-48};
+}
 function damageEnemy(e,d=1){if(!e.alive||e.invuln>0)return;e.hp-=d;e.invuln=.17;e.state='hurt';e.clock=0;spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#f7e8c9':'#ffd271',11,115);audio.fx('hit');quake(3);if(e.hp<=0){e.alive=false;e.state='death';e.deadClock=.95;if(e.stolen){for(let i=0;i<e.stolen;i++)pickup(level,'coin',e.x+i*13,e.y-16,{autoReturn:true});e.stolen=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#ffedc7':'#d09a69',16,115,e.type==='gallina'?'feather':'dust')}}
 function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;b.hp--;b.invuln=1.25;b.state='hurt';b.phase=4-b.hp;b.cooldown=2;b.phaseFx=.8;quake(13);audio.fx('hit');spawnParticles(b.x+b.w/2,b.y+b.h/2,'#ffda73',27,200);
  if(b.hp<=0){b.alive=false;b.state='death';b.deadClock=2.5;ui.boss.classList.add('hidden');quake(22);showTip('¡PUM! · ¡JEFE DERROTADO!',3);audio.fx('victory');for(let k=0;k<50;k++)spawnParticles(b.x+Math.random()*b.w,b.y+Math.random()*b.h,['#ffd368','#e5f7be','#ff6e77'][k%3],2,190);for(let i=0;i<15;i++)pickup(level,'coin',b.x+Math.random()*80,b.y+Math.random()*55,{bossDrop:true});}
@@ -524,11 +561,13 @@ function updatePickups(){const pb=player.box();for(let c of level.pickups){if(c.
 function updateCheckpoints(){
  for(const c of level.checkpoints){
   const near=overlap(player.box(),{x:c.x-16,y:c.y-34,w:64,h:90});
-  if(c.hit||!near)continue;
+  if(c.hit||!near||!player.grounded||player.on!==c.support)continue;
+  if(level.water.some(w=>overlap(player.box(),w)))continue;
   c.hit=true;
   audio.fx('checkpoint');spawnParticles(c.x+15,c.y+24,'#fbe99b',20,90);
-  showTip('★ CHECKPOINT GUARDADO · '+level.info.short,2.5);
-  save.checkpoints[worldIndex]=c.x;save.lastWorld=worldIndex;
+  if(save.checkpoints[worldIndex]!=null&&save.checkpoints[worldIndex]>c.requestedX)continue;
+  showTip('★ CHECKPOINT SEGURO GUARDADO · '+level.info.short,2.5);
+  save.checkpoints[worldIndex]=c.requestedX;save.lastWorld=worldIndex;
   writeSave();
  }
 }
@@ -578,7 +617,7 @@ function startEpilogue(){scene=SCENE.PLAY;openDialogue([['Mamá','¿Y el arroz?'
   scene=SCENE.ENDING;endingStarted=frameClock;panel(`<div class="eyebrow">FIN · EL PUEBLO VOLVIÓ A LA NORMALIDAD</div><h2 class="main-title" style="font-size:clamp(33px,6vw,76px)">¡PUM!</h2><p>Las gallinas volvieron a ser normales. Los perros dejaron de correr. Los monos dejaron de robar.</p><canvas id="ending-canvas" width=520 height=125 aria-label="Pipo sale corriendo mientras mamá lo regaña"></canvas><p style="font-weight:1000;color:#ffd27b;font-size:clamp(18px,2.8vw,32px)">Pipo salvó al pueblo... pero nunca llegó con el arroz.</p><div class="panel-buttons">${btn('↻ VOLVER A JUGAR','play')}${btn('⌂ MENÚ','menu','secondary')}</div>`)
  });}
 function gameOver(){if(scene!==SCENE.PLAY)return;scene=SCENE.GAMEOVER;audio.fx('dead');panel(`<div class="eyebrow">¡AY, MI MADRE!</div><h2 class="main-title">GAME<br>OVER</h2><p>¡La radio te agarró fuera de base! Vuelve a intentarlo, el arroz todavía te espera.</p><div class="panel-buttons">${btn('↻ REINTENTAR','retry')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
-function startLevel(index){Object.keys(held).forEach(k=>held[k]=false);clearPulses();worldIndex=clamp(index,0,4);save.lastWorld=worldIndex;writeSave();level=buildLevel(worldIndex);particles=[];projectiles=[];cam={x:0,y:0};screenShake=0;const yy=getSurface(level,108)||level.info.floor;player=new Pipo(100,yy-48);const savedCP=save.checkpoints[worldIndex];if(savedCP!=null){const cp=level.checkpoints.find(c=>c.x===savedCP);if(cp){cp.hit=true;player.x=cp.x+10;player.y=cp.y-1;for(const c of level.checkpoints){if(c.x<cp.x)c.hit=true}}}cam.x=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));cam.y=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));scene=SCENE.PLAY;hidePanel();clearPulses();ui.name.textContent=WORLD_INFO[worldIndex].short;audio.step=0;audio.bpm=0;ui.boss.classList.add('hidden');ui.tip.classList.add('hidden');ui.dialogue.classList.add('hidden');updateHUD();
+function startLevel(index){Object.keys(held).forEach(k=>held[k]=false);clearPulses();worldIndex=clamp(index,0,4);save.lastWorld=worldIndex;writeSave();level=buildLevel(worldIndex);particles=[];projectiles=[];cam={x:0,y:0};screenShake=0;const yy=getSurface(level,108)||level.info.floor;player=new Pipo(100,yy-48);const savedCP=save.checkpoints[worldIndex];if(savedCP!=null){const cp=nearestSavedCheckpoint(level,savedCP);if(cp){cp.hit=true;player.x=cp.spawnX;player.y=cp.spawnY;player.invuln=1.0;for(const c of level.checkpoints){if(c.requestedX<cp.requestedX)c.hit=true}}else{delete save.checkpoints[worldIndex];writeSave()}}cam.x=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));cam.y=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));scene=SCENE.PLAY;hidePanel();clearPulses();ui.name.textContent=WORLD_INFO[worldIndex].short;audio.step=0;audio.bpm=0;ui.boss.classList.add('hidden');ui.tip.classList.add('hidden');ui.dialogue.classList.add('hidden');updateHUD();
  if(worldIndex===0){showTip('← → MOVER · ESPACIO SALTAR · Z/J CHANCLA · E HABLAR',5);const mom=level.npcs.find(n=>n.type==='mama');if(mom&&!save.introDone){save.introDone=true;writeSave();openDialogue(mom.lines,()=>showTip('¡CORRE, PIPO! ¡HAY QUE APAGAR ESA RADIO!',3))}}
  else showTip(WORLD_INFO[worldIndex].tag.toUpperCase(),2.5);
 }
