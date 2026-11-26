@@ -21,7 +21,7 @@ const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motoris
 const SCENE={LOADING:'loading',MENU:'menu',PLAY:'play',DIALOG:'dialogue',PAUSE:'pause',GAMEOVER:'gameover',CLEARED:'cleared',ENDING:'ending',SELECT:'select'};
 let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='la-vuelta-de-pipo-v1';
-function initialSave(){return {unlocked:1,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
+function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
 function loadSave(){
  try{
   const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
@@ -31,6 +31,7 @@ function loadSave(){
   save={...defaults,
    coins:clamp(Math.floor(finite(old.coins)),0,9999999),
    unlocked:clamp(Math.floor(finite(old.unlocked)||1),1,5),
+   lastWorld:clamp(Math.floor(finite(old.lastWorld)),0,4),
    completed:Array.isArray(old.completed)?[...new Set(old.completed.filter(i=>Number.isInteger(i)&&i>=0&&i<5))]:[],
    secrets:old.secrets&&typeof old.secrets==='object'&&!Array.isArray(old.secrets)?old.secrets:{},
    checkpoints:old.checkpoints&&typeof old.checkpoints==='object'&&!Array.isArray(old.checkpoints)?old.checkpoints:{},
@@ -100,7 +101,7 @@ document.querySelectorAll('[data-act]').forEach(el=>{
 window.addEventListener('blur',()=>{touchPointers.clear();document.querySelectorAll('#touch .pressed').forEach(el=>el.classList.remove('pressed'))});
 ui.dialogue.addEventListener('pointerdown',e=>{e.preventDefault();if(scene===SCENE.DIALOG)advanceDialogue()});
 $('#pause').addEventListener('click',()=>togglePause());$('#mute').addEventListener('click',()=>setMute(!save.volume));
-ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')startLevel(0);if(a==='continue')startLevel(Object.keys(save.checkpoints).length?clamp(+Object.keys(save.checkpoints).sort((a,b)=>+b-+a)[0],0,4):clamp(save.unlocked-1,0,4));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')startLevel(worldIndex);if(a==='retry')startLevel(worldIndex);if(a==='next')startLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
+ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')startLevel(0);if(a==='continue')startLevel(clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')startLevel(worldIndex);if(a==='retry')startLevel(worldIndex);if(a==='next')startLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
  if(a==='access'){toggleAccessibility(b.dataset.access);return}
  if(a==='back-options'){if(scene===SCENE.PAUSE)showPausePanel();else showMenu();return}
  if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')startLevel(+b.dataset.world);});
@@ -117,8 +118,36 @@ function setMute(on){save.volume=on;writeSave();$('#mute').textContent=on?'♫':
 function panel(html){ui.panel.innerHTML=html;ui.overlay.classList.remove('hidden');ui.hud.classList.add('hidden');ui.boss.classList.add('hidden');ui.dialogue.classList.add('hidden')}
 function hidePanel(){ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden')}
 function btn(text,act,cl='',extra=''){return `<button class="big-btn ${cl}" data-do="${act}" ${extra}>${text}</button>`}
-function showMenu(){scene=SCENE.MENU;player=null;level=null;ui.tip.classList.add('hidden');panel(`<div class="eyebrow">UNA AVENTURA BIEN DOMINICANA</div><h1 class="main-title">LA VUELTA<br>DE PIPO</h1><div class="subtitle">EL DÍA QUE EL PUEBLO SE VOLVIÓ LOCO</div><p>Una radio misteriosa volvió loco al barrio. Pipo tiene que salvar al pueblo… pero se le está olvidando algo importante.</p><div class="panel-buttons">${btn('▶ JUGAR','play')}${btn('↻ CONTINUAR','continue','secondary',save.unlocked<=1&&!Object.keys(save.checkpoints).length?'disabled':'')}${btn('▤ ELEGIR MUNDO','select','secondary')}</div><div class="panel-buttons">${btn('⚙ OPCIONES','options','secondary')}${btn('★ CRÉDITOS','credits','secondary')}</div><small>Pixel art original · 5 mundos · 2 jefes · controles táctiles y teclado</small>`);}
-function showWorldSelect(){scene=SCENE.SELECT;let levels=WORLD_INFO.map((w,i)=>`<button class="level" data-do="world" data-world="${i}" ${i>=save.unlocked?'disabled':''}><strong>${i+1}</strong><small>${w.short}</small><small>${i>=save.unlocked?'🔒':'▶'}</small></button>`).join('');panel(`<div class="eyebrow">TU AVENTURA</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">ELEGIR MUNDO</h2><div class="levels">${levels}</div><p>Completa cada mundo para desbloquear el siguiente. Los checkpoints se guardan.</p><div class="panel-buttons">${btn('← VOLVER','menu','secondary')}</div>`)}
+function showMenu(){
+ scene=SCENE.MENU;player=null;level=null;ui.tip.classList.add('hidden');
+ const progress=save.completed.length;
+ const resume=clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1);
+ const cp=save.checkpoints[resume];
+ const resumeText=cp!=null?'CHECKPOINT GUARDADO':'INICIO DEL MUNDO';
+ panel(`<div class="menu-hero">
+  <div class="eyebrow">UNA AVENTURA BIEN DOMINICANA</div>
+  <h1 class="main-title">LA VUELTA<br>DE PIPO</h1>
+  <div class="subtitle">EL DÍA QUE EL PUEBLO SE VOLVIÓ LOCO</div>
+  <p>El pueblo se volvió loco por una radio misteriosa. ¡Pipo tiene que salvarlo antes de que mamá pregunte por el arroz!</p>
+  <div class="menu-progress" aria-label="Progreso de la aventura">
+   <span>★ ${progress}/5 MUNDOS SUPERADOS</span><span>🟡 ${save.coins} MONEDAS</span>
+  </div>
+  ${save.unlocked>1||cp!=null?`<div class="menu-resume"><strong>CONTINUAR · ${WORLD_INFO[resume].short}</strong><small>${resumeText}</small></div>`:''}
+  <div class="menu-primary">${btn('▶ '+(save.unlocked>1||cp!=null?'CONTINUAR PARTIDA':'EMPEZAR A JUGAR'),save.unlocked>1||cp!=null?'continue':'play','menu-play')}</div>
+  <div class="panel-buttons">${btn('↻ NUEVA PARTIDA','play','secondary')}${btn('▤ ELEGIR MUNDO','select','secondary')}</div>
+  <div class="panel-buttons">${btn('⚙ ACCESIBILIDAD','options','secondary')}${btn('★ CRÉDITOS','credits','secondary')}</div>
+  <small>5 mundos · 2 jefes · guardado automático · teclado y mando táctil</small>
+ </div>`);
+}
+function showWorldSelect(){
+ scene=SCENE.SELECT;
+ const levels=WORLD_INFO.map((w,i)=>`<button class="level" data-do="world" data-world="${i}" ${i>=save.unlocked?'disabled':''}>
+  <strong>${String(i+1).padStart(2,'0')}</strong><small>${w.short}</small>
+  <small>${i>=save.unlocked?'🔒 BLOQUEADO':save.completed.includes(i)?'✓ COMPLETADO':save.checkpoints[i]!=null?'★ CHECKPOINT':'▶ JUGAR'}</small></button>`).join('');
+ panel(`<div class="eyebrow">TU AVENTURA</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">ELEGIR MUNDO</h2>
+ <div class="levels">${levels}</div><p>Los checkpoints activados se guardan automáticamente. Puedes regresar a un mundo desbloqueado.</p>
+ <div class="panel-buttons">${btn('← VOLVER','menu','secondary')}</div>`);
+}
 function showOptions(){
  const options=Object.entries(ACCESS_LABELS).map(([k,label])=>`<button class="big-btn secondary access-toggle" data-do="access" data-access="${k}" aria-pressed="${save.accessibility[k]}">${label}: ${save.accessibility[k]?'SÍ':'NO'}</button>`).join('');
  panel(`<div class="eyebrow">AJUSTES Y ACCESIBILIDAD</div>
@@ -408,7 +437,17 @@ function updatePickups(){const pb=player.box();for(let c of level.pickups){if(c.
   else{let k=String(worldIndex);save.secrets[k]=save.secrets[k]||[];if(!save.secrets[k].includes(c.type))save.secrets[k].push(c.type);audio.fx('power');showTip('¡OBJETO SECRETO ENCONTRADO! '+({key:'LLAVE',cd:'CD VIEJO',empanada:'EMPANADA'})[c.type],2);}
   writeSave();
  }}
-function updateCheckpoints(){for(let c of level.checkpoints){if(!c.hit&&player.x>=c.x-6){c.hit=true;audio.fx('checkpoint');spawnParticles(c.x+15,c.y+24,'#fbe99b',13,85);showTip('¡CHECKPOINT ACTIVADO!',2);save.checkpoints[worldIndex]=c.x;writeSave()}}}
+function updateCheckpoints(){
+ for(const c of level.checkpoints){
+  const near=overlap(player.box(),{x:c.x-16,y:c.y-34,w:64,h:90});
+  if(c.hit||!near)continue;
+  c.hit=true;
+  audio.fx('checkpoint');spawnParticles(c.x+15,c.y+24,'#fbe99b',20,90);
+  showTip('★ CHECKPOINT GUARDADO · '+level.info.short,2.5);
+  save.checkpoints[worldIndex]=c.x;save.lastWorld=worldIndex;
+  writeSave();
+ }
+}
 function updateGoal(){if(!level.goal||!overlap(player.box(),level.goal))return;if(level.goal.bossGate&&level.boss?.alive){if(tipTimer<.3)showTip('¡DERROTA AL JEFE ANTES DE SEGUIR!',1);return}completeLevel()}
 function updateNPCs(dt){
  for(const n of level.npcs){
@@ -450,12 +489,12 @@ function showDialogueLine(){if(!dialog)return;let line=dialog.lines[dialog.at];u
 function openDialogue(lines,onFinish=null){if(!lines||lines.length===0)return;dialog={lines,at:0,characters:0,elapsed:0,onFinish};scene=SCENE.DIALOG;ui.dialogue.classList.remove('hidden');ui.tip.classList.add('hidden');clearPulses();showDialogueLine()}
 function advanceDialogue(){if(!dialog)return;let text=dialog.lines[dialog.at][1];if(dialog.characters<text.length){dialog.characters=text.length;ui.text.textContent=text;return}dialog.at++;if(dialog.at>=dialog.lines.length){const cb=dialog.onFinish;dialog=null;dialogueNPC=null;ui.dialogue.classList.add('hidden');scene=SCENE.PLAY;clearPulses();if(cb)cb();return}showDialogueLine()}
 function updateDialogue(dt){if(!dialog)return;const str=dialog.lines[dialog.at][1];dialog.elapsed+=dt;if(dialog.elapsed>.018&&dialog.characters<str.length){dialog.elapsed=0;dialog.characters++;ui.text.textContent=str.slice(0,dialog.characters)}const av=sprites[dialog.avatarCharacter],meta=manifest[dialog.avatarCharacter],cv=ui.portrait.firstChild;if(av&&meta&&cv?.getContext){const d=meta.animations[dialog.avatarState]||meta.animations.idle,frame=Math.floor(frameClock*d.fps)%d.frames,pc=cv.getContext('2d');pc.clearRect(0,0,64,64);(()=>{const sc=Math.min(60/meta.frameWidth,60/meta.frameHeight);const w=Math.round(meta.frameWidth*sc),h=Math.round(meta.frameHeight*sc);pc.drawImage(av,frame*meta.frameWidth,d.row*meta.frameHeight,meta.frameWidth,meta.frameHeight,Math.round((64-w)/2),64-h,w,h)})()}if(consume('interact')||consume('jump'))advanceDialogue();}
-function completeLevel(){if(scene!==SCENE.PLAY)return;save.completed=Array.from(new Set([...save.completed,worldIndex]));save.unlocked=Math.max(save.unlocked,Math.min(5,worldIndex+2));delete save.checkpoints[worldIndex];writeSave();audio.fx('victory');if(worldIndex===4){startEpilogue();return}scene=SCENE.CLEARED;panel(`<div class="eyebrow">¡LO LOGRASTE, PIPO!</div><h2 class="main-title" style="font-size:clamp(30px,6vw,70px)">NIVEL<br>COMPLETADO</h2><p>${WORLD_INFO[worldIndex].name} superado. Pero la radio sigue sonando…</p><p>🟡 Monedas acumuladas: <b>${save.coins}</b> &nbsp; ★ Objetos secretos: <b>${(save.secrets[worldIndex]||[]).length}/3</b></p><div class="panel-buttons">${btn('▶ SIGUIENTE MUNDO','next')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
+function completeLevel(){if(scene!==SCENE.PLAY)return;save.completed=Array.from(new Set([...save.completed,worldIndex]));save.lastWorld=Math.min(4,worldIndex+1);save.unlocked=Math.max(save.unlocked,Math.min(5,worldIndex+2));delete save.checkpoints[worldIndex];writeSave();audio.fx('victory');if(worldIndex===4){startEpilogue();return}scene=SCENE.CLEARED;panel(`<div class="eyebrow">¡LO LOGRASTE, PIPO!</div><h2 class="main-title" style="font-size:clamp(30px,6vw,70px)">NIVEL<br>COMPLETADO</h2><p>${WORLD_INFO[worldIndex].name} superado. Pero la radio sigue sonando…</p><p>🟡 Monedas acumuladas: <b>${save.coins}</b> &nbsp; ★ Objetos secretos: <b>${(save.secrets[worldIndex]||[]).length}/3</b></p><div class="panel-buttons">${btn('▶ SIGUIENTE MUNDO','next')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
 function startEpilogue(){scene=SCENE.PLAY;openDialogue([['Mamá','¿Y el arroz?'],['Pipo','...'],['Mamá','PIPO.']],()=>{
   scene=SCENE.ENDING;endingStarted=frameClock;panel(`<div class="eyebrow">FIN · EL PUEBLO VOLVIÓ A LA NORMALIDAD</div><h2 class="main-title" style="font-size:clamp(33px,6vw,76px)">¡PUM!</h2><p>Las gallinas volvieron a ser normales. Los perros dejaron de correr. Los monos dejaron de robar.</p><canvas id="ending-canvas" width=520 height=125 aria-label="Pipo sale corriendo mientras mamá lo regaña"></canvas><p style="font-weight:1000;color:#ffd27b;font-size:clamp(18px,2.8vw,32px)">Pipo salvó al pueblo... pero nunca llegó con el arroz.</p><div class="panel-buttons">${btn('↻ VOLVER A JUGAR','play')}${btn('⌂ MENÚ','menu','secondary')}</div>`)
  });}
 function gameOver(){if(scene!==SCENE.PLAY)return;scene=SCENE.GAMEOVER;audio.fx('dead');panel(`<div class="eyebrow">¡AY, MI MADRE!</div><h2 class="main-title">GAME<br>OVER</h2><p>¡La radio te agarró fuera de base! Vuelve a intentarlo, el arroz todavía te espera.</p><div class="panel-buttons">${btn('↻ REINTENTAR','retry')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
-function startLevel(index){Object.keys(held).forEach(k=>held[k]=false);clearPulses();worldIndex=clamp(index,0,4);level=buildLevel(worldIndex);particles=[];projectiles=[];cam={x:0,y:0};screenShake=0;const yy=getSurface(level,108)||level.info.floor;player=new Pipo(100,yy-48);const savedCP=save.checkpoints[worldIndex];if(savedCP){const cp=level.checkpoints.find(c=>c.x===savedCP);if(cp){cp.hit=true;player.x=cp.x+10;player.y=cp.y-1;for(const c of level.checkpoints){if(c.x<cp.x)c.hit=true}}}cam.x=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));cam.y=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));scene=SCENE.PLAY;hidePanel();clearPulses();ui.name.textContent=WORLD_INFO[worldIndex].short;audio.step=0;audio.bpm=0;ui.boss.classList.add('hidden');ui.tip.classList.add('hidden');ui.dialogue.classList.add('hidden');updateHUD();
+function startLevel(index){Object.keys(held).forEach(k=>held[k]=false);clearPulses();worldIndex=clamp(index,0,4);save.lastWorld=worldIndex;writeSave();level=buildLevel(worldIndex);particles=[];projectiles=[];cam={x:0,y:0};screenShake=0;const yy=getSurface(level,108)||level.info.floor;player=new Pipo(100,yy-48);const savedCP=save.checkpoints[worldIndex];if(savedCP!=null){const cp=level.checkpoints.find(c=>c.x===savedCP);if(cp){cp.hit=true;player.x=cp.x+10;player.y=cp.y-1;for(const c of level.checkpoints){if(c.x<cp.x)c.hit=true}}}cam.x=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));cam.y=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));scene=SCENE.PLAY;hidePanel();clearPulses();ui.name.textContent=WORLD_INFO[worldIndex].short;audio.step=0;audio.bpm=0;ui.boss.classList.add('hidden');ui.tip.classList.add('hidden');ui.dialogue.classList.add('hidden');updateHUD();
  if(worldIndex===0){showTip('← → MOVER · ESPACIO SALTAR · Z/J CHANCLA · E HABLAR',5);const mom=level.npcs.find(n=>n.type==='mama');if(mom&&!save.introDone){save.introDone=true;writeSave();openDialogue(mom.lines,()=>showTip('¡CORRE, PIPO! ¡HAY QUE APAGAR ESA RADIO!',3))}}
  else showTip(WORLD_INFO[worldIndex].tag.toUpperCase(),2.5);
 }
@@ -645,7 +684,20 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(b.invuln>0){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
 }
 function drawObjects(){for(let c of level.pickups){if(c.taken||c.x<cam.x-35||c.x>cam.x+W+35)continue;let yy=c.y+Math.sin(level.time*4+c.clock)*3;sprite(c.type,'idle',c.x,yy,false,1,1,level.time+c.clock);if(c.type==='specialcoin'||['cafe','platano','chancla'].includes(c.type)){drawMagicArc(c.x+c.w/2,yy+c.h/2,17+Math.sin(frameClock*3+c.clock)*2,frameClock*.09,'#ffdf91',.55)}if(c.secret){ctx.fillStyle='#ffedb2';ctx.fillRect(c.x-3,yy+2,2,2);ctx.fillRect(c.x+c.w+3,yy+10,2,2)}}
- for(let cp of level.checkpoints){sprite('checkpoint','idle',cp.x,cp.y,false,1,cp.hit?1:.75,level.time);if(cp.hit){ctx.fillStyle='#ffe6a3';ctx.fillRect(cp.x+10,cp.y-8,5,5)}}
+ for(const cp of level.checkpoints){
+  if(cp.x<cam.x-60||cp.x>cam.x+W+60)continue;
+  const glow=cp.hit?'#ffe48b':'#7dd8ef',p=1+Math.sin(frameClock*3)*.12;
+  ctx.save();
+  ctx.fillStyle=cp.hit?'rgba(255,222,112,.13)':'rgba(115,210,246,.09)';
+  ctx.fillRect(cp.x-7,cp.y-13,47,66);
+  ctx.strokeStyle=glow;ctx.lineWidth=2;
+  ctx.strokeRect(cp.x-5,cp.y-11,43,64);
+  sprite('checkpoint','idle',cp.x,cp.y,false,1,cp.hit?1:.86,level.time);
+  ctx.fillStyle=glow;ctx.fillRect(cp.x+12,cp.y-8,Math.round(7*p),5);
+  ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillStyle='#fff7dd';
+  ctx.fillText(cp.hit?'GUARDADO':'CHECKPOINT',cp.x+16,cp.y-17);
+  ctx.textAlign='left';ctx.restore();
+ }
  const g=level.goal;if(g){
    // Goal door: carved stone portal, animated light and clearly marked exit.
    const glow=level.boss?.alive?'#cd6c7e':'#fce38d',t=1+Math.sin(frameClock*3)*.1;
