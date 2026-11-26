@@ -57,12 +57,31 @@ const keyAct={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Arrow
 window.addEventListener('keydown',e=>{const act=keyAct[e.code];if(!act)return;e.preventDefault();audio.unlock();if(!e.repeat){if(act==='mute'){setMute(!save.volume);return}if(act==='pause'){togglePause();return}pulse(act)}if(act in held)held[act]=true;});
 window.addEventListener('keyup',e=>{let act=keyAct[e.code];if(act&&act in held){held[act]=false;e.preventDefault()}});
 window.addEventListener('blur',()=>{Object.keys(held).forEach(x=>held[x]=false);clearPulses();if(scene===SCENE.PLAY)togglePause(true)});
+// Pointer state is tracked per control: releasing one finger must not cancel
+// another finger pressing the same action (A + up, or two diagonal fingers).
+const touchPointers=new Map();
+function syncTouchAction(act){held[act]=[...touchPointers.values()].includes(act)}
 document.querySelectorAll('[data-act]').forEach(el=>{
- let act=el.dataset.act;
- const down=e=>{e.preventDefault();try{el.setPointerCapture?.(e.pointerId)}catch{}audio.unlock();el.classList.add('pressed');if(act==='pause')togglePause();else{held[act]=true;pulse(act)}};
- const up=e=>{e.preventDefault();held[act]=false;el.classList.remove('pressed')};
- el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
+ const act=el.dataset.act;
+ const down=e=>{
+  e.preventDefault();audio.unlock();
+  if(touchPointers.has(e.pointerId))return;
+  try{el.setPointerCapture?.(e.pointerId)}catch{}
+  touchPointers.set(e.pointerId,act);el.classList.add('pressed');
+  if(act==='pause'){togglePause();return}
+  const wasHeld=held[act];syncTouchAction(act);
+  if(!wasHeld)pulse(act);
+ };
+ const up=e=>{
+  e.preventDefault();touchPointers.delete(e.pointerId);
+  el.classList.remove('pressed');if(act!=='pause')syncTouchAction(act);
+ };
+ el.addEventListener('pointerdown',down);
+ el.addEventListener('pointerup',up);
+ el.addEventListener('pointercancel',up);
+ el.addEventListener('lostpointercapture',up);
 });
+window.addEventListener('blur',()=>{touchPointers.clear();document.querySelectorAll('#touch .pressed').forEach(el=>el.classList.remove('pressed'))});
 ui.dialogue.addEventListener('pointerdown',e=>{e.preventDefault();if(scene===SCENE.DIALOG)advanceDialogue()});
 $('#pause').addEventListener('click',()=>togglePause());$('#mute').addEventListener('click',()=>setMute(!save.volume));
 ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')startLevel(0);if(a==='continue')startLevel(Object.keys(save.checkpoints).length?clamp(+Object.keys(save.checkpoints).sort((a,b)=>+b-+a)[0],0,4):clamp(save.unlocked-1,0,4));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')startLevel(worldIndex);if(a==='retry')startLevel(worldIndex);if(a==='next')startLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')startLevel(+b.dataset.world);});
