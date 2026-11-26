@@ -34,6 +34,17 @@ setTimeout(()=>{
   for(let i=0;i<180;i++)g.tick(1/60);
   console.log('PASS: world',k+1,'platforms',g.level.platforms.length,'enemies',g.level.enemies.length,'hp',g.player.hp);
  }
+ // Checkpoints must activate by proximity, persist, and provide a safe respawn.
+ g.startLevel(0);
+ const cp=g.level.checkpoints[0];assert(cp,'checkpoint exists');
+ g.player.x=cp.x+4;g.player.y=cp.y;g.player.vx=0;g.player.vy=0;
+ g.tick(1/60);
+ assert.equal(g.save.checkpoints[0],cp.x,'checkpoint stored');
+ assert.equal(g.save.lastWorld,0,'continue world stored');
+ g.startLevel(0);
+ assert.equal(g.player.x,cp.x+10,'saved checkpoint used to respawn');
+ assert.equal(g.level.checkpoints[0].hit,true,'saved checkpoint visual marked active');
+ console.log('PASS: proximity checkpoints, persistence, and respawn');
  // Regression: mountain rocks must remain suspended until triggered.
  g.startLevel(4);const rock=g.level.enemies.find(e=>e.type==='roca');assert(rock,'mountain rock exists');
  const rockInitialY=rock.y;for(let i=0;i<45;i++)g.tick(1/60);
