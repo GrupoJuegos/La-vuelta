@@ -162,3 +162,24 @@ body.no-subtitles #dialogue .bubble small{display:none}
  .access-options .access-toggle{font-size:clamp(11px,2.7dvh,15px);padding:5px}
  .panel{padding:7px}.panel p{margin:5px auto 7px}
 }
+
+/* V18 — adventure title screen and visible save state */
+.menu-hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:clamp(8px,2vmin,28px) clamp(6px,2vw,24px);isolation:isolate}
+.menu-hero::before{content:"";position:absolute;inset:0;border:2px solid #7c6378;border-radius:10px;background:linear-gradient(125deg,#192e4199,#25183099);z-index:-1;box-shadow:inset 0 0 55px #060e2288,0 14px 48px #030b1a70}
+.menu-hero .main-title{margin:6px 0 8px;font-size:clamp(29px,6.2vw,78px);line-height:.94}
+.menu-hero .subtitle{font-size:clamp(10px,1.5vw,17px);letter-spacing:2px}
+.menu-hero p{font-size:clamp(11px,1.3vw,16px);margin:9px auto 12px;max-width:570px}
+.menu-progress{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font-weight:900;letter-spacing:.5px;color:#ffefb7;margin:4px 0}
+.menu-progress span{background:#192d42d9;border:1px solid #b69b84;padding:7px 12px}
+.menu-resume{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:5px 0;padding:8px 15px;border:2px solid #f6dc91;background:#273d3ccb;color:#fff4c9;font-size:clamp(12px,1.5vw,17px)}
+.menu-resume small{color:#f3d897;font-size:.75em}
+.menu-primary{width:min(100%,450px);display:flex;justify-content:center;margin:10px auto 3px}
+.menu-play{background:linear-gradient(#ffe49c,#d89b48)!important;color:#202336!important;border-color:#ffe8a5!important;width:min(100%,420px);font-size:clamp(16px,2.2vw,25px);padding:15px}
+.menu-hero .panel-buttons{gap:10px;margin:5px auto}
+.menu-hero .panel-buttons .big-btn{min-width:160px}
+.level{border-radius:5px;min-height:102px;box-shadow:inset 0 0 12px #081e2899}
+.level:not(:disabled):hover,.level:not(:disabled):focus-visible{background:#3b6572;transform:translateY(-2px)}
+.level strong{font-size:clamp(18px,2.6vw,30px);color:#ffe3a0}
+.level small:last-child{font-size:clamp(9px,1vw,12px);color:#d6efc5}
+@media (max-width:650px){.menu-hero{padding:9px 6px}.menu-hero .main-title{letter-spacing:-2px}.menu-hero .panel-buttons .big-btn{min-width:0;flex:1 1 130px;padding:9px 8px}.levels{gap:5px}.level{padding:7px 2px;min-height:75px}}
+@media (max-height:470px){.menu-hero{padding:2px 8px}.menu-hero .main-title{font-size:clamp(25px,7vh,45px);margin:1px 0}.menu-hero p{display:none}.menu-hero .panel-buttons{margin:2px auto}.menu-hero .big-btn{padding:7px 10px}.menu-progress span{padding:4px 8px}.menu-primary{margin:3px auto}.menu-resume{margin:1px;padding:4px 7px}}
