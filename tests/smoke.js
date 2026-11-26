@@ -37,14 +37,49 @@ setTimeout(()=>{
  // Checkpoints must activate by proximity, persist, and provide a safe respawn.
  g.startLevel(0);
  const cp=g.level.checkpoints[0];assert(cp,'checkpoint exists');
- g.player.x=cp.x+4;g.player.y=cp.y;g.player.vx=0;g.player.vy=0;
- g.tick(1/60);
- assert.equal(g.save.checkpoints[0],cp.x,'checkpoint stored');
+ g.player.x=cp.spawnX;g.player.y=cp.spawnY;g.player.vx=0;g.player.vy=0;
+ for(let i=0;i<8;i++)g.tick(1/60);
+ assert.equal(g.save.checkpoints[0],cp.requestedX,'checkpoint stored');
  assert.equal(g.save.lastWorld,0,'continue world stored');
  g.startLevel(0);
- assert.equal(g.player.x,cp.x+10,'saved checkpoint used to respawn');
+ assert.equal(g.player.x,cp.spawnX,'saved checkpoint used to respawn');
  assert.equal(g.level.checkpoints[0].hit,true,'saved checkpoint visual marked active');
  console.log('PASS: proximity checkpoints, persistence, and respawn');
+ // All ten checkpoints need safe, stationary terrain, even at water crossings.
+ for(let world=0;world<5;world++){
+  g.startLevel(world);
+  const checkpoints=g.level.checkpoints;
+  assert.equal(checkpoints.length,2,'two checkpoints in world '+world);
+  for(const checkpoint of checkpoints){
+   const p=checkpoint.support;
+   assert(p&&['ground','wood','ledge'].includes(p.kind),'checkpoint must have a fixed platform');
+   assert(!p.broken&&!['moving','fragile'].includes(p.kind),'checkpoint must be stable');
+   assert(checkpoint.spawnX+11>=p.x&&checkpoint.spawnX+37<=p.x+p.w,'player body stands within platform');
+   assert.equal(checkpoint.spawnY+48,p.y,'checkpoint foot aligned to support');
+   const box={x:checkpoint.spawnX+11,y:checkpoint.spawnY+9,w:26,h:38};
+   for(const water of g.level.water){
+    assert(!(box.x<water.x+water.w&&box.x+box.w>water.x&&box.y<water.y+water.h&&box.y+box.h>water.y),'spawn must not enter water');
+   }
+   g.player.x=checkpoint.spawnX;g.player.y=checkpoint.spawnY;g.player.vx=0;g.player.vy=0;g.player.invuln=2;
+   for(let i=0;i<9;i++)g.tick(1/60);
+   assert(g.player.grounded&&g.player.on===p,'player must land on safe checkpoint platform');
+   assert.equal(g.save.checkpoints[world],checkpoint.requestedX,'checkpoint must save authored ID');
+  }
+  const final=checkpoints[checkpoints.length-1];
+  g.startLevel(world);
+  assert.equal(g.player.x,final.spawnX,'reload spawns on latest checkpoint safely');
+ }
+ // Old river saves at x=1420 used to place Pipo directly into the water.
+ g.save.checkpoints[3]=1420;
+ g.startLevel(3);
+ const riverSpawn=g.level.checkpoints[0];
+ assert.equal(g.player.x,riverSpawn.spawnX,'old river checkpoint migrated to safe platform');
+ assert(riverSpawn.support.kind==='wood'||riverSpawn.support.kind==='ledge','river checkpoint not on water');
+ g.player.y=g.level.info.height+85;
+ g.tick(1/60);
+ assert.equal(g.player.x,riverSpawn.spawnX,'fall returns to the safe river checkpoint');
+ assert.equal(g.player.y,riverSpawn.spawnY,'fall uses safe feet height');
+ console.log('PASS: safe static checkpoints for every world, old river save migration, water fall respawn');
  // Regression: mountain rocks must remain suspended until triggered.
  g.startLevel(4);const rock=g.level.enemies.find(e=>e.type==='roca');assert(rock,'mountain rock exists');
  const rockInitialY=rock.y;for(let i=0;i<45;i++)g.tick(1/60);
