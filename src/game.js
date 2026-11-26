@@ -209,7 +209,7 @@ function repairHDAtlas(source){
    }
    if(right<left)continue;
    const bw=right-left+1,bh=bottom-top+1;
-   const ratio=Math.min((row<7?64:66)/bw,(row<7?76:74)/bh);
+   const ratio=Math.min((row<7?64:62)/bw,(row<7?76:74)/bh);
    const w=Math.max(1,Math.round(bw*ratio)),h=Math.max(1,Math.round(bh*ratio));
    const shiftX=row>=7&&frame===2?2:0;
    const shiftY=row>=7&&frame===1?-2:row>=7&&frame===2?-1:0;
