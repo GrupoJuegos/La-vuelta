@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#16273a">
   <title>LA VUELTA DE PIPO · El día que el pueblo se volvió loco</title>
   <link rel="stylesheet" href="src/style.css">
@@ -9,14 +9,14 @@
 <body>
 <main id="shell" aria-label="La Vuelta de Pipo, juego de plataformas">
   <div id="stage"><canvas id="game" width="960" height="540" aria-label="Pantalla del videojuego"></canvas>
-    <div id="hud" class="hidden" aria-live="polite">
+    <div id="hud" class="hidden">
       <div class="hud-left"><span id="hearts" class="hearts">♥ ♥ ♥</span><span id="coins">🟡 000</span></div>
       <div class="hud-center"><strong id="world-name">EL PUEBLO</strong><small id="power">SIN POWER-UP</small></div>
       <div class="hud-right"><button id="mute" class="hud-btn" aria-label="Alternar sonido">♫</button><button id="pause" class="hud-btn" aria-label="Pausar">Ⅱ</button></div>
     </div>
     <div id="boss-bar" class="hidden"><span id="boss-label">JEFE</span><div class="meter"><i id="boss-fill"></i></div></div>
     <div id="tip" class="hidden"></div>
-    <div id="dialogue" class="hidden" role="dialog" aria-label="Diálogo"><div class="portrait" id="portrait">☺</div><div class="bubble"><div id="speaker" class="speaker"></div><p id="dialogue-text"></p><small>ESPACIO / E / TOCAR PARA CONTINUAR ▸</small></div></div>
+    <div id="dialogue" class="hidden" role="dialog" aria-label="Diálogo" aria-modal="false"><div class="portrait" id="portrait">☺</div><div class="bubble"><div id="speaker" class="speaker"></div><p id="dialogue-text"></p><p id="dialogue-accessible" class="sr-only" aria-live="polite" aria-atomic="true"></p><small>ESPACIO / E / TOCAR PARA CONTINUAR ▸</small></div></div>
     <div id="overlay" class="panel"><div id="panel-content"></div></div>
   </div>
   <nav id="touch" aria-label="Mando táctil de videojuego">
@@ -35,6 +35,7 @@
       <button class="face-button face-a" data-act="jump" aria-label="Botón A: saltar">A<small>SALTAR</small></button>
     </div>
   </nav>
+  <div id="game-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <p id="instructions">← → / A D mover · ESPACIO / ↑ saltar · Z / J atacar · E hablar · P / ESC pausar</p>
 </main>
 <script src="src/manifest.js"></script>
