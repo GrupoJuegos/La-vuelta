@@ -328,7 +328,9 @@ function loadSpriteAsset(name){
  if(sprites[name])return Promise.resolve(sprites[name]);
  if(!manifest[name])return Promise.reject(new Error('Sprite desconocido: '+name));
  if(!spriteLoads.has(name)){
-  const task=loadImageAsset(name,window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png',sprites).catch(error=>{spriteLoads.delete(name);throw error});
+  const original=window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png';
+  const hi=window.PIPO_ANIMATION_2X?.includes(name)?'assets/animation2x/'+name+'.png':null;
+  const task=loadImageAsset(name,hi||original,sprites,hi?original:null).catch(error=>{spriteLoads.delete(name);throw error});
   spriteLoads.set(name,task);
  }
  return spriteLoads.get(name);
@@ -381,6 +383,7 @@ function resolveAnimation(name,state){
  if(a[state])return state;
  return (ANIM_ALIASES[state]||[]).find(k=>a[k])||'idle';
 }
+function nativeRatio(name){return sprites[name]?.src?.includes('/animation2x/')?2:1}
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  let img=sprites[name],m=manifest[name];if(!m)return;
  const hdRow=HD_ROW[name];
@@ -400,7 +403,7 @@ function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
   ctx.restore();return;
  }
  if(!img)return;
- const data=m.animations[resolveAnimation(name,state)]||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight;if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww,data.row*hh,ww,hh,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww,data.row*hh,ww,hh,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
+ const data=m.animations[resolveAnimation(name,state)]||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight,k=nativeRatio(name);if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww*k,data.row*hh*k,ww*k,hh*k,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww*k,data.row*hh*k,ww*k,hh*k,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
 function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  if(entity._animState!==state){entity._animState=state;entity._animStart=frameClock;}
  sprite(name,state,x,y,flip,scale,alpha,Math.max(0,frameClock-entity._animStart));
@@ -793,7 +796,7 @@ function paintPortrait(character,state,cv,clock=0){
   const f=a.loop===false?Math.min(a.frames-1,Math.floor(clock*a.fps)):Math.floor(clock*a.fps)%a.frames;
   const k=Math.min(60/meta.frameWidth,60/meta.frameHeight);
   const w=Math.round(meta.frameWidth*k),h=Math.round(meta.frameHeight*k);
-  pc.drawImage(im,f*meta.frameWidth,a.row*meta.frameHeight,meta.frameWidth,meta.frameHeight,Math.round((64-w)/2),64-h,w,h);
+  const r=nativeRatio(character);pc.drawImage(im,f*meta.frameWidth*r,a.row*meta.frameHeight*r,meta.frameWidth*r,meta.frameHeight*r,Math.round((64-w)/2),64-h,w,h);
  }
 }
 function showDialogueLine(){
@@ -1070,8 +1073,8 @@ function drawEndingCutscene(){
  cv.fillStyle='#769f8b';cv.fillRect(0,88,520,16);
  cv.fillStyle='#72564b';cv.fillRect(0,103,520,22);
  const mom=sprites.mama,mm=manifest.mama,boy=sprites.pipo,pm=manifest.pipo;
- if(mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;cv.drawImage(mom,i*mm.frameWidth,a.row*mm.frameHeight,mm.frameWidth,mm.frameHeight,63,28,55,75);}
- if(boy&&pm){let a=pm.animations.run_rice||pm.animations.run;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;let x=160+(Math.max(0,frameClock-endingStarted)*162)%430;cv.drawImage(boy,i*pm.frameWidth,a.row*pm.frameHeight,pm.frameWidth,pm.frameHeight,x,32,67,71);}
+ if(mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;const r=nativeRatio('mama');cv.drawImage(mom,i*mm.frameWidth*r,a.row*mm.frameHeight*r,mm.frameWidth*r,mm.frameHeight*r,63,28,55,75);}
+ if(boy&&pm){let a=pm.animations.run_rice||pm.animations.run;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;let x=160+(Math.max(0,frameClock-endingStarted)*162)%430;const r=nativeRatio('pipo');cv.drawImage(boy,i*pm.frameWidth*r,a.row*pm.frameHeight*r,pm.frameWidth*r,pm.frameHeight*r,x,32,67,71);}
 }
 function drawDebugGeometry(){
  if(!debugGeometry||!level||!player)return;
@@ -1094,7 +1097,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return Object.keys(hdBounds).filter(name=>hdBounds[name].frames.has(0))},get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:!!hdBounds[name]?.frames.has(0)}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return Object.keys(hdBounds).filter(name=>hdBounds[name].frames.has(0))},get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:!!hdBounds[name]?.frames.has(0)}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
