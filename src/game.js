@@ -709,7 +709,21 @@ function updateCheckpoints(){
   writeSave();
  }
 }
-function updateGoal(){if(!level.goal||!overlap(player.box(),level.goal))return;if(level.goal.bossGate&&level.boss?.alive){if(tipTimer<.3)showTip('¡DERROTA AL JEFE ANTES DE SEGUIR!',1);return}completeLevel()}
+function updateGoal(){
+ const door=level.goal;if(!door)return;
+ // A jump can carry Pipo over the narrow doorway. Crossing the far edge
+ // and landing on the same ground must also count as reaching the exit.
+ const feet=player.y+47,doorFoot=door.y+door.h;
+ const landedBeyondDoor=player.grounded
+  &&player.x>=door.x+door.w-28
+  &&Math.abs(feet-doorFoot)<=38;
+ if(!overlap(player.box(),door)&&!landedBeyondDoor)return;
+ if(door.bossGate&&level.boss?.alive){
+  if(tipTimer<.3)showTip('¡DERROTA AL JEFE ANTES DE SEGUIR!',1);
+  return;
+ }
+ completeLevel();
+}
 function updateNPCs(dt){
  for(const n of level.npcs){
   n.clock+=dt;
