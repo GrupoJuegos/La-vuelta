@@ -147,7 +147,7 @@ $('#pause').addEventListener('click',()=>togglePause());$('#mute').addEventListe
 ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')void launchLevel(0);if(a==='continue')void launchLevel(clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')void launchLevel(worldIndex);if(a==='retry')void launchLevel(worldIndex);if(a==='next')void launchLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
  if(a==='access'){toggleAccessibility(b.dataset.access);return}
  if(a==='back-options'){if(scene===SCENE.PAUSE)showPausePanel();else showMenu();return}
- if(a==='graphics'){save.graphicsMode=save.graphicsMode==='hd'?'classic':'hd';writeSave();if(save.graphicsMode==='classic')void Promise.all(['pipo','gallina'].map(loadSpriteAsset));showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')void launchLevel(+b.dataset.world);});
+ if(a==='graphics'){save.graphicsMode=save.graphicsMode==='hd'?'classic':'hd';writeSave();if(save.graphicsMode==='hd')void loadHDArt();showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')void launchLevel(+b.dataset.world);});
 
 class Sound {
  constructor(){this.ctx=null;this.muted=false;this.step=0;this.bpm=0;}
@@ -158,34 +158,41 @@ class Sound {
 }
 const audio=new Sound();
 function setMute(on){save.volume=on;writeSave();$('#mute').textContent=on?'♫':'🔇';if(on)audio.unlock();}
-function panel(html){ui.panel.innerHTML=html;ui.overlay.classList.remove('hidden');document.body.classList.add('panel-open');ui.hud.classList.add('hidden');ui.boss.classList.add('hidden');ui.dialogue.classList.add('hidden')}
-function hidePanel(){ui.overlay.classList.add('hidden');document.body.classList.remove('panel-open');ui.hud.classList.remove('hidden')}
+function panel(html){ui.panel.innerHTML=html;ui.panel.scrollTop=0;ui.overlay.classList.remove('hidden');document.body.classList.add('panel-open');ui.hud.classList.add('hidden');ui.boss.classList.add('hidden');ui.dialogue.classList.add('hidden');ui.panel.querySelector?.('button:not(:disabled)')?.focus?.({preventScroll:true})}
+function hidePanel(){ui.overlay.classList.add('hidden');document.body.classList.remove('panel-open');ui.hud.classList.remove('hidden');canvas.focus?.({preventScroll:true})}
 function btn(text,act,cl='',extra=''){return `<button class="big-btn ${cl}" data-do="${act}" ${extra}>${text}</button>`}
 function showMenu(){
- scene=SCENE.MENU;player=null;level=null;ui.tip.classList.add('hidden');
+ clearInputs();scene=SCENE.MENU;player=null;level=null;dialog=null;dialogueNPC=null;ui.tip.classList.add('hidden');
  const progress=save.completed.length;
  const resume=clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1);
  const cp=save.checkpoints[resume];
  const resumeText=cp!=null?'CHECKPOINT GUARDADO':'INICIO DEL MUNDO';
- panel(`<div class="menu-hero">
-  <div class="eyebrow">UNA AVENTURA BIEN DOMINICANA</div>
-  <h1 class="main-title">LA VUELTA<br>DE PIPO</h1>
-  <div class="subtitle">EL DÍA QUE EL PUEBLO SE VOLVIÓ LOCO</div>
-  <p>El pueblo se volvió loco por una radio misteriosa. ¡Pipo tiene que salvarlo antes de que mamá pregunte por el arroz!</p>
+ panel(`<div class="menu-hero menu-home">
+  <div class="menu-masthead">
+   <div class="menu-portrait" aria-hidden="true"><span></span></div>
+   <div class="menu-heading"><div class="eyebrow">UNA AVENTURA BIEN DOMINICANA</div>
+    <h1 class="main-title">LA VUELTA<br>DE PIPO</h1>
+    <div class="subtitle">EL DÍA QUE EL PUEBLO SE VOLVIÓ LOCO</div>
+   </div>
+  </div>
+  <p>Una radio misteriosa puso el pueblo patas arriba. ¡Salva a tus vecinos antes de que mamá pregunte por el arroz!</p>
   <div class="menu-progress" aria-label="Progreso de la aventura">
    <span>★ ${progress}/5 MUNDOS SUPERADOS</span><span>🟡 ${save.coins} MONEDAS</span>
   </div>
+  <div class="adventure-meter" role="progressbar" aria-label="Mundos completados" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${progress}">${WORLD_INFO.map((w,i)=>`<i class="${save.completed.includes(i)?'completed':''}" title="${w.short}"></i>`).join('')}</div>
   ${save.unlocked>1||cp!=null?`<div class="menu-resume"><strong>CONTINUAR · ${WORLD_INFO[resume].short}</strong><small>${resumeText}</small></div>`:''}
   <div class="menu-primary">${btn('▶ '+(save.unlocked>1||cp!=null?'CONTINUAR PARTIDA':'EMPEZAR A JUGAR'),save.unlocked>1||cp!=null?'continue':'play','menu-play')}</div>
-  <div class="panel-buttons">${btn('↻ JUGAR MUNDO 1','play','secondary')}${btn('▤ ELEGIR MUNDO','select','secondary')}</div>
-  <div class="panel-buttons">${btn('⚙ ACCESIBILIDAD','options','secondary')}${btn('★ CRÉDITOS','credits','secondary')}</div>
-  <small>5 mundos · 2 jefes · guardado automático · teclado y mando táctil</small>
+  <div class="menu-actions">
+   ${save.unlocked>1||cp!=null?btn('↻ JUGAR MUNDO 1','play','secondary'):''}
+   ${btn('▤ ELEGIR MUNDO','select','secondary')}${btn('⚙ ACCESIBILIDAD','options','secondary')}${btn('★ CRÉDITOS','credits','secondary')}
+  </div>
+  <small class="menu-footer">5 MUNDOS · 2 JEFES · GUARDADO AUTOMÁTICO</small>
  </div>`);
 }
 function showWorldSelect(){
  scene=SCENE.SELECT;
  const levels=WORLD_INFO.map((w,i)=>`<button class="level" data-do="world" data-world="${i}" ${i>=save.unlocked?'disabled':''}>
-  <strong>${String(i+1).padStart(2,'0')}</strong><small>${w.short}</small>
+  <div class="world-thumbnail"><img src="assets/backgrounds/${BIOMES[i]}.png" alt="" loading="lazy"><b>${String(i+1).padStart(2,'0')}</b></div><strong>${w.short}</strong>
   <small>${i>=save.unlocked?'🔒 BLOQUEADO':save.completed.includes(i)?'✓ COMPLETADO':save.checkpoints[i]!=null?'★ CHECKPOINT':'▶ JUGAR'}</small></button>`).join('');
  panel(`<div class="eyebrow">TU AVENTURA</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">ELEGIR MUNDO</h2>
  <div class="levels">${levels}</div><p>Los checkpoints activados se guardan automáticamente. Puedes regresar a un mundo desbloqueado.</p>
