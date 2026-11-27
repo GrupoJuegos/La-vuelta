@@ -12,10 +12,22 @@ for(const p of ['src/style.css','src/manifest.js','src/visual_metrics.js','src/g
  assert(fs.statSync(rel(p)).size>0,`Archivo vacío: ${p}`); checked++;
 }
 const sprites=parse('assets/sprites/manifest.json');
-for(const [key,entry] of Object.entries(sprites)) {
- assert(fs.existsSync(rel(`assets/sprites/${key}.png`)),`PNG faltante ${key}`);
+for(const [key,entry] of Object.entries(sprites)){
+ const file=`assets/sprites/${key}.png`;
+ assert(fs.existsSync(rel(file)),`PNG faltante ${key}`);
  assert(entry?.frameWidth>0&&entry?.frameHeight>0,`Dimensiones inválidas ${key}`);
- assert(entry?.animations&&Object.keys(entry.animations).length>0,`Sin animaciones ${key}`);
+ const data=fs.readFileSync(rel(file));
+ assert(data.length>=24&&data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),`PNG corrupto: ${key}`);
+ const width=data.readUInt32BE(16),height=data.readUInt32BE(20);
+ const columns=width/entry.frameWidth,rows=height/entry.frameHeight;
+ assert(Number.isInteger(columns)&&columns>0&&Number.isInteger(rows)&&rows>0,`Celdas desalineadas: ${key} (${width}×${height})`);
+ assert(entry.animations&&Object.keys(entry.animations).length>0,`Sin animaciones: ${key}`);
+ for(const [name,animation] of Object.entries(entry.animations)){
+  assert(Number.isInteger(animation.row)&&animation.row>=0&&animation.row<rows,`Fila inválida: ${key}/${name}`);
+  assert(Number.isInteger(animation.frames)&&animation.frames>0&&animation.frames<=columns,`Fotogramas fuera de la hoja: ${key}/${name}`);
+  assert(Number.isFinite(animation.fps)&&animation.fps>0,`Velocidad de animación inválida: ${key}/${name}`);
+  assert(animation.start===animation.row*columns,`Índice inicial desalineado: ${key}/${name}`);
+ }
  checked++;
 }
 const tiles=parse('assets/tilesets/manifest.json');
