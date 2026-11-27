@@ -209,7 +209,15 @@ function showTip(text,sec=3){ui.tip.textContent=text;ui.tip.classList.remove('hi
 const HD_ACTORS=['pipo','mama','dueno','pescador','vendedor','vecino','gato','gallina','perro','mono','abeja','planta','roca','gallinagigante','radioloco','monogigante','abejagigante'];
 const HD_W=40,HD_H=48,HD_SOURCE_W=72,HD_SOURCE_H=84;
 const HD_ROW=Object.fromEntries(HD_ACTORS.map((name,i)=>[name,i]));
+// Art review: dog cells in the generated WebP include parts of another
+// character. Use the complete, hand-authored PNG instead of corrupt HD art.
+const HD_UNSAFE_ACTORS=new Set(['perro']);
 function hdFrameIndex(name,state,clock){
+ if(HD_UNSAFE_ACTORS.has(name))return -1;
+ // Bosses and enemies have complete native movement/attack strips. The
+ // generated HD atlas has only one distinct clean pose for these rows:
+ // never claim its shifted copies are authentic animation frames.
+ if(HD_ROW[name]>=7)return state==='idle'?0:-1;
  if(name==='pipo'){
   const fixed={blink:1,jump_start:4,jump_loop:4,fall:4,land:0,
    attack_chancla:5,throw_chancla:5,hurt:6,knockback:6,crouch:7,
@@ -1064,7 +1072,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return (hdSource?[...HD_ACTORS]:Object.keys(hdSprites)).filter(name=>!HD_UNSAFE_ACTORS.has(name))},get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
