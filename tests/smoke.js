@@ -14,7 +14,7 @@ const storage={},windowHandlers={};
 const window={addEventListener(name,fn){(windowHandlers[name]??=[]).push(fn)},requestAnimationFrame(){},AudioContext:null,webkitAudioContext:null};
 function key(name,code){for(const fn of windowHandlers[name]||[])fn({code,repeat:false,target:null,preventDefault(){}})}
 const sandbox={document,window,Image:ImageMock,matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>{storage[k]=v}},requestAnimationFrame(){},setTimeout,Math,console,Promise,fetch(){throw Error('Unexpected fetch')},performance:{now:()=>0}};
-vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/manifest.js'),'utf8'),sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/game.js'),'utf8'),sandbox);
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/manifest.js'),'utf8'),sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/visual_metrics.js'),'utf8'),sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/game.js'),'utf8'),sandbox);
 setTimeout(()=>{
  const g=window.__PIPO_DEBUG;
  try{
@@ -26,6 +26,11 @@ setTimeout(()=>{
  console.log('PASS: progressive menu assets and deferred boss sheets');
  assert(g.hdFallbacks.includes('perro'),'corrupted dog HD atlas must be excluded');
  console.log('PASS: contaminated sprite fallback is enabled');
+ assert.equal(Object.keys(g.artCoverage).length,24,'every actor has explicit visual dimensions');
+ assert.equal(g.artCoverage.pipo.states.length,22);
+ assert.equal(g.resolveAnimation('motorista','warn'),'accelerate','warning maps to authored pose');
+ assert.equal(g.resolveAnimation('cangrejo','warn'),'hide','warning maps to authored pose');
+ console.log('PASS: all actor dimensions and explicit animation aliases');
  // Accessibility settings are persisted, can be toggled, and preserve saved progress.
  assert.equal(g.save.accessibility.assistJump,false);
  assert.equal(g.save.accessibility.highContrast,false);
@@ -144,6 +149,33 @@ setTimeout(()=>{
  for(let i=0;i<50;i++)g.tick(1/60);
  assert(rock.y>rockWarningY,'rock falls after warning completes');
  console.log('PASS: living rock warning precedes fall with one gravity step');
+
+ // Mountain checkpoint migration preserves the authored saved key.
+ g.save.checkpoints[4]=1500;g.startLevel(4);
+ assert.equal(g.player.x,1350,'old mountain save migrates to wider safe landing');
+ assert.equal(g.save.checkpoints[4],1500);
+ const cpMountain=g.level.checkpoints[0];assert.equal(cpMountain.supportKind,'ground');
+ g.setHitboxes(true);assert.equal(g.collisionGeometry.player.w,26);assert.equal(g.collisionGeometry.player.h,38);
+ assert.equal(g.collisionGeometry.attack.w,59);g.setHitboxes(false);
+ // A missed jump must cancel the pending melee impact.
+ g.player.attackFlash=.5;g.player.attackHitDone=false;g.player.y=g.level.info.height+85;
+ g.tick(1/60);assert.equal(g.player.attackHitDone,true,'fall cancels old attack');assert.equal(g.player.attackFlash,0);
+ console.log('PASS: mountain checkpoint migration, hitbox geometry and respawn input cleanup');
+ // Motorbike warning must expire into an actual charge.
+ delete g.save.checkpoints[0];g.startLevel(0);
+ const motor=g.level.enemies.find(e=>e.type==='motorista');assert(motor);
+ g.player.x=motor.x+130;g.player.y=motor.y;g.player.invuln=10;g.camera.x=motor.x-450;
+ g.tick(1/60);assert(motor.warn>0&&motor.cooldown>0,'charge warning has cooldown');
+ for(let i=0;i<33;i++)g.tick(1/60);
+ assert(motor.attackTime>0&&motor.warn===0,'motorbike begins its charge after warning');
+ // Giant monkey throws only after the warning, rather than immediately.
+ delete g.save.checkpoints[4];g.startLevel(4);
+ const giant=g.level.enemies.find(e=>e.type==='monogigante');assert(giant);
+ g.player.x=giant.x+150;g.player.y=giant.y;g.player.invuln=10;g.camera.x=giant.x-450;
+ g.tick(1/60);assert(giant.warn>0);assert(!g.projectiles.some(p=>p.type==='banana_projectile'),'no throw during warning');
+ for(let i=0;i<32;i++)g.tick(1/60);
+ assert(g.projectiles.some(p=>p.type==='banana_projectile'),'banana released after warning');
+ console.log('PASS: enemy warning, actual charge and delayed projectile');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];g.damageEnemy(defeated,10);
  for(let i=0;i<160;i++)g.tick(1/60);
