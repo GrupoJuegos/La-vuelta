@@ -597,7 +597,7 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
   const fly=['abeja','abejagigante','lata'].includes(e.type);
   if(e.type==='roca'){
     if(!e.drop&&Math.abs(dx)<60&&player.y>e.y+e.h&&Math.abs(dy)<240){e.warn=.4;e.drop=true;audio.fx('warning')}
-    if(e.warn>0){e.x=e.startX+Math.sin(e.clock*60)*2}else if(e.drop)e.vy+=GRAVITY*dt;
+    if(e.warn>0){e.x=e.startX+Math.sin(e.clock*60)*2}
   }else if(e.type==='motorista'){
     if(near&&e.cooldown===0&&e.warn<=0){e.warn=.5;e.state='attack';audio.fx('warning')}
     if(e.warn>0){e.vx=0}else{e.vx=e.dir*(near?310:75);if(Math.abs(e.x-e.startX)>e.patrol*3)e.dir*=-1;}
@@ -641,7 +641,7 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
   if(e.vx===undefined)e.vx=0;
   const oldX=e.x;e.x+=e.vx*dt;
   if(!['roca','mono'].includes(e.type)&&Math.abs(e.x-e.startX)>e.patrol&&(!near||Math.abs(e.x-e.startX)>e.patrol*2)){e.dir*=-1;e.x=clamp(e.x,e.startX-e.patrol*1.1,e.startX+e.patrol*1.1)}
-  if(!fly&&(e.type!=='roca'||e.drop)){
+  if(!fly&&(e.type!=='roca'||(e.drop&&e.warn<=0))){
    e.vy=(e.vy||0)+GRAVITY*dt;
    const oldBottom=e.y+e.h;e.y+=e.vy*dt;
    let hit=null,top=Infinity;for(let p of level.platforms){if(p.broken||e.x+e.w<=p.x+2||e.x>=p.x+p.w-2)continue;if(oldBottom<=p.y+9&&e.y+e.h>=p.y&&p.y<top){hit=p;top=p.y}}
