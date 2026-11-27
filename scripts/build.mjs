@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildActorSheets } from './build_actor_sheets.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'dist');
 for(const key of ['index.html','src/style.css','src/game.js','src/manifest.js','src/visual_metrics.js','assets/sprites/manifest.json']) {
@@ -12,3 +13,10 @@ for(const key of ['index.html','src','assets']) {
   fs.cpSync(path.join(root,key),path.join(output,key),{recursive:true});
 }
 console.log(`Preparado para Vercel: ${output} (HTML, JS, CSS y recursos)`);
+
+buildActorSheets(root,output);
+const html=path.join(output,'index.html');
+const source=fs.readFileSync(html,'utf8');
+const tag='<script src="src/game.js"></script>';
+if(!source.includes(tag))throw Error('No game script tag for animation atlas injection');
+fs.writeFileSync(html,source.replace(tag,'<script src="src/animation2x.js"></script>\n  '+tag));
