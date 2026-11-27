@@ -76,41 +76,69 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const overlap=(a,b)=>a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
 const dist=(x,y,x2,y2)=>Math.hypot(x-x2,y-y2);
 const rnd=(n)=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+// Input sources stay independent: releasing a keyboard key must never cancel
+// a finger still holding the same action, nor vice versa.
 const pressed=new Set(),held={left:false,right:false,jump:false,attack:false,interact:false,duck:false,slide:false};
-function pulse(a){pressed.add(a)}
-function consume(a){if(pressed.has(a)){pressed.delete(a);return true}return false}
+const keyboardHeld=new Set(),touchPointers=new Map();
+function pulse(act){pressed.add(act)}
+function consume(act){if(pressed.has(act)){pressed.delete(act);return true}return false}
 function clearPulses(){pressed.clear()}
+function syncHeldAction(act){
+ if(!(act in held))return;
+ held[act]=[...keyboardHeld].some(code=>keyAct[code]===act)
+   ||[...touchPointers.values()].some(pointer=>pointer.act===act);
+}
+function clearInputs(){
+ keyboardHeld.clear();touchPointers.clear();
+ for(const act of Object.keys(held))held[act]=false;
+ document.querySelectorAll('#touch .pressed').forEach(el=>el.classList.remove('pressed'));
+ clearPulses();
+}
 const keyAct={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',Space:'jump',KeyW:'jump',KeyZ:'attack',KeyJ:'attack',KeyE:'interact',ArrowDown:'duck',KeyS:'duck',ShiftLeft:'slide',ShiftRight:'slide',KeyP:'pause',Escape:'pause',KeyM:'mute',Enter:'interact'};
-window.addEventListener('keydown',e=>{const act=keyAct[e.code];if(!act)return;
+window.addEventListener('keydown',e=>{
+ const act=keyAct[e.code];if(!act)return;
  if(e.target?.closest?.('button,input,textarea,select,[role="button"]')&&(e.code==='Space'||e.code==='Enter'))return;
- e.preventDefault();audio.unlock();if(!e.repeat){if(act==='mute'){setMute(!save.volume);return}if(act==='pause'){togglePause();return}pulse(act)}if(act in held)held[act]=true;});
-window.addEventListener('keyup',e=>{let act=keyAct[e.code];if(act&&act in held){held[act]=false;e.preventDefault()}});
-window.addEventListener('blur',()=>{Object.keys(held).forEach(x=>held[x]=false);clearPulses();if(scene===SCENE.PLAY)togglePause(true)});
-// Pointer state is tracked per control: releasing one finger must not cancel
-// another finger pressing the same action (A + up, or two diagonal fingers).
-const touchPointers=new Map();
-function syncTouchAction(act){held[act]=[...touchPointers.values()].includes(act)}
+ e.preventDefault();audio.unlock();
+ if(act==='mute'){if(!e.repeat)setMute(!save.volume);return}
+ if(act==='pause'){if(!e.repeat)togglePause();return}
+ if(e.repeat||keyboardHeld.has(e.code))return;
+ const wasHeld=held[act];
+ keyboardHeld.add(e.code);syncHeldAction(act);
+ if(!wasHeld)pulse(act);
+});
+window.addEventListener('keyup',e=>{
+ const act=keyAct[e.code];if(!act)return;
+ keyboardHeld.delete(e.code);syncHeldAction(act);e.preventDefault();
+});
+window.addEventListener('blur',()=>{
+ clearInputs();
+ if(scene===SCENE.PLAY)togglePause(true);
+});
 document.querySelectorAll('[data-act]').forEach(el=>{
  const act=el.dataset.act;
+ const syncVisual=()=>el.classList.toggle('pressed',[...touchPointers.values()].some(p=>p.el===el));
  const down=e=>{
   e.preventDefault();audio.unlock();
   if(touchPointers.has(e.pointerId))return;
-  try{el.setPointerCapture?.(e.pointerId)}catch{}
-  touchPointers.set(e.pointerId,act);el.classList.add('pressed');
   if(act==='pause'){togglePause();return}
-  const wasHeld=held[act];syncTouchAction(act);
+  const wasHeld=held[act];
+  try{el.setPointerCapture?.(e.pointerId)}catch{}
+  touchPointers.set(e.pointerId,{act,el});
+  syncVisual();syncHeldAction(act);
   if(!wasHeld)pulse(act);
  };
  const up=e=>{
-  e.preventDefault();touchPointers.delete(e.pointerId);
-  el.classList.remove('pressed');if(act!=='pause')syncTouchAction(act);
+  e.preventDefault();
+  const pointer=touchPointers.get(e.pointerId);
+  if(pointer?.el!==el)return;
+  touchPointers.delete(e.pointerId);
+  syncVisual();syncHeldAction(act);
  };
  el.addEventListener('pointerdown',down);
  el.addEventListener('pointerup',up);
  el.addEventListener('pointercancel',up);
  el.addEventListener('lostpointercapture',up);
 });
-window.addEventListener('blur',()=>{touchPointers.clear();document.querySelectorAll('#touch .pressed').forEach(el=>el.classList.remove('pressed'))});
 ui.dialogue.addEventListener('pointerdown',e=>{e.preventDefault();if(scene===SCENE.DIALOG)advanceDialogue()});
 $('#pause').addEventListener('click',()=>togglePause());$('#mute').addEventListener('click',()=>setMute(!save.volume));
 ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')void launchLevel(0);if(a==='continue')void launchLevel(clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')void launchLevel(worldIndex);if(a==='retry')void launchLevel(worldIndex);if(a==='next')void launchLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
@@ -1022,7 +1050,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return hdSource?[...HD_ACTORS]:Object.keys(hdSprites)},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
