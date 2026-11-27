@@ -17,6 +17,6 @@ console.log(`Preparado para Vercel: ${output} (HTML, JS, CSS y recursos)`);
 buildActorSheets(root,output);
 const html=path.join(output,'index.html');
 const source=fs.readFileSync(html,'utf8');
-const tag='<script src="src/game.js"></script>';
+const tag='<script src="src/game.js" defer></script>';
 if(!source.includes(tag))throw Error('No game script tag for animation atlas injection');
 fs.writeFileSync(html,source.replace(tag,'<script src="src/animation2x.js"></script>\n  '+tag));
