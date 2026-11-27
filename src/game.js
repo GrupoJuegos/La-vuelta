@@ -75,6 +75,9 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const overlap=(a,b)=>a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
 const dist=(x,y,x2,y2)=>Math.hypot(x-x2,y-y2);
+function enemyBody(e){return {x:e.x+3,y:e.y+4,w:Math.max(1,e.w-6),h:Math.max(1,e.h-5)}}
+function playerAttackBox(p){return {x:p.dir===1?p.x+30:p.x-40,y:p.y+9,w:59,h:39}}
+let debugGeometry=false;
 const rnd=(n)=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
 // Input sources stay independent: releasing a keyboard key must never cancel
 // a finger still holding the same action, nor vice versa.
@@ -537,8 +540,8 @@ class Pipo {
   if(this.powerType==='chancla'&&this.powerTime>0){
    projectiles.push({type:'chancla',own:'player',x:px,y:py,vx:this.dir*390,vy:-100,life:1.5,returns:false,bounce:0,hit:new Set(),w:23,h:23,clock:0});return;
   }
-  const hit={x:this.dir===1?this.x+30:this.x-40,y:this.y+9,w:59,h:39};
-  for(const e of level.enemies)if(e.alive&&overlap(hit,e))damageEnemy(e,1);
+  const hit=playerAttackBox(this);
+  for(const e of level.enemies)if(e.alive&&overlap(hit,enemyBody(e)))damageEnemy(e,1);
   if(level.boss?.alive&&overlap(hit,level.boss))damageBoss(level.boss);
  }
  update(dt){if(this.invuln>0)this.invuln=Math.max(0,this.invuln-dt);this.attackCd=Math.max(0,this.attackCd-dt);this.attackFlash=Math.max(0,this.attackFlash-dt);this.hitTime=Math.max(0,this.hitTime-dt);this.landTime=Math.max(0,this.landTime-dt);this.slideTime=Math.max(0,this.slideTime-dt);
@@ -571,12 +574,12 @@ class Pipo {
   if(this.grounded&&Math.abs(this.vx)>10&&Math.random()<.16)spawnParticles(this.x+24,this.y+47,'#d5c29c',1,45);
   this.walkClock+=Math.abs(this.vx)*dt/32;
   if(this.y>level.info.height+75||level.water.some(a=>overlap(this.box(),a))){this.fall();return}
-  if(this.hitTime<=0)for(let e of level.enemies){if(e.alive&&overlap(this.box(),{x:e.x+3,y:e.y+4,w:e.w-6,h:e.h-5})){
+  if(this.hitTime<=0)for(let e of level.enemies){if(e.alive&&overlap(this.box(),enemyBody(e))){
    // Player can stomp a hostile enemy.
    if(this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else this.hurt(1,e.x);}}
   if(level.boss?.alive&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
  }
- fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;
+ fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;this.buffer=0;this.coyote=0;this.hitTime=0;this.slideTime=0;this.attackFlash=0;this.attackHitDone=true;
  cam.x=clamp(this.x-W*.39,0,Math.max(0,level.info.width-W));
  cam.y=clamp(this.y-H*.64,0,Math.max(0,level.info.height-H));
  showTip('¡CUIDADO! VUELVE AL CHECKPOINT',1.5)}
@@ -649,8 +652,11 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
    if(hit){e.y=hit.y-e.h;e.vy=0}
    if(e.y>level.info.height+150){e.alive=false;e.deadClock=0}
   }
-  if(near&&Math.abs(dx)<e.w/2+19&&Math.abs(player.y-e.y)<e.h*.7&&e.warn<=0)player.hurt(1,e.x);
-  if(e.type==='iguana'&&e.state==='attack'&&e.warn<=0&&Math.abs(dx)<105&&dy<28&&Math.random()<dt*2)player.hurt(1,e.x);
+  if(e.alive&&e.warn<=0&&overlap(player.box(),enemyBody(e)))player.hurt(1,e.x);
+  if(e.alive&&e.type==='iguana'&&e.state==='attack'&&e.warn<=0&&e.cooldown>1.0){
+   const attack={x:e.vx>=0?e.x+e.w-5:e.x-17,y:e.y+4,w:22,h:e.h-4};
+   if(overlap(player.box(),attack))player.hurt(1,e.x);
+  }
   if(e.type==='roca'&&e.drop&&e.y>e.startY+70)e.state='attack';
   // Motorcyclist never teleports, culls once out of normal path.
   if(e.type==='motorista'&&e.x<-180)e.alive=false;
@@ -673,8 +679,8 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock
  }else{
   if(b.cooldown<=0&&b.warning<=0){b.warning=.75;b.cooldown=2.35-(b.phase-1)*.35;b.attack=(b.attack+1)%3;audio.fx('warning')}
   if(b.warning>0){b.warning-=dt;if(b.warning<=0){b.state='attack';b.actionFx=.95;b.visualAction=b.phase===1?'bananas':b.phase===2?'gravity':(b.attack%2?'sound':'autorun');
-   if(b.phase===1){for(let j=0;j<3;j++)projectiles.push({type:'banana_projectile',x:b.x+15,y:b.y+30+j*20,vx:b.dir*(190+j*27),vy:-130+j*65,life:3,own:'enemy',w:24,h:24,clock:0});if(b.attack%2===0)enemy(level,'gallina',b.x-110,level.info.floor-32,{patrol:38});}
-   if(b.phase===2){b.gravityTimer=2.4;for(let p of level.platforms.filter(p=>p.kind==='ledge'||p.kind==='fragile').slice(-5))p.hiddenTimer=1.8;showTip('¡LA RADIO CAMBIÓ LA GRAVEDAD!',1.4)}
+   if(b.phase===1){for(let j=0;j<3;j++)projectiles.push({type:'banana_projectile',x:b.x+15,y:b.y+30+j*20,vx:b.dir*(190+j*27),vy:-130+j*65,life:3,own:'enemy',w:24,h:24,clock:0});if(b.attack%2===0){const sx=b.x-110,sy=getSurface(level,sx);if(sy!=null&&Math.abs(sy-(b.y+b.h))<90)enemy(level,'gallina',sx,sy-32,{patrol:38});}}
+   if(b.phase===2){b.gravityTimer=2.4;for(let p of level.platforms.filter(p=>(p.kind==='ledge'||p.kind==='fragile')&&!level.checkpoints.some(c=>c.support===p)).slice(-5))p.hiddenTimer=1.8;showTip('¡LA RADIO CAMBIÓ LA GRAVEDAD!',1.4)}
    if(b.phase===3){b.autoTimer=2.3;for(let j=0;j<3;j++)projectiles.push({type:'soundwave',x:b.x,y:b.y+24+j*18,vx:b.dir*(220+j*30),vy:0,life:3,own:'enemy',w:24,h:24,clock:0});showTip('¡LA RADIO TE OBLIGA A CORRER!',1.6)}
   }}
  }
@@ -766,7 +772,7 @@ function updatePlatforms(dt){for(let p of level.platforms){p.dx=0;p.dy=0;p.age+=
  }
  if(p.crack!=null){p.crack-=dt;if(p.crack<=0){p.broken=true;p.crack=null;p.respawnTimer=1.9;}}
  if(p.respawnTimer>0){p.respawnTimer-=dt;if(p.respawnTimer<=0){p.respawnTimer=0;const pb=player?.box();p.broken=!!(pb&&overlap(pb,p));if(p.broken)p.respawnTimer=.12;else p.age=0;}}
- if(p.hiddenTimer>0){p.hiddenTimer-=dt;p.broken=true;if(p.hiddenTimer<=0)p.broken=false}
+ if(p.hiddenTimer>0){p.hiddenTimer-=dt;p.broken=true;if(p.hiddenTimer<=0){p.hiddenTimer=0;if(player&&overlap(player.box(),p))p.respawnTimer=.12;else if(!(p.respawnTimer>0))p.broken=false}}
  }}
 function updateParticles(dt){for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=250*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);screenShake=Math.max(0,screenShake-23*dt);}
 function paintPortrait(character,state,cv,clock=0){
@@ -829,7 +835,10 @@ function updateHUD(){if(!player||!level)return;if(ui.hearts.dataset.hp!==String(
 function tick(dt){frameClock+=dt;if(scene===SCENE.DIALOG){updateDialogue(dt);updateParticles(dt*.2);clearPulses();return}if(scene!==SCENE.PLAY){clearPulses();return}
  level.time+=dt;tipTimer-=dt;if(tipTimer<=0)ui.tip.classList.add('hidden');
  updatePlatforms(dt);player.update(dt);if(scene!==SCENE.PLAY)return;
- updateEnemies(dt);updateBoss(dt);updateProjectiles(dt);updatePickups();updateCheckpoints();updateNPCs(dt);updateGoal();updateParticles(dt);audio.music(dt);
+ updateEnemies(dt);if(scene!==SCENE.PLAY)return;
+ updateBoss(dt);updateProjectiles(dt);if(scene!==SCENE.PLAY)return;
+ updatePickups();updateCheckpoints();updateNPCs(dt);if(scene!==SCENE.PLAY)return;
+ updateGoal();updateParticles(dt);audio.music(dt);
  const tx=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));const ty=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));cam.x=lerp(cam.x,tx,Math.min(1,dt*6));cam.y=lerp(cam.y,ty,Math.min(1,dt*6));
  updateHUD();clearPulses();}
 
@@ -1064,16 +1073,28 @@ function drawEndingCutscene(){
  if(mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;cv.drawImage(mom,i*mm.frameWidth,a.row*mm.frameHeight,mm.frameWidth,mm.frameHeight,63,28,55,75);}
  if(boy&&pm){let a=pm.animations.run_rice||pm.animations.run;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;let x=160+(Math.max(0,frameClock-endingStarted)*162)%430;cv.drawImage(boy,i*pm.frameWidth,a.row*pm.frameHeight,pm.frameWidth,pm.frameHeight,x,32,67,71);}
 }
+function drawDebugGeometry(){
+ if(!debugGeometry||!level||!player)return;
+ ctx.save();ctx.lineWidth=1.5;
+ function outline(box,color,label){ctx.strokeStyle=color;ctx.strokeRect(box.x,box.y,box.w,box.h);if(label){ctx.fillStyle=color;ctx.font='10px monospace';ctx.fillText(label,box.x,box.y-3)}}
+ for(const p of level.platforms)if(!p.broken&&p.x+p.w>=cam.x&&p.x<=cam.x+W)outline(p,'#86efac');
+ for(const e of level.enemies)if(e.alive&&e.x+e.w>=cam.x&&e.x<=cam.x+W)outline(enemyBody(e),'#fda4af',e.type);
+ for(const c of level.checkpoints)outline({x:c.x-16,y:c.y-34,w:64,h:90},'#fde047','checkpoint');
+ if(level.boss?.alive)outline(level.boss,'#fda4af',level.boss.type);
+ outline(player.box(),'#67e8f9','Pipo');
+ if(player.attackFlash>0)outline(playerAttackBox(player),'#fb923c','ataque');
+ ctx.restore();
+}
 function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  if(!level){ctx.fillStyle='#90d3e7';ctx.fillRect(0,0,W,H);drawReferenceBackdrop(0);ctx.fillStyle='#14251f';ctx.fillRect(0,463,W,77);ctx.fillStyle='#5a9b51';ctx.fillRect(0,460,W,5);sprite('pipo','run',420,382,false,1.7,1,frameClock);sprite('gallina','run',650,418,true,1.3,1,frameClock);ctx.restore();return}
  drawBG();drawReferenceBackdrop(level.index);ctx.translate(-Math.floor(cam.x),-Math.floor(cam.y));
  if(screenShake>0&&!save.reduceShake&&!save.accessibility.reducedMotion)ctx.translate((Math.random()-.5)*screenShake,(Math.random()-.5)*screenShake);
  for(let p of level.platforms)drawPlatform(p,level.index);
- drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();
+ drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();drawDebugGeometry();
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return Object.keys(hdBounds).filter(name=>hdBounds[name].frames.has(0))},get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:!!hdBounds[name]?.frames.has(0)}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return Object.keys(hdBounds).filter(name=>hdBounds[name].frames.has(0))},get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:!!hdBounds[name]?.frames.has(0)}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
