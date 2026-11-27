@@ -133,6 +133,16 @@ setTimeout(()=>{
  g.startLevel(4);const rock=g.level.enemies.find(e=>e.type==='roca');assert(rock,'mountain rock exists');
  const rockInitialY=rock.y;for(let i=0;i<45;i++)g.tick(1/60);
  assert.equal(rock.y,rockInitialY,'untriggered rock must not fall under gravity');
+ // Warning duration must not start a fall; gravity is applied only once after it.
+ g.player.x=rock.x;g.player.y=rock.y+145;g.player.invuln=5;
+ g.tick(1/60);
+ assert(rock.warn>0,'nearby Pipo should trigger rock warning');
+ const rockWarningY=rock.y;
+ for(let i=0;i<10;i++)g.tick(1/60);
+ assert.equal(rock.y,rockWarningY,'rock remains suspended while warning is visible');
+ for(let i=0;i<50;i++)g.tick(1/60);
+ assert(rock.y>rockWarningY,'rock falls after warning completes');
+ console.log('PASS: living rock warning precedes fall with one gravity step');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];g.damageEnemy(defeated,10);
  for(let i=0;i<160;i++)g.tick(1/60);
