@@ -33,3 +33,15 @@ El motor reconstruye el atlas original con `repairHDAtlas()` al cargarlo:
 Además, las cinco texturas de mundo se dibujan desde `assets/hd/tiles_{pueblo,colmado,monte,rio,montana}.svg`. Las hojas PNG originales permanecen como respaldo si un navegador no admite esos SVG.
 
 **Limitación:** los fotogramas reconstruidos de monstruos no son 100 % animaciones HD redibujadas cuadro por cuadro. Para sustituirlos completamente aún hace falta ilustrar y revisar cada movimiento individual de esos personajes.
+
+## Auditoría visual de celdas (revisión posterior)
+
+La inspección del atlas renderizado en navegador reveló que las celdas HD del **perro** mezclan su silueta con otro personaje. No basta con recortar o recentrar una celda: los píxeles incorrectos ya forman parte de la misma figura.
+
+- Se deshabilitó la utilización de las poses HD contaminadas del perro.
+- El perro vuelve a utilizar **su hoja PNG original con las animaciones completas**; no se eliminó del juego.
+- En enemigos y jefes con una sola pose HD útil, los movimientos, ataques, advertencias, daño y muerte ahora utilizan sus **animaciones PNG originales completas**, no copias desplazadas de una pose.
+- Las poses HD fiables permanecen disponibles. `__PIPO_DEBUG.hdFallbacks` permite comprobar las exclusiones de calidad.
+- **Pendiente:** redibujar y sustituir la hoja del perro y las animaciones HD individuales que todavía falten. No deben etiquetarse como completadas hasta que pasen una revisión visual.
+
+La auditoría visual es necesaria además de los chequeos técnicos de dimensiones: una imagen puede tener transparencia correcta y no salirse del atlas, pero contener dos personajes mezclados.
