@@ -155,8 +155,8 @@ class Sound {
 }
 const audio=new Sound();
 function setMute(on){save.volume=on;writeSave();$('#mute').textContent=on?'♫':'🔇';if(on)audio.unlock();}
-function panel(html){ui.panel.innerHTML=html;ui.overlay.classList.remove('hidden');ui.hud.classList.add('hidden');ui.boss.classList.add('hidden');ui.dialogue.classList.add('hidden')}
-function hidePanel(){ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden')}
+function panel(html){ui.panel.innerHTML=html;ui.overlay.classList.remove('hidden');document.body.classList.add('panel-open');ui.hud.classList.add('hidden');ui.boss.classList.add('hidden');ui.dialogue.classList.add('hidden')}
+function hidePanel(){ui.overlay.classList.add('hidden');document.body.classList.remove('panel-open');ui.hud.classList.remove('hidden')}
 function btn(text,act,cl='',extra=''){return `<button class="big-btn ${cl}" data-do="${act}" ${extra}>${text}</button>`}
 function showMenu(){
  scene=SCENE.MENU;player=null;level=null;ui.tip.classList.add('hidden');
