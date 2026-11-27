@@ -578,7 +578,10 @@ class Pipo {
    if(this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else this.hurt(1,e.x);}}
   if(level.boss?.alive&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
  }
- fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;showTip('¡CUIDADO! VUELVE AL CHECKPOINT',1.5)}
+ fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;
+ cam.x=clamp(this.x-W*.39,0,Math.max(0,level.info.width-W));
+ cam.y=clamp(this.y-H*.64,0,Math.max(0,level.info.height-H));
+ showTip('¡CUIDADO! VUELVE AL CHECKPOINT',1.5)}
 }
 function lastCheckpoint(){
  const cp=level.checkpoints.filter(c=>c.hit&&c.support&&!c.support.broken).at(-1);
