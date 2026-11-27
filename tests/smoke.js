@@ -7,9 +7,12 @@ import {fileURLToPath} from 'node:url';
 const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');const nodes=new Map();
 const node=id=>{if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},addEventListener(){},append(){},getContext(){return ctx;}});return nodes.get(id)};
 const ctx=new Proxy({},{get(_,p){if(p==='canvas')return node('#game');if(p==='measureText')return()=>({width:20});return ()=>{}},set(){return true}});
-const document={body:node('body'),querySelector:node,querySelectorAll:()=>[],createElement:tag=>node("created:"+tag)};
+const touchButtons=Object.fromEntries(['left','right','jump','attack'].map(act=>[act,{dataset:{act},classList:{add(){},remove(){},toggle(){}},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},send(name,pointerId=1){for(const fn of this.handlers[name]||[])fn({pointerId,preventDefault(){}})}}]));
+const document={body:node('body'),querySelector:node,querySelectorAll:selector=>selector==='[data-act]'?Object.values(touchButtons):[],createElement:tag=>node("created:"+tag)};
 class ImageMock{set src(v){this._src=v;queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
-const storage={};const window={addEventListener(){},requestAnimationFrame(){},AudioContext:null,webkitAudioContext:null};
+const storage={},windowHandlers={};
+const window={addEventListener(name,fn){(windowHandlers[name]??=[]).push(fn)},requestAnimationFrame(){},AudioContext:null,webkitAudioContext:null};
+function key(name,code){for(const fn of windowHandlers[name]||[])fn({code,repeat:false,target:null,preventDefault(){}})}
 const sandbox={document,window,Image:ImageMock,matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>{storage[k]=v}},requestAnimationFrame(){},setTimeout,Math,console,Promise,fetch(){throw Error('Unexpected fetch')},performance:{now:()=>0}};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/manifest.js'),'utf8'),sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/game.js'),'utf8'),sandbox);
 setTimeout(()=>{
@@ -30,6 +33,31 @@ setTimeout(()=>{
  g.toggleAccessibility('highContrast');
  assert.equal(g.save.accessibility.highContrast,true);
  console.log('PASS: accessibility options persist and load safely');
+ // Regression: keyboard and multiple touch pointers cannot cancel each other.
+ touchButtons.right.send('pointerdown',7);
+ assert.equal(g.controls.right,true,'touch press holds direction');
+ key('keydown','ArrowRight');
+ touchButtons.right.send('pointerup',7);
+ assert.equal(g.controls.right,true,'keyboard must keep direction after touch release');
+ touchButtons.right.send('pointerdown',8);
+ key('keyup','ArrowRight');
+ assert.equal(g.controls.right,true,'touch must keep direction after key release');
+ touchButtons.right.send('pointerup',8);
+ assert.equal(g.controls.right,false,'direction released when every source releases');
+ touchButtons.jump.send('pointerdown',9);
+ touchButtons.attack.send('pointerdown',10);
+ assert(g.controls.jump&&g.controls.attack,'touch supports jump and attack together');
+ touchButtons.jump.send('pointerup',9);
+ assert(!g.controls.jump&&g.controls.attack,'release one finger does not cancel other action');
+ touchButtons.attack.send('pointerup',10);
+ touchButtons.jump.send('pointerdown',11);
+ touchButtons.jump.send('pointerdown',12);
+ touchButtons.jump.send('pointerup',11);
+ assert.equal(g.controls.jump,true,'two fingers holding same action survive one release');
+ touchButtons.jump.send('pointerup',12);
+ assert.equal(g.controls.jump,false,'last pointer releases action');
+ console.log('PASS: keyboard+touch independence, multi-touch and release semantics');
+
  g.startLevel(0);assert.equal(g.world,0);assert(g.level.enemies.length>=10);
  console.log('PASS: level 1 starts, '+g.level.pickups.length+' pickups');
  for(let i=0;i<200;i++)g.tick(1/60);
