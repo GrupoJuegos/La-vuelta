@@ -212,29 +212,23 @@ const HD_ROW=Object.fromEntries(HD_ACTORS.map((name,i)=>[name,i]));
 // Art review: dog cells in the generated WebP include parts of another
 // character. Use the complete, hand-authored PNG instead of corrupt HD art.
 const HD_UNSAFE_ACTORS=new Set(['perro']);
+// Generated art is a reference atlas, not a complete action spritesheet.
+// Keep only reviewed idle/blink poses; full native action strips are authoritative.
 function hdFrameIndex(name,state,clock){
- if(HD_UNSAFE_ACTORS.has(name))return -1;
- // Bosses and enemies have complete native movement/attack strips. The
- // generated HD atlas has only one distinct clean pose for these rows:
- // never claim its shifted copies are authentic animation frames.
- if(HD_ROW[name]>=7)return state==='idle'?0:-1;
- if(name==='pipo'){
-  const fixed={blink:1,jump_start:4,jump_loop:4,fall:4,land:0,
-   attack_chancla:5,throw_chancla:5,hurt:6,knockback:6,crouch:7,
-   slide:8,celebrate:9,interact:1,talk:1};
-  if(state==='idle')return Math.floor(clock*1.3)%7===0?1:0;
-  if(state==='walk')return Math.floor(clock*9)%2?2:3;
-  if(state==='run'||state==='run_rice')return Math.floor(clock*12)%2?3:4;
-  return Object.hasOwn(fixed,state)?fixed[state]:-1;
- }
- // Native sheets contain full action cycles; HD composites do not.
- const complex=/(?:hurt|dead|death|warn|attack|phase|panic|scared|scold|drop|crack|ground_slam|soundwave|dive|stretch|slam|egg|bananas|autorun|gravity)/;
- if(complex.test(state))return -1;
- const moving=/(?:walk|run|flee|move|hover|fly|cast|talk|interact|restock|line_tension|jump|breathe|look|call_out)/;
- return moving.test(state)?1+Math.floor(clock*7)%2:Math.floor(clock*2)%3;
+ if(HD_UNSAFE_ACTORS.has(name)||HD_ROW[name]===undefined)return -1;
+ if(name==='pipo'&&(state==='idle'||state==='blink'))return state==='blink'?1:0;
+ return state==='idle'?0:-1;
 }
-// Repair the original atlas once: crop to nontransparent bounds, center,
-// align the base of each character and avoid contaminated enemy frames.
+const hdBounds={};
+function alphaBounds(pixels,w,h){
+ let left=w,right=-1,top=h,bottom=-1,count=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>=60){
+  left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);count++;
+ }
+ return right<left?null:{x:left,y:top,w:right-left+1,h:bottom-top+1,count};
+}
+// Preserve proportions: use ONE reference scale per actor, not per pose.
+// Strip non-reviewed cells from the playable atlas, rather than cloning them.
 function repairHDAtlas(source){
  const fw=HD_SOURCE_W,fh=HD_SOURCE_H;
  const atlas=document.createElement('canvas');atlas.width=fw*10;atlas.height=fh*HD_ACTORS.length;
@@ -243,27 +237,23 @@ function repairHDAtlas(source){
  const scan=cell.getContext('2d',{willReadFrequently:true});if(!scan)return null;
  context.imageSmoothingEnabled=false;
  for(let row=0;row<HD_ACTORS.length;row++){
-  const count=row===0?10:3;
-  for(let frame=0;frame<count;frame++){
-   // Reject malformed frame 2/3 in enemy and boss rows.
-   const from=row>=7&&frame>0?0:frame;
-   scan.clearRect(0,0,fw,fh);scan.drawImage(source,from*fw,row*fh,fw,fh,0,0,fw,fh);
-   const pixels=scan.getImageData(0,0,fw,fh).data;
-   let left=fw,right=-1,top=fh,bottom=-1;
-   for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){
-    if(pixels[(y*fw+x)*4+3]<60)continue;
-    if(x<left)left=x;if(x>right)right=x;
-    if(y<top)top=y;if(y>bottom)bottom=y;
-   }
-   if(right<left)continue;
-   const bw=right-left+1,bh=bottom-top+1;
-   const ratio=Math.min((row<7?64:62)/bw,(row<7?76:74)/bh);
-   const w=Math.max(1,Math.round(bw*ratio)),h=Math.max(1,Math.round(bh*ratio));
-   const shiftX=row>=7&&frame===2?2:0;
-   const shiftY=row>=7&&frame===1?-2:row>=7&&frame===2?-1:0;
-   const x=frame*fw+Math.round((fw-w)/2)+shiftX;
-   const y=row*fh+fh-4-h+shiftY;
-   context.drawImage(cell,left,top,bw,bh,x,y,w,h);
+  const name=HD_ACTORS[row];if(HD_UNSAFE_ACTORS.has(name))continue;
+  const frames=[];
+  for(let frame=0;frame<(name==='pipo'?2:1);frame++){
+   scan.clearRect(0,0,fw,fh);
+   scan.drawImage(source,frame*fw,row*fh,fw,fh,0,0,fw,fh);
+   const bounds=alphaBounds(scan.getImageData(0,0,fw,fh).data,fw,fh);
+   if(!bounds||bounds.count<100||bounds.x===0||bounds.y===0||bounds.x+bounds.w===fw||bounds.y+bounds.h===fh)continue;
+   frames.push({frame,...bounds});
+  }
+  const idle=frames.find(b=>b.frame===0);if(!idle)continue;
+  const ratio=Math.min(64/Math.max(...frames.map(f=>f.w)),76/Math.max(...frames.map(f=>f.h)));
+  hdBounds[name]={idleHeight:Math.max(1,Math.round(idle.h*ratio)),frames:new Set()};
+  for(const f of frames){
+   const w=Math.max(1,Math.round(f.w*ratio)),h=Math.max(1,Math.round(f.h*ratio));
+   const x=Math.round((fw-w)/2),y=fh-4-h;
+   context.drawImage(source,f.frame*fw+f.x,row*fh+f.y,f.w,f.h,f.frame*fw+x,row*fh+y,w,h);
+   hdBounds[name].frames.add(f.frame);
   }
  }
  return atlas;
@@ -380,26 +370,34 @@ async function launchLevel(index){
 // bosses and the full-color atlas load after the player chooses a world.
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest=mf;
- await loadCompactHDArt();
- await Promise.all([loadTileAsset(0),loadBackgroundAsset(0)]);
- if(save.graphicsMode==='classic'||(!hdSource&&!Object.keys(hdSprites).length))await Promise.all(['pipo','gallina'].map(loadSpriteAsset));
+ await Promise.all([loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset)]);
+}
+const ANIM_ALIASES={warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
+function resolveAnimation(name,state){
+ const a=manifest[name]?.animations||{};
+ if(a[state])return state;
+ return (ANIM_ALIASES[state]||[]).find(k=>a[k])||'idle';
 }
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  let img=sprites[name],m=manifest[name];if(!m)return;
  const hdRow=HD_ROW[name];
- const hd=save.graphicsMode!=='classic'&&hdRow!==undefined?(hdSource||hdSprites[name]):null;
+ const hd=save.graphicsMode!=='classic'&&hdRow!==undefined?hdSource:null;
  const hdFrame=hd?hdFrameIndex(name,state,clock):-1;
- if(hdFrame>=0){
-  const width=m.frameWidth*scale,height=m.frameHeight*scale;
-  const srcW=hdSource?HD_SOURCE_W:HD_W,srcH=hdSource?HD_SOURCE_H:HD_H;
-  const srcY=hdSource?hdRow*HD_SOURCE_H:0;
+ const bounds=hdBounds[name];
+ if(hdFrame>=0&&bounds?.frames.has(hdFrame)){
+  const visible=(VISUAL_METRICS[name]?.medianIdleHeight||m.frameHeight)*scale;
+  const ratio=visible/bounds.idleHeight;
+  const width=HD_SOURCE_W*ratio,height=HD_SOURCE_H*ratio;
+  const dx=x+(m.frameWidth*scale-width)/2,dy=y+m.frameHeight*scale-height+4*ratio;
+  // Native enemy strips face left; the generated source portraits face right.
+  const mirrored=hdRow>=7?!flip:flip;
   ctx.save();ctx.globalAlpha=alpha;
-  if(flip){ctx.translate(Math.round(x+width),Math.round(y));ctx.scale(-1,1);ctx.drawImage(hd,hdFrame*srcW,srcY,srcW,srcH,0,0,width,height)}
-  else ctx.drawImage(hd,hdFrame*srcW,srcY,srcW,srcH,Math.round(x),Math.round(y),width,height);
+  if(mirrored){ctx.translate(Math.round(dx+width),Math.round(dy));ctx.scale(-1,1);ctx.drawImage(hd,hdFrame*HD_SOURCE_W,hdRow*HD_SOURCE_H,HD_SOURCE_W,HD_SOURCE_H,0,0,width,height)}
+  else ctx.drawImage(hd,hdFrame*HD_SOURCE_W,hdRow*HD_SOURCE_H,HD_SOURCE_W,HD_SOURCE_H,Math.round(dx),Math.round(dy),width,height);
   ctx.restore();return;
  }
  if(!img)return;
- const data=m.animations[state]||m.animations.idle||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight;if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww,data.row*hh,ww,hh,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww,data.row*hh,ww,hh,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
+ const data=m.animations[resolveAnimation(name,state)]||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight;if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww,data.row*hh,ww,hh,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww,data.row*hh,ww,hh,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
 function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  if(entity._animState!==state){entity._animState=state;entity._animStart=frameClock;}
  sprite(name,state,x,y,flip,scale,alpha,Math.max(0,frameClock-entity._animStart));
@@ -776,9 +774,9 @@ function paintPortrait(character,state,cv,clock=0){
  const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
  const meta=manifest[character],im=sprites[character];if(!meta)return;
  const index=HD_ROW[character];
- const atlas=save.graphicsMode!=='classic'&&index!==undefined?(hdSource||hdSprites[character]):null;
+ const atlas=save.graphicsMode!=='classic'&&index!==undefined?hdSource:null;
  const frame=atlas?hdFrameIndex(character,state,clock):-1;
- if(atlas&&frame>=0){
+ if(atlas&&frame>=0&&hdBounds[character]?.frames.has(frame)){
   const sw=hdSource?HD_SOURCE_W:HD_W,sh=hdSource?HD_SOURCE_H:HD_H;
   const sy=hdSource?index*HD_SOURCE_H:0;
   const scale=Math.min(62/sw,62/sh),w=Math.round(sw*scale),h=Math.round(sh*scale);
@@ -994,7 +992,7 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  for(let e of level.enemies){if(e.x<cam.x-120||e.x>cam.x+W+120)continue;if(!e.alive&&e.deadClock<=0)continue;
  let state=e.alive?(e.invuln>0?'hurt':e.warn>0?'warn':e.type==='mono'&&e.stealCooldown>3?'steal':e.type==='mono'&&e.flee>0?'flee':e.state):'death';
  if(e.type==='monogigante'&&state==='attack')state='ground_slam';if(e.type==='abeja'&&state==='attack')state='dive';if(e.type==='planta'&&state==='attack')state='stretch';
- let alpha=e.alive?1:Math.min(1,e.deadClock/.2);drawActor(e,e.type,state,e.dir===1,alpha);
+ let alpha=e.alive?1:Math.min(1,e.deadClock/.2);drawActor(e,e.type,state,Math.abs(e.vx)>1?e.vx>0:e.dir===1,alpha);
  if(e.warn>0){ctx.fillStyle='#fff0b9';ctx.fillRect(e.x+e.w/2-8,e.y-23,17,19);ctx.fillStyle='#cf5551';ctx.font='bold 18px monospace';ctx.fillText('!',e.x+e.w/2-4,e.y-7)}
  if(e.stolen){sprite('coin','idle',e.x+e.w/2-9,e.y-14,false,1,1,e.clock)}}
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
@@ -1075,7 +1073,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return (hdSource?[...HD_ACTORS]:Object.keys(hdSprites)).filter(name=>!HD_UNSAFE_ACTORS.has(name))},get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get controls(){return {...held}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return Object.keys(hdBounds).filter(name=>hdBounds[name].frames.has(0))},get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:!!hdBounds[name]?.frames.has(0)}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
