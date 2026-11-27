@@ -231,3 +231,6 @@ body.no-subtitles #dialogue .bubble small{display:none}
  body.panel-open .menu-primary{margin:10px auto 6px}
  body.panel-open .menu-play{min-height:48px}
 }
+
+/* Menu controls must never be obscured by the virtual gamepad at any orientation. */
+body.panel-open #touch{display:none!important}
