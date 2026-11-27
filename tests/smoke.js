@@ -24,6 +24,8 @@ setTimeout(()=>{
  assert(!initiallyLoaded.includes('radioloco')&&!initiallyLoaded.includes('gallinagigante'),'boss sheets stay deferred');
  assert(initiallyLoaded.length<=2,'native sprite sheets stay deferred until a world starts');
  console.log('PASS: progressive menu assets and deferred boss sheets');
+ assert(g.hdFallbacks.includes('perro'),'corrupted dog HD atlas must be excluded');
+ console.log('PASS: contaminated sprite fallback is enabled');
  // Accessibility settings are persisted, can be toggled, and preserve saved progress.
  assert.equal(g.save.accessibility.assistJump,false);
  assert.equal(g.save.accessibility.highContrast,false);
