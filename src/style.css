@@ -207,3 +207,27 @@ body.no-subtitles #dialogue .bubble small{display:none}
 #touch .face-b{background-position:right center!important}
 #touch .face-button.pressed{filter:brightness(.84) drop-shadow(0 1px 0 #08111c)}
 #touch .face-button small{color:#ffe8a5;font-size:clamp(8px,1.8vmin,11px);text-shadow:1px 2px #11172b}
+
+
+/* Mobile menus must use the whole portrait viewport, not a 180px game strip.
+   The game canvas remains 16:9 when the menu is closed. */
+@media (pointer:coarse) and (orientation:portrait),
+       (hover:none) and (orientation:portrait){
+ body.panel-open #overlay{
+  position:fixed;inset:0;box-sizing:border-box;
+  width:100vw;height:100dvh;max-height:100dvh;z-index:100;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+          max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  overflow:auto;align-items:center;justify-content:center;
+ }
+ body.panel-open #panel-content{
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  width:min(100%,620px);overflow-y:auto;overscroll-behavior:contain;
+ }
+ body.panel-open #touch{display:none!important}
+ body.panel-open .menu-hero{padding:clamp(12px,3vh,25px) 8px}
+ body.panel-open .menu-hero .main-title{font-size:clamp(35px,9vw,61px)}
+ body.panel-open .menu-hero p{display:block;margin:7px auto 9px}
+ body.panel-open .menu-primary{margin:10px auto 6px}
+ body.panel-open .menu-play{min-height:48px}
+}
