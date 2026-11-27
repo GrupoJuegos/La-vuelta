@@ -113,6 +113,20 @@ setTimeout(()=>{
  assert.equal(g.player.x,riverSpawn.spawnX,'fall returns to the safe river checkpoint');
  assert.equal(g.player.y,riverSpawn.spawnY,'fall uses safe feet height');
  console.log('PASS: safe static checkpoints for every world, old river save migration, water fall respawn');
+ // A jump over the river exit must not trap Pipo at the far right.
+ g.startLevel(3);
+ g.player.x=g.level.info.width-55;g.player.y=417;
+ g.player.vx=0;g.player.vy=0;
+ for(let i=0;i<5;i++)g.tick(1/60);
+ assert.equal(g.scene,'cleared','river exit activates after landing beyond its door');
+ assert(g.save.completed.includes(3),'river progress is saved');
+ // The boss door cannot be bypassed by jumping over it.
+ g.startLevel(1);
+ g.player.x=g.level.info.width-55;g.player.y=413;
+ g.player.vx=0;g.player.vy=0;
+ for(let i=0;i<5;i++)g.tick(1/60);
+ assert.equal(g.scene,'play','boss gate remains closed until the hen is defeated');
+ console.log('PASS: jumped-over exits work without bypassing live bosses');
  // Regression: mountain rocks must remain suspended until triggered.
  g.startLevel(4);const rock=g.level.enemies.find(e=>e.type==='roca');assert(rock,'mountain rock exists');
  const rockInitialY=rock.y;for(let i=0;i<45;i++)g.tick(1/60);
