@@ -48,6 +48,31 @@ for(const [file,minSize] of [['assets/hd/characters.webp',100000],['assets/hd/co
  assert(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP',`Formato WebP incorrecto: ${file}`);
  checked++;
 }
+// Check actual atlas dimensions, complete state coverage and frame bounds.
+const combatAtlasFiles=['enemies-authored-v3','bosses-authored-v3','extra-enemies-authored-v3'];
+for(const key of combatAtlasFiles){
+ const m=parse('assets/hd/'+key+'.json'),data=fs.readFileSync(rel(m.file));
+ assert(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP','WebP de combate inválido');
+ let width=0,height=0;
+ for(let off=12;off+8<=data.length;){
+  const tag=data.toString('ascii',off,off+4),size=data.readUInt32LE(off+4),i=off+8;
+  assert(i+size<=data.length,'WebP de combate truncado');
+  if(tag==='VP8X'&&size>=10){width=1+data.readUIntLE(i+4,3);height=1+data.readUIntLE(i+7,3);break}
+  if(tag==='VP8L'&&size>=5&&data[i]===0x2f){const bits=data.readUInt32LE(i+1);width=1+(bits&0x3fff);height=1+((bits>>>14)&0x3fff);break}
+  if(tag==='VP8 '&&size>=10){width=data.readUInt16LE(i+6)&0x3fff;height=data.readUInt16LE(i+8)&0x3fff;break}
+  off=i+size+(size%2);
+ }
+ assert(width===m.columns*m.frameWidth&&height===Math.ceil(m.frameCount/m.columns)*m.frameHeight,'Dimensiones de atlas incorrectas: '+key);
+ assert(m.anchorX>0&&m.anchorX<m.frameWidth&&m.anchorY>0&&m.anchorY<=m.frameHeight,'Anclaje incorrecto');
+ for(const [name,a] of Object.entries(m.actors)){
+  assert(a.idleHeight>0&&a.idleHeight<=m.frameHeight,'Escala inválida: '+name);
+  for(const state of Object.keys(sprites[name].animations)){
+   assert(Array.isArray(a.animations[state])&&a.animations[state].length>0,'Estado de combate faltante '+name+'/'+state);
+   assert(a.animations[state].every(i=>Number.isInteger(i)&&i>=0&&i<m.frameCount),'Fotograma inválido '+name+'/'+state);
+  }
+ }
+ checked+=2;
+}
 assert(fs.readFileSync(rel('src/game.js'),'utf8').includes('repairHDAtlas('),'Falta saneamiento de atlas HD');
 assert(html.includes('src/hd_sprites_data.js'),'Falta el cargador de sprites HD de respaldo');
 assert(html.includes('id="game"'),'Falta canvas del juego');

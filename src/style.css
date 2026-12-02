@@ -280,3 +280,6 @@ body.panel-open #touch{display:none!important}
  .menu-home .menu-progress span{padding:3px 7px}
  .menu-home .menu-footer{display:none}
 }
+
+/* Use the inspected first Pipo frame, never the old mixed character atlas. */
+.menu-portrait span{aspect-ratio:176/144;background-image:url('../assets/hd/pipo-authored-v3.webp');background-size:700% 2200%;background-position:0 0;width:98%}

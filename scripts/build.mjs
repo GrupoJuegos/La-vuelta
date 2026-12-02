@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildActorSheets } from './build_actor_sheets.mjs';
+import { rebuildNativeArt } from './rebuild_native_art.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'dist');
 for(const key of ['index.html','src/style.css','src/game.js','src/manifest.js','src/visual_metrics.js','assets/sprites/manifest.json']) {
@@ -14,7 +15,9 @@ for(const key of ['index.html','src','assets']) {
 }
 console.log(`Preparado para Vercel: ${output} (HTML, JS, CSS y recursos)`);
 
-buildActorSheets(root,output);
+await rebuildNativeArt(root,output);
+buildActorSheets(output,output);
+fs.appendFileSync(path.join(output,'src','animation2x.js'),'window.PIPO_REBUILT_NATIVE=true;\n');
 const html=path.join(output,'index.html');
 const source=fs.readFileSync(html,'utf8');
 const tag='<script src="src/game.js" defer></script>';

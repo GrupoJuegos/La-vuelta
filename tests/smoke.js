@@ -9,7 +9,13 @@ const node=id=>{if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',s
 const ctx=new Proxy({},{get(_,p){if(p==='canvas')return node('#game');if(p==='measureText')return()=>({width:20});return ()=>{}},set(){return true}});
 const touchButtons=Object.fromEntries(['left','right','jump','attack'].map(act=>[act,{dataset:{act},classList:{add(){},remove(){},toggle(){}},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},send(name,pointerId=1){for(const fn of this.handlers[name]||[])fn({pointerId,preventDefault(){}})}}]));
 const document={body:node('body'),querySelector:node,querySelectorAll:selector=>selector==='[data-act]'?Object.values(touchButtons):[],createElement:tag=>node("created:"+tag)};
-class ImageMock{set src(v){this._src=v;queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
+class ImageMock{
+ set src(v){this._src=v;
+  const m={'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120]};
+  const dim=m[v.split('/').at(-1)]||[512,512];this.naturalWidth=dim[0];this.naturalHeight=dim[1];queueMicrotask(()=>this.onload?.());
+ }
+ get src(){return this._src}
+}
 const storage={},windowHandlers={};
 const window={addEventListener(name,fn){(windowHandlers[name]??=[]).push(fn)},requestAnimationFrame(){},AudioContext:null,webkitAudioContext:null};
 function key(name,code){for(const fn of windowHandlers[name]||[])fn({code,repeat:false,target:null,preventDefault(){}})}
@@ -31,6 +37,66 @@ setTimeout(()=>{
  assert.equal(g.resolveAnimation('motorista','warn'),'accelerate','warning maps to authored pose');
  assert.equal(g.resolveAnimation('cangrejo','warn'),'hide','warning maps to authored pose');
  console.log('PASS: all actor dimensions and explicit animation aliases');
+ assert.equal(g.animationSource,'complete-sheets');
+ const enemyAtlas=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/enemies-authored-v3.json'),'utf8'));
+ assert.equal(enemyAtlas.frameCount,71);
+ assert.equal(Object.keys(enemyAtlas.actors).length,6);
+ for(const [name,actor] of Object.entries(enemyAtlas.actors)){
+  for(const state of g.artCoverage[name].states){
+   assert(actor.animations[state]?.length>0,name+'/'+state+' authored poses');
+   for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)),name+'/'+state+' frame stays in state');
+  }
+ }
+ assert.equal(g.combatFrame('perro','death',100),25);
+ assert(g.combatArt.some(a=>a.poses===71&&a.states===43));
+ console.log('PASS: six authored enemy sets, valid animation indices and terminal poses');
+ const bossAtlas=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/bosses-authored-v3.json'),'utf8'));
+ assert.equal(bossAtlas.frameCount,175);
+ assert.equal(Object.keys(bossAtlas.actors).length,4);
+ for(const [name,actor] of Object.entries(bossAtlas.actors)){
+  for(const state of g.artCoverage[name].states){
+   assert(actor.animations[state]?.length>=3,name+'/'+state+' must have multiple selected poses');
+   for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)),name+'/'+state+' frame stays in state');
+  }
+ }
+ assert.equal(g.combatFrame('gallinagigante','death',100),50);
+ assert.equal(g.combatFrame('radioloco','death',100),100);
+ assert(g.combatArt.some(a=>a.poses===175&&a.states===37));
+ console.log('PASS: four large actor atlases, complete multi-pose state coverage');
+ const extraCombat=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/extra-enemies-authored-v3.json'),'utf8'));
+ assert.equal(extraCombat.frameCount,70);
+ assert.equal(Object.keys(extraCombat.actors).length,7);
+ assert.equal(new Set(g.authoredActors).size,24,'all actors use reviewed authored art');
+ for(const [name,actor] of Object.entries(extraCombat.actors))for(const state of g.artCoverage[name].states){
+  assert(actor.animations[state]?.length>=2);
+  for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)));
+ }
+ console.log('PASS: 24 authored actor identities and extra enemy frame selection');
+
+
+
+ const actor={};
+ assert.equal(g.animationTime(actor,'motorista','warn',10),0);
+ assert.equal(g.animationTime(actor,'motorista','accelerate',10.2).toFixed(2),'0.20','aliases must not restart the same clip');
+ assert.equal(g.animationTime(actor,'motorista','run',11),0,'new clip restarts once');
+ console.log('PASS: animation source consistency and resolved-state transitions');
+ // Each reconstructed NPC clip must refer to existing source poses.
+ const npcAtlas=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/npc-authored-v3.json'),'utf8'));
+ assert.equal(Object.keys(npcAtlas.actors).length,6);assert.equal(npcAtlas.frameCount,82);assert.equal(npcAtlas.pivots.length,npcAtlas.frameCount);
+ for(const [name,actor] of Object.entries(npcAtlas.actors)){
+  assert.equal(Object.keys(actor.animations).length,g.artCoverage[name].states.length);
+  assert(actor.idleHeight>0);
+  for(const state of g.artCoverage[name].states){
+   const poses=actor.animations[state];assert(poses?.length,name+'/'+state+' missing');
+   assert(poses.every(f=>Number.isInteger(f)&&f>=0&&f<npcAtlas.frameCount));
+   assert.equal(g.npcFrame(name,state,0),poses[0]);
+   assert(poses.includes(g.npcFrame(name,state,999)),name+'/'+state+' invalid frame');
+  }
+ }
+ assert.notEqual(g.npcFrame('pescador','cast',0),g.npcFrame('pescador','idle',0));
+ console.log('PASS: 6 NPCs, 43 animation states, 82 source poses and correct frame bounds');
+
+
  // Accessibility settings are persisted, can be toggled, and preserve saved progress.
  assert.equal(g.save.accessibility.assistJump,false);
  assert.equal(g.save.accessibility.highContrast,false);
@@ -161,6 +227,19 @@ setTimeout(()=>{
  g.player.attackFlash=.5;g.player.attackHitDone=false;g.player.y=g.level.info.height+85;
  g.tick(1/60);assert.equal(g.player.attackHitDone,true,'fall cancels old attack');assert.equal(g.player.attackFlash,0);
  console.log('PASS: mountain checkpoint migration, hitbox geometry and respawn input cleanup');
+
+ // Direction and action must be latched for the entire attack clip.
+ delete g.save.checkpoints[0];g.startLevel(0);
+ const pipo=g.player;pipo.dir=1;pipo.attack();
+ assert.equal(pipo.attackMode,'attack_chancla');
+ pipo.dir=-1;
+ assert.equal(g.collisionGeometry.attack.x,pipo.x+30,'turning cannot reverse a pending strike');
+ pipo.hurt(1);
+ assert.equal(pipo.attackHitDone,true,'hurt interrupts pending strike');
+ assert.equal(pipo.attackFlash,0);
+ pipo.attackCd=0;pipo.attack();
+ assert.equal(pipo.attackFlash,0,'hurt state prevents a new strike');
+ console.log('PASS: latched attack direction and damage interruption');
  // Motorbike warning must expire into an actual charge.
  delete g.save.checkpoints[0];g.startLevel(0);
  const motor=g.level.enemies.find(e=>e.type==='motorista');assert(motor);

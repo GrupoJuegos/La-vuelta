@@ -1,0 +1,99 @@
+{
+  "file": "assets/hd/pipo-authored-v3.webp",
+  "frameWidth": 176,
+  "frameHeight": 144,
+  "anchorX": 80,
+  "anchorY": 132,
+  "scale": 0.6561653395869282,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 7
+    },
+    "blink": {
+      "row": 1,
+      "frames": 3
+    },
+    "walk": {
+      "row": 2,
+      "frames": 7
+    },
+    "run": {
+      "row": 3,
+      "frames": 6
+    },
+    "jump_start": {
+      "row": 4,
+      "frames": 3
+    },
+    "jump_loop": {
+      "row": 5,
+      "frames": 3
+    },
+    "fall": {
+      "row": 6,
+      "frames": 3
+    },
+    "land": {
+      "row": 7,
+      "frames": 3
+    },
+    "attack_chancla": {
+      "row": 8,
+      "frames": 5
+    },
+    "throw_chancla": {
+      "row": 9,
+      "frames": 5
+    },
+    "hurt": {
+      "row": 10,
+      "frames": 3
+    },
+    "knockback": {
+      "row": 11,
+      "frames": 3
+    },
+    "death": {
+      "row": 12,
+      "frames": 5
+    },
+    "interact": {
+      "row": 13,
+      "frames": 2
+    },
+    "talk": {
+      "row": 14,
+      "frames": 5
+    },
+    "crouch": {
+      "row": 15,
+      "frames": 3
+    },
+    "slide": {
+      "row": 16,
+      "frames": 4
+    },
+    "celebrate": {
+      "row": 17,
+      "frames": 4
+    },
+    "scared": {
+      "row": 18,
+      "frames": 4
+    },
+    "frozen": {
+      "row": 19,
+      "frames": 4
+    },
+    "run_rice": {
+      "row": 20,
+      "frames": 6
+    },
+    "climb": {
+      "row": 21,
+      "frames": 6
+    }
+  },
+  "source": "pipo_s_dominican_adventure_sprite_sheet.png"
+}
