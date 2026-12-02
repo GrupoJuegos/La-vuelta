@@ -187,6 +187,57 @@ setTimeout(()=>{
  assert.equal(g.player.y,riverSpawn.spawnY,'fall uses safe feet height');
  assert(Math.abs(g.camera.x-Math.max(0,riverSpawn.spawnX-960*.39))<2,'camera snaps to safe checkpoint on fall');
  console.log('PASS: safe static checkpoints for every world, old river save migration, water fall respawn');
+ // Swimming is a separate physics mode, not a damage/respawn trigger.
+ delete g.save.checkpoints[3];g.startLevel(3);
+ const water=g.level.water.find(w=>w.swimmable);assert(water,'river water is traversable');
+ const withinWater=e=>e.x>=water.x&&e.x+e.w<=water.x+water.w&&e.y>=water.y&&e.y+e.h<=water.y+water.h;
+ const crocs=g.level.enemies.filter(e=>e.type==='cocodrilo');
+ assert.equal(crocs.length,4);assert(crocs.every(e=>e.aquatic&&withinWater(e)),'all four crocodiles start submerged');
+ const swimmer=g.player;swimmer.x=1120;swimmer.y=water.y-29;swimmer.invuln=0;
+ const hp=swimmer.hp;
+ for(let i=0;i<20;i++)g.tick(1/60);
+ assert(swimmer.swimming,'water contact starts swimming');
+ assert.equal(swimmer.hp,hp,'ordinary water does not hurt');
+ const beforeX=swimmer.x;
+ key('keydown','ArrowRight');for(let i=0;i<30;i++)g.tick(1/60);key('keyup','ArrowRight');
+ assert(swimmer.x>beforeX+30,'horizontal swimming responds to controls');
+ key('keydown','ArrowDown');const beforeY=swimmer.y;
+ for(let i=0;i<180;i++)g.tick(1/60);
+ key('keyup','ArrowDown');
+ assert(swimmer.y>beforeY+55,'down control dives');
+ assert(swimmer.y+47<=water.y+water.h+.01,'submerged bed blocks downward motion');
+ assert(swimmer.swimming,'riverbed does not switch to land physics');
+ assert.equal(swimmer.hp,hp,'diving does not consume health');
+ key('keydown','Space');let exited=false,rose=false;
+ for(let i=0;i<180;i++){g.tick(1/60);if(swimmer.y<beforeY)rose=true;if(rose&&!swimmer.swimming){exited=true;break}}
+ key('keyup','Space');assert(rose&&exited,'swimming up can breach the surface');
+ // Test the eastern bank: a real held jump and direction must clear the solid shore.
+ swimmer.x=water.x+water.w-55;swimmer.y=water.y-24;swimmer.vx=0;swimmer.vy=0;swimmer.swimExit=0;
+ g.tick(1/60);
+ key('keydown','ArrowRight');key('keydown','Space');
+ for(let i=0;i<130&&g.scene==='play';i++)g.tick(1/60);
+ key('keyup','Space');key('keyup','ArrowRight');
+ assert(swimmer.x>water.x+water.w,'can swim out onto the eastern bank');
+ assert(!swimmer.swimming,'land physics resumes after leaving water');
+ // Patrol, warning, lunge and confinement: aquatic AI does not use ground gravity.
+ g.startLevel(3);const croc=g.level.enemies.find(e=>e.aquatic);const oldX=croc.x;
+ g.player.x=950;g.player.y=350;g.camera.x=200;
+ for(let i=0;i<60;i++)g.tick(1/60);
+ assert(Math.abs(croc.x-oldX)>5,'crocodile actively patrols');
+ assert(withinWater(croc),'patrol remains in water');
+ g.player.x=croc.x+60;g.player.y=croc.y-5;g.player.vx=0;g.player.vy=0;g.player.invuln=0;
+ const attackHp=g.player.hp;g.tick(1/60);
+ assert(croc.warn>0&&croc.attackTime===0,'aquatic attack is telegraphed');
+ for(let i=0;i<10;i++)g.tick(1/60);
+ assert.equal(g.player.hp,attackHp,'no crocodile damage during warning');
+ let lunged=false;
+ for(let i=0;i<85;i++){g.tick(1/60);if(croc.attackTime>0)lunged=true;assert(withinWater(croc),'attack and recovery stay submerged')}
+ assert(lunged,'crocodile performs its lunge');
+ assert(g.player.hp<attackHp,'crocodile bite can damage swimmer');
+ assert(g.level.enemies.filter(e=>e.aquatic).every(withinWater),'all crocodiles remain aquatic');
+ assert.equal(g.resolveAnimation('pipo','swim_move'),'jump_loop','swimming uses a supported visual clip');
+ g.player.fall();assert(!g.player.swimming&&g.player.swimExit===0,'respawn clears swimming mode');
+ console.log('PASS: traversable river, bidirectional swim controls, solid bed and bank, aquatic patrol/attack and dry respawn');
  // A jump over the river exit must not trap Pipo at the far right.
  g.startLevel(3);
  g.player.x=g.level.info.width-55;g.player.y=417;
