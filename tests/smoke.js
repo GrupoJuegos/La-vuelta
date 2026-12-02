@@ -38,14 +38,14 @@ setTimeout(()=>{
  assert.equal(g.animationTime(actor,'motorista','run',11),0,'new clip restarts once');
  console.log('PASS: animation source consistency and resolved-state transitions');
  // Each reconstructed NPC clip must refer to existing source poses.
- const npc=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/npc-authored-v3.json'),'utf8'));
- assert.equal(Object.keys(npc.actors).length,6);assert.equal(npc.frameCount,82);assert.equal(npc.pivots.length,npc.frameCount);
- for(const [name,actor] of Object.entries(npc.actors)){
+ const npcAtlas=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/npc-authored-v3.json'),'utf8'));
+ assert.equal(Object.keys(npcAtlas.actors).length,6);assert.equal(npcAtlas.frameCount,82);assert.equal(npcAtlas.pivots.length,npcAtlas.frameCount);
+ for(const [name,actor] of Object.entries(npcAtlas.actors)){
   assert.equal(Object.keys(actor.animations).length,g.artCoverage[name].states.length);
   assert(actor.idleHeight>0);
   for(const state of g.artCoverage[name].states){
    const poses=actor.animations[state];assert(poses?.length,name+'/'+state+' missing');
-   assert(poses.every(f=>Number.isInteger(f)&&f>=0&&f<npc.frameCount));
+   assert(poses.every(f=>Number.isInteger(f)&&f>=0&&f<npcAtlas.frameCount));
    assert.equal(g.npcFrame(name,state,0),poses[0]);
    assert(poses.includes(g.npcFrame(name,state,999)),name+'/'+state+' invalid frame');
   }
