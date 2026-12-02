@@ -154,7 +154,7 @@ class Sound {
  constructor(){this.ctx=null;this.muted=false;this.step=0;this.bpm=0;}
  unlock(){if(!save?.volume)return;try{if(!this.ctx)this.ctx=new (window.AudioContext||window.webkitAudioContext)();if(this.ctx.state==='suspended')this.ctx.resume();}catch{}}
  note(freq,duration=.07,vol=.04,shape='square'){if(!this.ctx||!save.volume)return;const t=this.ctx.currentTime,o=this.ctx.createOscillator(),gain=this.ctx.createGain();o.type=shape;o.frequency.setValueAtTime(freq,t);gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.001,vol),t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(gain);gain.connect(this.ctx.destination);o.start(t);o.stop(t+duration+.025)}
- fx(name){let f={jump:[380,530],land:[140,110],hit:[110,65],coin:[620,920],damage:[180,100],power:[520,780],attack:[360,220],checkpoint:[420,650],victory:[430,560],bounce:[240,360],talk:[250,350],dead:[260,160],warning:[185,160]}[name]||[220,300];this.note(f[0],.07,.037);setTimeout(()=>this.note(f[1],.06,.027),55)}
+ fx(name){let f={jump:[380,530],land:[140,110],hit:[110,65],coin:[620,920],damage:[180,100],power:[520,780],attack:[360,220],checkpoint:[420,650],victory:[430,560],bounce:[240,360],talk:[250,350],dead:[260,160],warning:[185,160],splash:[185,105],stroke:[132,172],bite:[96,74]}[name]||[220,300];this.note(f[0],.07,.037);setTimeout(()=>this.note(f[1],.06,.027),55)}
  music(dt){if(scene!==SCENE.PLAY||!this.ctx||!save.volume)return;this.bpm+=dt;const speed=(worldIndex===4 && level?.boss?.alive) ? .75 : .21;if(this.bpm<speed)return;this.bpm-=speed;let tunes=[[329,392,440,523,440,392,329,294],[293,349,440,349,392,349,294,261],[329,392,493,440,392,329,293,261],[261,329,392,440,392,329,293,261],[220,261,329,392,329,261,233,196]];let a=tunes[worldIndex][this.step%8],mult=worldIndex===4&&level.boss?.alive?1.25:1;this.note(a*mult,.105,.011,worldIndex===1?'triangle':'square');if(this.step%4===0)this.note(110,.075,.014,'sine');this.step++;}
 }
 const audio=new Sound();
@@ -332,6 +332,41 @@ function loadImageAsset(name,url,dest,fallback=null){return new Promise((resolve
  img.onerror=()=>{if(fallback&&fallback!==img.src){const next=fallback;fallback=null;img.src=next}else reject(new Error('Imagen no disponible: '+name))};
  img.src=url;
 })}
+// Separate aquatic atlas: 48 generated Pipo poses, articulated crocodiles, and seven water-effect families.
+const RIVER_ART={"version":4,"file":"assets/hd/river/river-art-v4.webp","cell":112,"columns":12,"actors":{"pipo":{"scale":0.66,"anchor":[56,56],"animations":{"swim_enter":{"frames":[32,33,34,35],"fps":12,"loop":false},"swim_idle":{"frames":[8,9,10,11,10,9],"fps":7,"loop":true},"swim_forward":{"frames":[0,1,2,3,4,5,6,7],"fps":12,"loop":true},"swim_fast":{"frames":[0,1,2,3,4,5,6,7],"fps":17,"loop":true},"swim_up":{"frames":[12,13,14,15,36,37],"fps":10,"loop":true},"swim_down":{"frames":[16,17,18,19,20,21,22,23],"fps":12,"loop":true},"swim_surface":{"frames":[24,25,26,27,28,29,30,31],"fps":11,"loop":true},"swim_turn":{"frames":[0,8,11,1],"fps":14,"loop":false},"swim_exit":{"frames":[36,37,38,39],"fps":12,"loop":false},"swim_jump":{"frames":[36,37,38,39],"fps":13,"loop":false},"swim_attack":{"frames":[40,41,42,43],"fps":9,"loop":false},"swim_hurt":{"frames":[44,45],"fps":6,"loop":false},"swim_death":{"frames":[44,45,46,47],"fps":6,"loop":false}}},"cocodrilo":{"scale":0.77,"anchor":[56,56],"animations":{"water_idle":{"frames":[48,49,50,51,52,53],"fps":7,"loop":true},"water_patrol":{"frames":[54,55,56,57,58,59,60,61],"fps":11,"loop":true},"water_swim":{"frames":[62,63,64,65,66,67,68,69],"fps":14,"loop":true},"water_turn":{"frames":[70,71,72,73],"fps":10,"loop":false},"water_submerge":{"frames":[74,75,76,77,78,79],"fps":10,"loop":false},"water_emerge":{"frames":[80,81,82,83,84,85],"fps":10,"loop":false},"water_detect":{"frames":[86,87,88,89],"fps":8,"loop":false},"water_warn":{"frames":[90,91,92,93,94,95],"fps":14,"loop":false},"water_charge":{"frames":[96,97,98,99,100,101,102,103],"fps":15,"loop":false},"water_bite":{"frames":[104,105,106,107,108,109,110,111],"fps":15,"loop":false},"water_recover":{"frames":[112,113,114,115,116],"fps":9,"loop":false},"water_hurt":{"frames":[117,118,119,120,121],"fps":11,"loop":false},"water_death":{"frames":[122,123,124,125,126,127,128,129],"fps":8,"loop":false}}}},"effects":{"surface":{"frames":[130,131,132,133,134,135,136,137,138,139,140,141],"fps":10,"loop":true},"splash":{"frames":[142,143,144,145,146,147,148,149],"fps":14,"loop":false},"wake":{"frames":[150,151,152,153,154,155,156,157],"fps":12,"loop":false},"bubble":{"frames":[158,159,160,161,162,163],"fps":8,"loop":true},"current":{"frames":[164,165,166,167,168,169,170,171],"fps":8,"loop":true},"plant":{"frames":[172,173,174,175,176,177],"fps":5,"loop":true},"fish":{"frames":[178,179,180,181,182,183],"fps":8,"loop":true}},"frameCount":184,"rows":16,"sha256":"0d0d67238dc03314cf538e8e2739be63bd5966b84945e71a5b71e88484e467d8"};
+let riverImage=null,riverLoad=null;
+function loadRiverArt(){
+ if(riverImage)return Promise.resolve(riverImage);
+ if(!riverLoad)riverLoad=new Promise((resolve,reject)=>{
+  const im=new Image();
+  im.onload=()=>{if(im.naturalWidth!==RIVER_ART.cell*RIVER_ART.columns||im.naturalHeight!==RIVER_ART.cell*RIVER_ART.rows){riverLoad=null;reject(Error('Dimensiones incorrectas del atlas del Río'));return}riverImage=im;resolve(im)};
+  im.onerror=()=>{riverLoad=null;reject(Error('No se pudo cargar el atlas acuático'))};
+  im.src=RIVER_ART.file;
+ });
+ return riverLoad;
+}
+function riverFrame(name,state,time){
+ const a=RIVER_ART.actors[name]?.animations[state]||(!name?RIVER_ART.effects[state]:null);
+ if(!a)return null;
+ const t=Math.max(0,Number.isFinite(time)?time:0);
+ if(name==='pipo'&&state==='swim_attack'){
+  let i=0;for(const q of [.10,.22,.35])if(t+1e-6>=q)i++;return a.frames[Math.min(a.frames.length-1,i)];
+ }
+ const step=Math.floor(t*a.fps);
+ return a.frames[a.loop?step%a.frames.length:Math.min(a.frames.length-1,step)];
+}
+function drawRiverCell(context,f,cx,cy,scale=1,flip=false,alpha=1){
+ if(!riverImage||!Number.isInteger(f)||f<0||f>=RIVER_ART.frameCount)return false;
+ const c=RIVER_ART.cell;context.save();context.globalAlpha=alpha;context.translate(Math.round(cx),Math.round(cy));if(flip)context.scale(-1,1);
+ context.drawImage(riverImage,(f%RIVER_ART.columns)*c,Math.floor(f/RIVER_ART.columns)*c,c,c,Math.round(-c*scale/2),Math.round(-c*scale/2),c*scale,c*scale);context.restore();return true;
+}
+function drawRiverActor(context,name,state,cx,cy,flip,alpha,clock){
+ const actor=RIVER_ART.actors[name];if(!actor?.animations[state])return false;
+ return drawRiverCell(context,riverFrame(name,state,clock),cx,cy,actor.scale,flip,alpha);
+}
+function drawRiverEffect(state,cx,cy,time,scale=1,flip=false,alpha=1){
+ return drawRiverCell(ctx,riverFrame(null,state,time),cx,cy,scale,flip,alpha);
+}
 const PIPO_AUTHORED={"file":"assets/hd/pipo-authored-v3.webp","frameWidth":176,"frameHeight":144,"anchorX":80,"anchorY":132,"scale":0.6561653395869282,"animations":{"idle":{"row":0,"frames":7},"blink":{"row":1,"frames":3},"walk":{"row":2,"frames":7},"run":{"row":3,"frames":6},"jump_start":{"row":4,"frames":3},"jump_loop":{"row":5,"frames":3},"fall":{"row":6,"frames":3},"land":{"row":7,"frames":3},"attack_chancla":{"row":8,"frames":5},"throw_chancla":{"row":9,"frames":5},"hurt":{"row":10,"frames":3},"knockback":{"row":11,"frames":3},"death":{"row":12,"frames":5},"interact":{"row":13,"frames":2},"talk":{"row":14,"frames":5},"crouch":{"row":15,"frames":3},"slide":{"row":16,"frames":4},"celebrate":{"row":17,"frames":4},"scared":{"row":18,"frames":4},"frozen":{"row":19,"frames":4},"run_rice":{"row":20,"frames":6},"climb":{"row":21,"frames":6}},"source":"pipo_s_dominican_adventure_sprite_sheet.png"};
 const NPC_AUTHORED={"file":"assets/hd/npc-authored-v3.webp","frameWidth":160,"frameHeight":116,"anchorX":80,"anchorY":110,"columns":8,"frameCount":82,"actors":{"mama":{"idleHeight":97,"animations":{"idle":[0,4,0],"breathe":[0,1,2,0],"talk":[5,6,5,7],"point":[5,6],"call_out":[7,8,7],"arms_crossed":[3,9,10],"scold":[11,12,10,11],"surprised":[13,14,13],"frozen":[0]},"source":"dominican_npc_pixel_art_sprite_sheet.png"},"dueno":{"idleHeight":93,"animations":{"idle":[15,16,21],"restock":[21,25,24,25],"run":[17,18,17,18],"slip":[18,19,20],"talk":[22,23,24,22],"interact":[23,24],"panic":[26,27,26],"recover":[20,28,15]},"source":"dominican_npc_pixel_art_sprite_sheet.png"},"pescador":{"idleHeight":96,"animations":{"idle":[29,30,34],"cast":[31,32,33],"line_tension":[32,33,32],"reel":[33,32,37],"talk":[35,36,35],"interact":[34,35,36],"shrug":[38,39,38],"laugh":[40,41,40]},"source":"dominican_npc_pixel_art_sprite_sheet.png"},"vendedor":{"idleHeight":97,"animations":{"idle":[42,43,47],"walk":[44,45,46,45],"talk":[47,48,49,48],"scared":[50,51,50],"run":[52,53,54,53],"flee":[53,54,55,56]},"source":"dominican_npc_pixel_art_sprite_sheet.png"},"vecino":{"idleHeight":97,"animations":{"idle":[57,58,62],"walk":[59,60,61,60],"talk":[62,63,62],"scared":[64,65,66],"run":[67,68,69,68],"celebrate":[70,71,72,71]},"source":"dominican_npc_pixel_art_sprite_sheet.png"},"gato":{"idleHeight":58,"animations":{"idle":[73,74,73],"awaken":[74,75,76],"look":[76,77,76],"attack":[77,78,79,77],"hurt":[80,76],"death":[80,81]},"source":"dominican_npc_pixel_art_sprite_sheet.png"}},"pivots":[80.4,80.3,80,80,80,80.3,79.6,80.3,80.3,79.7,80,80.3,79.5,79.9,79.9,79.6,79.6,80,80,79.9,80,79.9,80.3,80.1,79.9,79.8,80.4,80.4,80.4,79.7,79.7,62,67.2,70.2,80.1,80.2,79.6,80.3,80.5,79.7,79.8,80.2,79.8,79.6,79.6,79.8,79.8,80.3,80.1,80.1,79.6,80.1,79.6,80.3,79.6,79.6,80.3,79.6,79.6,80.2,80.2,80.1,79.5,80.1,80,80.1,80.4,79.8,80.2,80.5,80.1,79.6,79.5,80.5,80,80.5,80,80,80.5,80.5,80,80]};
 let npcAuthored=null,npcAuthoredLoad=null;
@@ -479,6 +514,7 @@ function worldAssetTasks(index){
  const tasks=[...names.map(loadSpriteAsset),loadTileAsset(index),loadBackgroundAsset(index)];
  if(names.some(name=>NPC_AUTHORED.actors[name]))tasks.push(requireActorArt(loadNPCAuthored(),'NPC'));
  for(const m of combatDefinitions)if(names.some(name=>Object.hasOwn(m.actors,name)))tasks.push(requireActorArt(loadCombatAuthored(m),m.file));
+ if(index===3)tasks.push(loadRiverArt());
  // Concept art is never mixed with an actor's complete animation sheet.
  return tasks;
 }
@@ -504,6 +540,8 @@ async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ
 }
 const ANIM_ALIASES={swim_idle:['jump_loop'],swim_move:['jump_loop'],swim_up:['jump_start'],swim_down:['fall'],warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
 function resolveAnimation(name,state){
+ if(name==='pipo'&&state==='swim_move')state='swim_forward';
+ if(RIVER_ART.actors[name]?.animations[state])return state;
  const a=manifest[name]?.animations||{};
  if(a[state])return state;
  return (ANIM_ALIASES[state]||[]).find(k=>a[k])||'idle';
@@ -537,6 +575,7 @@ function nativeRatio(name){return sprites[name]?.src?.includes('/animation2x/')?
 function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  const img=sprites[name],m=manifest[name];if(!m)return false;
  const center=x+m.frameWidth*scale*.5,bottom=y+m.frameHeight*scale;
+ if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,center,bottom-m.frameHeight*scale*.5,flip,alpha,clock);
  if(name==='pipo'&&drawPipoAuthored(context,state,center,bottom,flip,scale,alpha,clock))return true;
  if(drawNPCAuthored(context,name,state,center,bottom,flip,scale,alpha,clock))return true;
  if(drawCombatAuthored(context,name,state,center,bottom,flip,scale,alpha,clock))return true;
@@ -553,6 +592,7 @@ function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){retu
 function renderActorSample(canvas,name,state,clock,flip=false){
  const m=manifest[name],metric=VISUAL_METRICS[name];if(!m||!metric)return false;
  const context=canvas.getContext('2d');context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);
+ if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,canvas.width/2,canvas.height/2,flip,1,clock);
  return drawActorSheet(context,name,state,canvas.width/2-m.frameWidth*metric.scale/2,canvas.height-20-m.frameHeight*metric.scale,flip,metric.scale,1,clock);
 }
 function animationTime(entity,name,state,clock=frameClock){
@@ -564,10 +604,8 @@ function animationTime(entity,name,state,clock=frameClock){
 }
 function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  const elapsed=animationTime(entity,name,state);
- // Melee and throw clips start at the same simulation instant as the attack.
- const swim=state.startsWith('swim_');
- const a=swim?manifest[name].animations[resolveAnimation(name,state)]:null;
- const time=swim&&a?elapsed%(Math.max(1,PIPO_AUTHORED.animations[resolveAnimation(name,state)]?.frames||a.frames)/8):name==='pipo'&&['attack_chancla','throw_chancla'].includes(state)&&entity.attackFlash>0?Math.max(0,.64-entity.attackFlash):elapsed;
+ // Land attacks retain their original synchronized animation clock.
+ const time=name==='pipo'&&['attack_chancla','throw_chancla'].includes(state)&&entity.attackFlash>0?Math.max(0,.64-entity.attackFlash):elapsed;
  sprite(name,state,x,y,flip,scale,alpha,time);
 }
 // Unified visual scale: 1 world unit = 1 logical canvas pixel. The PNG is
@@ -584,10 +622,16 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
  if(entity.grounded||entity.on||['mama','dueno','pescador','vendedor','vecino','gato'].includes(name)){
   ctx.save();ctx.fillStyle='rgba(9,16,25,.28)';ctx.fillRect(Math.round(center-entity.w*.32),Math.round(bottom-2),Math.round(entity.w*.64),3);ctx.restore();
  }
- if(name==='pipo'&&state==='swim_move'){
-  ctx.save();ctx.translate(center,entity.y+24);ctx.rotate((flip?-1:1)*.30);ctx.translate(-center,-entity.y-24);
-  animated(entity,name,state,x,y,flip,scale,alpha);ctx.restore();
- }else animated(entity,name,state,x,y,flip,scale,alpha);
+ if(RIVER_ART.actors[name]?.animations[state]){
+  let elapsed=animationTime(entity,name,state);
+  if(state==='swim_attack')elapsed=Math.max(0,.64-entity.attackFlash);
+  if(state==='water_warn')elapsed=.42-entity.warn;
+  if(state==='water_charge')elapsed=.64-entity.attackTime;
+  if(state==='water_bite')elapsed=Math.max(0,.64-entity.attackTime-.17)*1.7;
+  if(state==='water_death')elapsed=Math.max(0,.95-entity.deadClock);
+  drawRiverActor(ctx,name,state,center,entity.y+entity.h*.5,flip,alpha,elapsed);return;
+ }
+ animated(entity,name,state,x,y,flip,scale,alpha);
 }
 function scaleInfo(name){return VISUAL_METRICS[name]||null;}
 
@@ -633,7 +677,7 @@ function nearestSavedCheckpoint(l,x){
  return c&&Math.abs(c.requestedX-x)<=180?c:null;
 }
 function special(l,type,x,h=75){const y=(getSurface(l,x)||l.info.floor)-h;pickup(l,type,x,y,{secret:true});}
-function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,platforms:[],enemies:[],pickups:[],npcs:[],checkpoints:[],boss:null,goal:null,water:[],decor:[],ambient:[],wind:0};
+function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,platforms:[],enemies:[],pickups:[],npcs:[],checkpoints:[],boss:null,goal:null,water:[],waterFx:[],decor:[],ambient:[],wind:0};
  if(index===0){
   platform(l,0,460,info.width,90);
   for(let x=340;x<3950;x+=570){platform(l,x,360+(x%3)*18,190,18,'ledge');platform(l,x+255,401,96,16,'ledge');}
@@ -667,7 +711,7 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
   // Continuous solid banks and a submerged riverbed. The water is a volume, not a pit.
   platform(l,0,464,520,226);platform(l,4160,464,390,226);
   platform(l,520,628,3640,62,'ground',{submerged:true});
-  for(let x=515;x<4170;x+=130){let alt=(Math.floor(x/130)%3)*7;platform(l,x,423-alt,105,20,(Math.floor(x/130)%5===0)?'moving':'wood',{axis:'x',range:13,speed:1.1});}
+  for(let x=515;x<4170;x+=130){let alt=(Math.floor(x/130)%3)*7;platform(l,x,423-alt,105,20,(Math.floor(x/130)%5===0&&x!==2075)?'moving':'wood',{axis:'x',range:13,speed:1.1});}
   for(let x=700;x<3900;x+=470){platform(l,x,335,150,18,'ledge');}
   const river={x:520,y:464,w:3640,h:164,swimmable:true};l.water.push(river);
   checkpoint(l,1420);checkpoint(l,2910);
@@ -676,8 +720,10 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
    if(t==='cocodrilo')enemy(l,t,x,river.y+9,{patrol:165,aquatic:true,waterZone:river,homeMin:Math.max(river.x+8,x-165),homeMax:Math.min(river.x+river.w-SIZES.cocodrilo[0]-8,x+165)});
    else enemy(l,t,x,320,{patrol:35});
   });
-  npc(l,'pescador',2130,[['Pescador','La radio está en la montaña.'],['Pipo','¿Y cómo tú sabes?'],['Pescador','Porque yo la escuché.'],['Pipo','¿Y por qué no la apagaste?'],['Pescador','Porque yo estaba pescando.']],375);
+  npc(l,'pescador',2115,[['Pescador','La radio está en la montaña.'],['Pipo','¿Y cómo tú sabes?'],['Pescador','Porque yo la escuché.'],['Pipo','¿Y por qué no la apagaste?'],['Pescador','Porque yo estaba pescando.']],375);
   special(l,'cafe',910,155);special(l,'platano',2980,175);special(l,'key',1200,220);special(l,'cd',2740,170);special(l,'empanada',3790,180);
+  // Optional submerged coin trails guide the alternate swimming route.
+  for(let x=885;x<4010;x+=265){for(let j=0;j<3;j++)pickup(l,'coin',x+j*27,528+((x/265|0)%2)*37,{aquatic:true});}
   l.goal={x:4380,y:395,w:90,h:67,label:'A LA MONTAÑA'};
  }else {
   for(let i=0;i<9;i++){let x=i*520,y=1500-i*85,w=Math.min(555,info.width-x);platform(l,x,y,w,130,'ground');if(i>0)platform(l,x+26,y-90,130,18,'ledge');if(i%2===0&&i<8)platform(l,x+310,y-135,150,19,'moving',{axis:i%4===0?'y':'x',range:38,speed:.95});if(i%3===0)platform(l,x+410,y-190,92,17,'fragile');}
@@ -700,10 +746,10 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
 // Water detection uses the logical body, independent of sprite resolution.
 function swimmingWater(actor){
  const body=actor.box();
- return level?.water.find(w=>w.swimmable&&overlap(body,w)&&body.y+body.h>w.y+5)||null;
+ return level?.water.find(w=>w.swimmable&&overlap(body,w)&&body.y+body.h>w.y+(actor.swimming?1:5))||null;
 }
 class Pipo {
- constructor(x,y){this.x=x;this.y=y;this.w=48;this.h=48;this.vx=0;this.vy=0;this.dir=1;this.grounded=false;this.on=null;this.coyote=0;this.buffer=0;this.extraJump=false;this.hp=6;this.invuln=0;this.attackCd=0;this.attackFlash=0;this.attackHitDone=true;this.landTime=0;this.powerType='';this.powerTime=0;this.wet=0;this.swimming=false;this.swimExit=0;this.swimTime=0;this.walkClock=0;this.autoRun=0;this.standing=false;this.hitTime=0;this.interactAnimUntil=0;this.slideTime=0;}
+ constructor(x,y){this.x=x;this.y=y;this.w=48;this.h=48;this.vx=0;this.vy=0;this.dir=1;this.grounded=false;this.on=null;this.coyote=0;this.buffer=0;this.extraJump=false;this.hp=6;this.invuln=0;this.attackCd=0;this.attackFlash=0;this.attackHitDone=true;this.landTime=0;this.powerType='';this.powerTime=0;this.wet=0;this.swimming=false;this.swimExit=0;this.swimTime=0;this.swimTurn=0;this.swimWater=null;this.wakeTimer=0;this.walkClock=0;this.autoRun=0;this.standing=false;this.hitTime=0;this.interactAnimUntil=0;this.slideTime=0;}
  box(){return {x:this.x+11,y:this.y+9,w:26,h:38}}
  center(){return {x:this.x+24,y:this.y+26}}
  setPower(type){this.powerType=type;this.powerTime=({cafe:8,platano:10,chancla:15})[type]||8;audio.fx('power');showTip(({cafe:'☕ CAFÉ TURBO · ¡A CORRER!',platano:'🍌 PLÁTANO SALTARÍN · DOBLE SALTO',chancla:'🩴 CHANCLA SUPREMA · BUMERÁN'})[type],3);spawnParticles(this.x+22,this.y+25,'#ffda6c',18,130)}
@@ -726,13 +772,14 @@ class Pipo {
  }
  setSwimming(w){
   const active=!!w;if(active===this.swimming)return;
-  this.swimming=active;this.swimTime=0;this._animState=null;this.buffer=0;this.coyote=0;this.slideTime=0;
-  if(active){this.grounded=false;this.on=null;this.vy=clamp(this.vy,-145,135);this.vx=clamp(this.vx,-140,140);this.extraJump=false;spawnParticles(this.x+24,w.y,'#b3edf5',9,65);}
+  const previous=this.swimWater;this.swimming=active;this.swimWater=w;this.swimTime=0;this.swimTurn=0;this._animState=null;this.buffer=0;this.coyote=0;this.slideTime=0;
+  if(active){this.grounded=false;this.on=null;this.vy=clamp(this.vy,-145,135);this.vx=clamp(this.vx,-140,140);this.extraJump=false;this.landTime=0;addRiverFx('splash',this.x+24,w.y,this.dir);audio.fx('splash');}
+  else if(previous&&this.y<previous.y){addRiverFx('splash',this.x+24,previous.y,this.dir);audio.fx('splash');}
  }
  update(dt){if(this.invuln>0)this.invuln=Math.max(0,this.invuln-dt);this.attackCd=Math.max(0,this.attackCd-dt);this.attackFlash=Math.max(0,this.attackFlash-dt);this.hitTime=Math.max(0,this.hitTime-dt);this.landTime=Math.max(0,this.landTime-dt);this.slideTime=Math.max(0,this.slideTime-dt);
   if(this.powerTime>0){this.powerTime=Math.max(0,this.powerTime-dt);if(this.powerTime===0){this.powerType='';showTip('EL POWER-UP SE AGOTÓ',1.3)}}
   if(consume('attack'))this.attack();if(!this.attackHitDone&&this.attackFlash<=.42)this.performAttack();
-  this.swimExit=Math.max(0,this.swimExit-dt);
+  this.swimExit=Math.max(0,this.swimExit-dt);this.swimTurn=Math.max(0,this.swimTurn-dt);
   let water=this.swimExit>0?null:swimmingWater(this);
   this.setSwimming(water);
   const jumpPressed=consume('jump');
@@ -752,9 +799,9 @@ class Pipo {
    // Near the surface, holding up produces a real leap out of the river.
    if(up&&!down&&this.y+9<=water.y+5&&this.hitTime<=0){
     this.setSwimming(null);water=null;this.swimExit=.26;this.vy=-JUMP_SPEED*.94;this.extraJump=false;
-    spawnParticles(this.x+24,this.y+39,'#b8f1f8',12,95);audio.fx('jump');
+    audio.fx('jump');
    }else if(this.hitTime<=0){
-    if(direction)this.dir=direction;
+    if(direction&&direction!==this.dir){this.swimTurn=.24;this.dir=direction;}
     const targetX=direction*(this.powerType==='cafe'?165:128);
     this.vx=lerp(this.vx,targetX,Math.min(1,dt*6));
     const targetY=up&&!down?-145:down&&!up?124:clamp((water.y-24-this.y)*3,-65,65);
@@ -786,7 +833,7 @@ class Pipo {
    if(!this.swimming&&this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else this.hurt(1,e.x);}}
   if(level.boss?.alive&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
  }
- fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;this.buffer=0;this.coyote=0;this.hitTime=0;this.slideTime=0;this.attackFlash=0;this.attackHitDone=true;this.swimming=false;this.swimExit=0;this.swimTime=0;
+ fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;this.buffer=0;this.coyote=0;this.hitTime=0;this.slideTime=0;this.attackFlash=0;this.attackHitDone=true;this.swimming=false;this.swimExit=0;this.swimTime=0;this.swimWater=null;this.swimTurn=0;this.wakeTimer=0;level.waterFx=[];
  cam.x=clamp(this.x-W*.39,0,Math.max(0,level.info.width-W));
  cam.y=clamp(this.y-H*.64,0,Math.max(0,level.info.height-H));
  showTip('¡CUIDADO! VUELVE AL CHECKPOINT',1.5)}
@@ -797,32 +844,45 @@ function lastCheckpoint(){
  const start=safeCheckpointPosition(level,100);
  return start?{x:start.x,y:start.y}:{x:100,y:level.info.floor-48};
 }
-function damageEnemy(e,d=1){if(!e.alive||e.invuln>0)return;e.hp-=d;e.invuln=.17;e.state='hurt';e.clock=0;spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#f7e8c9':'#ffd271',11,115);audio.fx('hit');quake(3);if(e.hp<=0){e.alive=false;e.state='death';e.deadClock=.95;if(e.stolen){for(let i=0;i<e.stolen;i++)pickup(level,'coin',e.x+i*13,e.y-16,{autoReturn:true});e.stolen=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#ffedc7':'#d09a69',16,115,e.type==='gallina'?'feather':'dust')}}
+function damageEnemy(e,d=1){if(!e.alive||e.invuln>0)return;e.hp-=d;e.invuln=.17;e.state='hurt';e.clock=0;if(e.aquatic){e.warn=0;e.attackTime=0;e.biteDone=true;e.recoverTime=.4;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#f7e8c9':'#ffd271',11,115);audio.fx('hit');quake(3);if(e.hp<=0){e.alive=false;e.state='death';e.deadClock=.95;if(e.stolen){for(let i=0;i<e.stolen;i++)pickup(level,'coin',e.x+i*13,e.y-16,{autoReturn:true});e.stolen=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#ffedc7':'#d09a69',16,115,e.type==='gallina'?'feather':'dust')}}
 function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;b.hp--;b.invuln=1.25;b.state='hurt';b.phase=4-b.hp;b.cooldown=2;b.phaseFx=1.55;b.warning=0;b.actionFx=0;b.leap=0;quake(13);audio.fx('hit');spawnParticles(b.x+b.w/2,b.y+b.h/2,'#ffda73',27,200);
  if(b.hp<=0){b.alive=false;b.state='death';b.deadClock=2.5;ui.boss.classList.add('hidden');quake(22);showTip('¡PUM! · ¡JEFE DERROTADO!',3);audio.fx('victory');for(let k=0;k<50;k++)spawnParticles(b.x+Math.random()*b.w,b.y+Math.random()*b.h,['#ffd368','#e5f7be','#ff6e77'][k%3],2,190);for(let i=0;i<15;i++)pickup(level,'coin',b.x+Math.random()*80,b.y+Math.random()*55,{bossDrop:true});}
  else showTip('¡GOLPE '+(3-b.hp)+' DE 3!',1.35);
 }
+// The bite is a separate front-facing region, never the entire body or tail.
+function aquaticBiteBox(e){return {x:e.dir>0?e.x+36:e.x-12,y:e.y+3,w:24,h:26}}
+function aquaticBiteActive(e){const elapsed=.64-e.attackTime;return e.alive&&e.warn<=0&&e.attackTime>0&&elapsed>=.17-1e-6&&elapsed<=.46+1e-6;}
 function updateAquaticEnemy(e,dt){
- const w=e.waterZone;
- if(!w)return;
+ const w=e.waterZone;if(!w)return;
  const dx=player.x+24-(e.x+e.w/2),dy=player.y+27-(e.y+e.h/2);
  const near=player.swimming&&Math.abs(dx)<190&&Math.abs(dy)<100;
- // Telegraph, then lunge; the crocodile stays in its own water territory.
- if(near&&e.cooldown<=0&&e.warn<=0&&e.attackTime<=0&&Math.abs(dx)<125){
-  e.dir=Math.sign(dx)||e.dir;e.warn=.42;e.cooldown=2.0;audio.fx('warning');
+ if(e.invuln>0){e.attackTime=0;e.warn=0;e.biteDone=true;e.recoverTime=.35;e.vx*=Math.max(0,1-dt*8);}
+ e.recoverTime=Math.max(0,(e.recoverTime||0)-dt);
+ if(near&&e.cooldown<=0&&e.warn<=0&&e.attackTime<=0&&e.recoverTime<=0&&Math.abs(dx)<125){
+  e.dir=Math.sign(dx)||e.dir;e.warn=.42;e.cooldown=2.1;e.biteDone=false;audio.fx('warning');
  }
- if(e.warn>0){e.warn=Math.max(0,e.warn-dt);e.vx=lerp(e.vx,0,Math.min(1,dt*10));e.state='awaken';if(e.warn===0)e.attackTime=.55;}
- else if(e.attackTime>0){e.vx=e.dir*152;e.state='attack';}
- else{
-  if(e.x<=e.homeMin+2)e.dir=1;else if(e.x>=e.homeMax-2)e.dir=-1;
-  if(near&&Math.abs(dx)>15)e.dir=Math.sign(dx)||e.dir;
-  e.vx=lerp(e.vx,e.dir*(near?72:42),Math.min(1,dt*5));e.state='run';
+ if(e.warn>0){
+  e.warn=Math.max(0,e.warn-dt);e.vx=lerp(e.vx,0,Math.min(1,dt*10));e.state='water_warn';
+  if(e.warn===0){e.attackTime=.64;e.recoverTime=.96;e.state='water_charge';}
+ }else if(e.attackTime>0){
+  const elapsed=.64-e.attackTime;
+  e.state=elapsed<.17?'water_charge':elapsed<=.46?'water_bite':'water_recover';
+  e.vx=e.dir*(elapsed<.46?152:42);
+ }else if(e.recoverTime>0){
+  e.vx=lerp(e.vx,0,Math.min(1,dt*9));e.state='water_recover';
+ }else{
+  const desired=near&&Math.abs(dx)>15?Math.sign(dx):e.dir;
+  if(e.x<=e.homeMin+2)e.dir=1;else if(e.x>=e.homeMax-2)e.dir=-1;else e.dir=desired||e.dir;
+  const blocked=near&&((e.x<=e.homeMin+2&&dx<0)||(e.x>=e.homeMax-2&&dx>0));
+  e.vx=lerp(e.vx,blocked?0:e.dir*(near?72:42),Math.min(1,dt*5));e.state=blocked?'water_idle':near?'water_swim':'water_patrol';
  }
  const nx=e.x+e.vx*dt;e.x=clamp(nx,e.homeMin,e.homeMax);
- if(e.x!==nx){e.dir=e.x===e.homeMin?1:-1;e.vx=0;e.attackTime=0;}
+ if(e.x!==nx){if(e.attackTime<=0&&e.warn<=0)e.dir=e.x===e.homeMin?1:-1;e.vx=0;}
  const depth=near?clamp(player.y+28-e.h/2,w.y+5,w.y+w.h-e.h-5):w.y+8+Math.sin(e.clock*2.2)*3;
  e.y=clamp(lerp(e.y,depth,Math.min(1,dt*(near?2.5:1.6))),w.y+4,w.y+w.h-e.h-4);e.vy=0;
- if(e.attackTime>0&&overlap(player.box(),enemyBody(e)))player.hurt(1,e.x+e.w/2);
+ if(aquaticBiteActive(e)&&!e.biteDone&&player.swimming&&overlap(player.box(),aquaticBiteBox(e))){
+  e.biteDone=true;audio.fx('bite');player.hurt(1,e.x+e.w/2);
+ }
 }
 function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadClock=Math.max(0,(e.deadClock??.4)-dt);continue}if(Math.abs(e.x-cam.x-W/2)>920)continue;
   e.clock+=dt;e.attackTime=Math.max(0,(e.attackTime||0)-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.invuln=Math.max(0,(e.invuln||0)-dt);e.stealCooldown=Math.max(0,(e.stealCooldown||0)-dt);
@@ -1072,8 +1132,8 @@ function tick(dt){if(scene!==SCENE.PAUSE)frameClock+=dt;if(scene===SCENE.DIALOG)
  updateEnemies(dt);if(scene!==SCENE.PLAY)return;
  updateBoss(dt);updateProjectiles(dt);if(scene!==SCENE.PLAY)return;
  updatePickups();updateCheckpoints();updateNPCs(dt);if(scene!==SCENE.PLAY)return;
- updateGoal();updateParticles(dt);audio.music(dt);
- const tx=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));const ty=clamp(player.y-H*.64,0,Math.max(0,level.info.height-H));cam.x=lerp(cam.x,tx,Math.min(1,dt*6));cam.y=lerp(cam.y,ty,Math.min(1,dt*6));
+ updateGoal();updateParticles(dt);updateRiverEffects(dt);audio.music(dt);
+ const tx=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));const ty=clamp(player.y-H*.64+(worldIndex===3?45:0),0,Math.max(0,level.info.height-H));cam.x=lerp(cam.x,tx,Math.min(1,dt*6));cam.y=lerp(cam.y,ty,Math.min(1,dt*6));
  updateHUD();clearPulses();}
 
 // Backgrounds and terrain: four spatial planes with tropical Dominican landmarks.
@@ -1143,38 +1203,71 @@ function tinyLeaf(x,y,brightness=0){
 }
 // Water is drawn in world space, behind platforms and actors, then a
 // translucent foreground pass shows submersion without hiding hitboxes.
+function addRiverFx(kind,x,y,dir=1){
+ const w=level?.water.find(a=>a.swimmable&&x>=a.x&&x<=a.x+a.w);
+ if(!w||!RIVER_ART.effects[kind])return false;
+ if(kind!=='splash'&&(y<w.y||y>w.y+w.h))return false;
+ if(save.accessibility.reducedMotion&&kind!=='splash')return false;
+ const duration=kind==='bubble'?.75:RIVER_ART.effects[kind].frames.length/RIVER_ART.effects[kind].fps;
+ level.waterFx.push({kind,x,y,dir,age:0,duration,water:w});
+ if(level.waterFx.length>64)level.waterFx.splice(0,level.waterFx.length-64);return true;
+}
+function updateRiverEffects(dt){
+ if(level?.index!==3)return;
+ for(const f of level.waterFx){f.age+=dt;if(f.kind==='bubble'){f.y-=24*dt;f.x+=Math.sin(f.age*6)*dt*8;}if(f.kind==='wake')f.x-=f.dir*12*dt;}
+ level.waterFx=level.waterFx.filter(f=>f.age<f.duration&&(f.kind==='splash'||(f.y>=f.water.y&&f.y<=f.water.y+f.water.h))&&f.x>=f.water.x&&f.x<=f.water.x+f.water.w);
+ if(save.accessibility.reducedMotion)return;
+ const swimmers=[...(player?.swimming?[player]:[]),...level.enemies.filter(e=>e.aquatic&&e.alive&&Math.abs(e.x-cam.x-W/2)<W*.65)];
+ for(const e of swimmers){
+  e.wakeTimer=(e.wakeTimer||0)-dt;
+  if(e.wakeTimer>0)continue;
+  e.wakeTimer=e===player?.20:.3;
+  if(Math.abs(e.vx)>18)addRiverFx('wake',e.x+e.w*.5-e.dir*12,e.y+e.h*.5,e.dir);
+  if(e.y+e.h*.4>(e.waterZone||e.swimWater)?.y+6)addRiverFx('bubble',e.x+e.w*.5+e.dir*10,e.y+e.h*.4,e.dir);
+ }
+}
 function drawRiverWater(foreground=false){
  if(!level.water.length)return;
- const still=save.accessibility.reducedMotion;
+ const still=save.accessibility.reducedMotion,time=still?0:frameClock;
  for(const w of level.water){
   if(!w.swimmable)continue;
   const left=Math.max(w.x,cam.x-16),right=Math.min(w.x+w.w,cam.x+W+16);
   if(right<=left||w.y+w.h<cam.y||w.y>cam.y+H)continue;
   ctx.save();ctx.beginPath();ctx.rect(w.x,w.y,w.w,w.h);ctx.clip();
   if(!foreground){
-   const gradient=ctx.createLinearGradient(0,w.y,0,w.y+w.h);gradient.addColorStop(0,'#47a9b3');gradient.addColorStop(.42,'#277c92');gradient.addColorStop(1,'#194b65');ctx.fillStyle=gradient;
+   const gradient=ctx.createLinearGradient(0,w.y,0,w.y+w.h);
+   gradient.addColorStop(0,'#4bbdc1');gradient.addColorStop(.42,'#247e91');gradient.addColorStop(1,'#123c57');ctx.fillStyle=gradient;
    ctx.fillRect(left,w.y,right-left,w.h);
-   for(let y=w.y+23;y<w.y+w.h;y+=28){ctx.fillStyle='rgba(112,218,218,.10)';ctx.fillRect(left,y,right-left,2);}
-   for(let x=Math.floor(left/58)*58;x<right;x+=58){
-    const q=Math.sin(x*.13)*.5+.5,depth=w.y+50+q*84;
-    ctx.fillStyle='#27687b';ctx.fillRect(x+11,w.y+w.h-12,23,12);
-    ctx.fillStyle='#6bb9ac';ctx.fillRect(x+14,w.y+w.h-24,3,12);ctx.fillRect(x+20,w.y+w.h-17,3,10);
-    ctx.fillStyle='rgba(172,240,230,.16)';ctx.fillRect(x+q*10,depth,18,2);
+   const c=RIVER_ART.cell;
+   for(let x=w.x+Math.floor((left-w.x)/c)*c;x<right;x+=c){
+    drawRiverEffect('current',x+c/2,w.y+64,time+(x%97)*.012,1,false,.8);
+   }
+   for(let x=Math.floor(left/76)*76;x<right;x+=76){
+    const q=Math.sin(x*.13)*.5+.5,bed=w.y+w.h;
+    ctx.fillStyle='#173c50';ctx.fillRect(x+8,bed-10,41,10);
+    ctx.fillStyle='#477b80';ctx.fillRect(x+13,bed-13,28,7);
+    ctx.fillStyle='#79aaa0';ctx.fillRect(x+15,bed-14,15,2);
+    if(q>.34)drawRiverEffect('plant',x+27,bed-22,time+q,.82,false,.86);
+    if(q>.75){const fx=x+Math.sin(time*.7+x)*23;drawRiverEffect('fish',fx,w.y+55+q*53,time+q,.56,Math.cos(time*.7+x)<0,.76);}
    }
   }else{
-   ctx.fillStyle='rgba(24,115,155,.16)';ctx.fillRect(left,w.y,right-left,w.h);
-   const shift=still?0:Math.floor(frameClock*24)%44;
-   for(let x=Math.floor(left/44)*44-44+shift;x<right;x+=44){
-    ctx.fillStyle='#d1f6e9';ctx.fillRect(x,w.y,24,2);ctx.fillStyle='#78d6d6';ctx.fillRect(x+9,w.y+4,26,2);
-   }
-   if(player?.swimming){
-    const time=still?0:frameClock;
-    for(let i=0;i<4;i++){const bx=player.x+24-player.dir*(8+i*5)+Math.round(Math.sin(time*3+i)*3),by=player.y+26-((time*20+i*11)%48);
-     if(by>w.y+4){ctx.strokeStyle='#c4f4ed';ctx.lineWidth=1;ctx.strokeRect(Math.round(bx),Math.round(by),3+i%2,3+i%2);}
-    }
+   ctx.fillStyle='rgba(22,111,148,.16)';ctx.fillRect(left,w.y,right-left,w.h);
+   const c=RIVER_ART.cell,f=riverFrame(null,'surface',time);
+   if(riverImage)for(let x=w.x+Math.floor((left-w.x)/c)*c;x<right;x+=c){
+    ctx.drawImage(riverImage,(f%RIVER_ART.columns)*c,Math.floor(f/RIVER_ART.columns)*c,c,12,Math.round(x),w.y,c,12);
    }
   }
   ctx.restore();
+ }
+}
+function drawRiverEffects(){
+ if(level?.index!==3)return;
+ for(const f of level.waterFx){
+  if(f.x<cam.x-80||f.x>cam.x+W+80)continue;
+  const scale=f.kind==='splash'?.9:f.kind==='wake'?.8:.75;
+  ctx.save();
+  if(f.kind!=='splash'){ctx.beginPath();ctx.rect(f.water.x,f.water.y,f.water.w,f.water.h);ctx.clip();}
+  drawRiverEffect(f.kind,f.x,f.y,f.age,scale,f.dir<0,Math.min(1,(f.duration-f.age)*6));ctx.restore();
  }
 }
 function drawWorldDetails(){
@@ -1269,9 +1362,9 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  drawActor(n,n.type,state,n.facing<0,.98,n.walk||0);
  if(Math.abs(player.x-n.x)<84&&scene===SCENE.PLAY){ctx.fillStyle='#fff1c1';ctx.fillRect(n.x+n.w*.5-14,n.y-29,28,23);ctx.fillStyle='#19374c';ctx.font='bold 16px monospace';ctx.fillText('E',n.x+n.w*.5-5,n.y-12)}}
  for(let e of level.enemies){if(e.x<cam.x-120||e.x>cam.x+W+120)continue;if(!e.alive&&e.deadClock<=0)continue;
- let state=e.alive?(e.invuln>0?'hurt':e.warn>0?'warn':e.type==='mono'&&e.stealCooldown>3?'steal':e.type==='mono'&&e.flee>0?'flee':e.state):'death';
+ let state=e.aquatic?(!e.alive?'water_death':e.invuln>0?'water_hurt':e.warn>0?'water_warn':e.state.startsWith('water_')?e.state:'water_idle'):e.alive?(e.invuln>0?'hurt':e.warn>0?'warn':e.type==='mono'&&e.stealCooldown>3?'steal':e.type==='mono'&&e.flee>0?'flee':e.state):'death';
  if(e.type==='abeja'&&state==='attack')state='dive';if(e.type==='planta'&&state==='attack')state='stretch';
- let alpha=e.alive?1:Math.min(1,e.deadClock/.2);drawActor(e,e.type,state,Math.abs(e.vx)>1?e.vx<0:e.dir<0,alpha);
+ let alpha=e.alive?1:Math.min(1,e.deadClock/.2);drawActor(e,e.type,state,e.aquatic?e.dir<0:Math.abs(e.vx)>1?e.vx<0:e.dir<0,alpha);
  if(e.warn>0){ctx.fillStyle='#fff0b9';ctx.fillRect(e.x+e.w/2-8,e.y-23,17,19);ctx.fillStyle='#cf5551';ctx.font='bold 18px monospace';ctx.fillText('!',e.x+e.w/2-4,e.y-7)}
  if(e.stolen){sprite('coin','idle',e.x+e.w/2-9,e.y-14,false,1,1,e.clock)}}
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
@@ -1329,10 +1422,24 @@ function drawMagicArc(cx,cy,r,progress,color='#fce88a',alpha=.95){
  }
  ctx.restore();
 }
-function drawPlayer(){if(!player)return;let state='idle';if(player.hp<=0)state='death';else if(player.hitTime>0)state='hurt';else if(player.attackFlash>0)state=player.attackMode||'attack_chancla';else if(player.swimming)state=held.duck?'swim_down':held.jump?'swim_up':Math.abs(player.vx)>12?'swim_move':'swim_idle';else if(!player.grounded)state=player.vy< -300?'jump_start':player.vy<0?'jump_loop':'fall';else if(player.landTime>0)state='land';else if(player.slideTime>0)state='slide';else if(held.duck&&player.grounded)state='crouch';else if(scene===SCENE.DIALOG&&dialog?.lines[dialog.at]?.[0]==='Pipo')state=dialog?.lines[dialog.at]?.[1]==='...'?'frozen':'talk';else if(player.interactAnimUntil>frameClock)state='interact';else if(Math.abs(player.vx)>19)state=player.autoRun?'run_rice':Math.abs(player.vx)<PLAYER_SPEED*.72?'walk':'run';else if(Math.floor(frameClock*1.3)%7===0)state='blink';let alpha=player.invuln>0&&Math.floor(frameClock*16)%2===0?.48:1;drawActor(player,'pipo',state,(player.attackFlash>0?(player.attackDir||player.dir):player.dir)<0,alpha);
+function aquaticPlayerState(p){
+ if(!p.swimming&&p.swimExit<=0)return null;
+ if(p.hp<=0)return 'swim_death';
+ if(p.hitTime>0)return 'swim_hurt';
+ if(p.attackFlash>0)return 'swim_attack';
+ if(p.swimExit>0)return p.swimExit>.12?'swim_exit':'swim_jump';
+ if(p.swimTime<.25)return 'swim_enter';
+ if(p.swimTurn>0)return 'swim_turn';
+ if(held.duck)return 'swim_down';
+ if(held.jump)return 'swim_up';
+ if(Math.abs(p.vx)<12)return 'swim_idle';
+ if(p.powerType==='cafe'&&p.powerTime>0)return 'swim_fast';
+ return p.swimWater&&p.y+24<=p.swimWater.y+5?'swim_surface':'swim_forward';
+}
+function drawPlayer(){if(!player)return;let state='idle';const waterState=aquaticPlayerState(player);if(waterState)state=waterState;else if(player.hp<=0)state='death';else if(player.hitTime>0)state='hurt';else if(player.attackFlash>0)state=player.attackMode||'attack_chancla';else if(!player.grounded)state=player.vy< -300?'jump_start':player.vy<0?'jump_loop':'fall';else if(player.landTime>0)state='land';else if(player.slideTime>0)state='slide';else if(held.duck&&player.grounded)state='crouch';else if(scene===SCENE.DIALOG&&dialog?.lines[dialog.at]?.[0]==='Pipo')state=dialog?.lines[dialog.at]?.[1]==='...'?'frozen':'talk';else if(player.interactAnimUntil>frameClock)state='interact';else if(Math.abs(player.vx)>19)state=player.autoRun?'run_rice':Math.abs(player.vx)<PLAYER_SPEED*.72?'walk':'run';else if(Math.floor(frameClock*1.3)%7===0)state='blink';let alpha=player.invuln>0&&Math.floor(frameClock*16)%2===0?.48:1;drawActor(player,'pipo',state,(player.attackFlash>0?(player.attackDir||player.dir):player.dir)<0,alpha);
  if(player.attackFlash>.19){let life=1-player.attackFlash/.64;drawMagicArc(player.x+24+(player.attackDir||player.dir)*16,player.y+22,28+life*23,life,'#ffe38a',.72)}
  if(player.powerTime>0&&Math.floor(frameClock*10)%3===0){ctx.fillStyle=player.powerType==='cafe'?'#ffe685':player.powerType==='platano'?'#a4e66f':'#79dafa';const a=Math.sin(frameClock*3);ctx.fillRect(player.x+2+Math.round(a*9),player.y-8,4,4);ctx.fillRect(player.x+39-Math.round(a*9),player.y+17,3,3)}
- if(player.powerTime>0){const fx=player.powerType==='cafe'?'spark':player.powerType==='platano'?'leaf_fx':'feather';sprite(fx,'idle',player.x+5,player.y-5,false,1.5,.7,frameClock);}if(player.attackFlash>0&&player.attackMode==='attack_chancla'&&!(save.graphicsMode==='hd'&&pipoAuthored))sprite('chancla','idle',player.x+24+(player.attackDir||player.dir)*20,player.y+7,(player.attackDir||player.dir)<0,1.18,1,frameClock);}
+ if(player.powerTime>0){const fx=player.powerType==='cafe'?'spark':player.powerType==='platano'?'leaf_fx':'feather';sprite(fx,'idle',player.x+5,player.y-5,false,1.5,.7,frameClock);}if(!waterState&&player.attackFlash>0&&player.attackMode==='attack_chancla'&&!(save.graphicsMode==='hd'&&pipoAuthored))sprite('chancla','idle',player.x+24+(player.attackDir||player.dir)*20,player.y+7,(player.attackDir||player.dir)<0,1.18,1,frameClock);}
 function drawEndingCutscene(){
  const c=$('#ending-canvas');if(!c)return;
  const cv=c.getContext('2d');cv.imageSmoothingEnabled=false;
@@ -1353,6 +1460,7 @@ function drawDebugGeometry(){
  for(const p of level.platforms)if(!p.broken&&p.x+p.w>=cam.x&&p.x<=cam.x+W)outline(p,'#86efac');
  for(const w of level.water)if(w.swimmable)outline(w,'#7dd3fc','agua nadable');
  for(const e of level.enemies)if(e.alive&&e.x+e.w>=cam.x&&e.x<=cam.x+W)outline(enemyBody(e),'#fda4af',e.type);
+ for(const e of level.enemies)if(e.aquatic&&aquaticBiteActive(e))outline(aquaticBiteBox(e),'#fb923c','mordida');
  for(const c of level.checkpoints)outline({x:c.x-96,y:c.y-34,w:224,h:90},'#fde047','checkpoint');
  if(level.boss?.alive)outline(level.boss,'#fda4af',level.boss.type);
  outline(player.box(),'#67e8f9','Pipo');
@@ -1365,11 +1473,11 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  if(screenShake>0&&!save.reduceShake&&!save.accessibility.reducedMotion)ctx.translate((Math.random()-.5)*screenShake,(Math.random()-.5)*screenShake);
  drawRiverWater(false);
  for(let p of level.platforms)drawPlatform(p,level.index);
- drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();drawRiverWater(true);drawDebugGeometry();
+ drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();drawRiverWater(true);drawRiverEffects();drawDebugGeometry();
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,get authoredActors(){return ['pipo',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();

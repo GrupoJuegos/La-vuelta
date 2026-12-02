@@ -77,3 +77,18 @@ assert(fs.readFileSync(rel('src/game.js'),'utf8').includes('repairHDAtlas('),'Fa
 assert(html.includes('src/hd_sprites_data.js'),'Falta el cargador de sprites HD de respaldo');
 assert(html.includes('id="game"'),'Falta canvas del juego');
 console.log(`Integridad correcta: ${checked} referencias y recursos esenciales comprobados`);
+
+// Dedicated river atlas must contain all independent aquatic frames with valid indices.
+{
+ const m=parse('assets/hd/river/river-art-v4.json');
+ const {createHash}=await import('node:crypto');const raw=fs.readFileSync(rel(m.file));
+ assert(createHash('sha256').update(raw).digest('hex')===m.sha256,'River atlas checksum mismatch');
+ const sharp=(await import('sharp')).default;
+ const {data,info}=await sharp(raw).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ assert(info.width===m.columns*m.cell&&info.height===m.rows*m.cell,'River atlas grid mismatch');
+ assert(m.frameCount===184&&Object.keys(m.actors.pipo.animations).length===13&&Object.keys(m.actors.cocodrilo.animations).length===13&&Object.keys(m.effects).length===7,'River atlas state coverage');
+ const clips=[...Object.values(m.actors).flatMap(a=>Object.values(a.animations)),...Object.values(m.effects)];
+ for(const a of clips)assert(a.fps>0&&a.frames.length>1&&a.frames.every(i=>Number.isInteger(i)&&i>=0&&i<m.frameCount),'River frame index');
+ for(let f=0;f<m.frameCount;f++){let pixels=0;const x0=(f%m.columns)*m.cell,y0=Math.floor(f/m.columns)*m.cell;for(let y=0;y<m.cell;y++)for(let x=0;x<m.cell;x++)if(data[((y0+y)*info.width+x0+x)*4+3]>35)pixels++;assert(pixels>0,'Empty aquatic frame '+f);}
+ console.log('PASS: 184 aquatic resource cells, SHA-256, 26 actor clips, 7 effect families, all nonempty');
+}

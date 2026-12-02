@@ -73,7 +73,24 @@ try{
  await page.keyboard.down('Space');
  await page.waitForFunction(()=>!window.__PIPO_DEBUG.player.swimming,{timeout:6000});
  await page.keyboard.up('Space');
- report.river={swimming,underwater,surfaceExit:true};
+ const aquaticArt=await page.evaluate(()=>{
+  const g=window.__PIPO_DEBUG,art=g.riverArt,c=document.createElement('canvas');c.width=220;c.height=180;
+  const ctx=c.getContext('2d',{willReadFrequently:true}),bad=[];let samples=0;
+  const old=g.save.graphicsMode;
+  for(const mode of ['hd','classic']){g.save.graphicsMode=mode;for(const [actor,states] of Object.entries(art.actors))for(const state of states)for(const t of [0,.12,.26,.48,.8]){
+   samples++;if(!g.renderActorSample(c,actor,state,t,t>.2)){bad.push(actor+'/'+state+' unavailable');continue}
+   const a=ctx.getImageData(0,0,c.width,c.height).data;let pixels=0,edge=0;
+   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(a[(y*c.width+x)*4+3]>40){pixels++;if(x===0||x===c.width-1||y===0||y===c.height-1)edge++;}
+   if(pixels<8||edge)bad.push(actor+'/'+state+' '+t+' pixels='+pixels+' edge='+edge);
+  }}
+  g.save.graphicsMode=old;return {art,samples,bad};
+ });
+ assert(aquaticArt.art.loaded,'aquatic atlas decoded by Chromium');
+ assert.equal(aquaticArt.art.frameCount,184);
+ assert.equal(aquaticArt.samples,260);
+ assert(!aquaticArt.bad.length,aquaticArt.bad.join('\n'));
+ report.river={swimming,underwater,surfaceExit:true,aquaticArt};
+ console.log('PASS: real aquatic atlas rendering and swim input',JSON.stringify({samples:aquaticArt.samples,frames:aquaticArt.art.frameCount,water:underwater.water}));
  // Restore the complete set of world assets before rendering the actor gallery.
  await page.evaluate(async()=>{await window.__PIPO_DEBUG.launchLevel(4)});
  // The actual game renderer draws samples, including all authored art and clean fallbacks.
