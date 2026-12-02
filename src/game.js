@@ -711,17 +711,17 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
   // Continuous solid banks and a submerged riverbed. The water is a volume, not a pit.
   platform(l,0,464,520,226);platform(l,4160,464,390,226);
   platform(l,520,628,3640,62,'ground',{submerged:true});
-  for(let x=515;x<4170;x+=130){let alt=(Math.floor(x/130)%3)*7;platform(l,x,423-alt,105,20,(Math.floor(x/130)%5===0&&x!==2075)?'moving':'wood',{axis:'x',range:13,speed:1.1});}
-  for(let x=700;x<3900;x+=470){platform(l,x,335,150,18,'ledge');}
+  const structures=[[600,445,115,'log'],[785,439,95,'rock'],[1000,435,105,'rock'],[1360,420,190,'island'],[1740,445,120,'log'],[2040,423,240,'dock'],[2480,437,120,'rock'],[2850,420,190,'island'],[3260,444,115,'log'],[3610,435,110,'rock'],[3950,445,130,'log']];
+  for(const [x,y,w,style] of structures)platform(l,x,y,w,style==='island'?35:style==='rock'?27:20,style==='log'?'moving':style==='rock'?'ledge':'wood',{riverStyle:style,axis:'x',range:style==='log'?11:0,speed:.65});
   const river={x:520,y:464,w:3640,h:164,swimmable:true};l.water.push(river);
   checkpoint(l,1420);checkpoint(l,2910);
   ['cocodrilo','abeja','cocodrilo','abeja','cocodrilo','abeja','cocodrilo','abeja'].forEach((t,i)=>{
-   const x=690+i*450;
+   const x=t==='cocodrilo'?[690,1800,2520,3650][i/2]:[1150,1910,2700,4040][(i-1)/2];
    if(t==='cocodrilo')enemy(l,t,x,river.y+9,{patrol:165,aquatic:true,waterZone:river,homeMin:Math.max(river.x+8,x-165),homeMax:Math.min(river.x+river.w-SIZES.cocodrilo[0]-8,x+165)});
    else enemy(l,t,x,320,{patrol:35});
   });
   npc(l,'pescador',2115,[['Pescador','La radio está en la montaña.'],['Pipo','¿Y cómo tú sabes?'],['Pescador','Porque yo la escuché.'],['Pipo','¿Y por qué no la apagaste?'],['Pescador','Porque yo estaba pescando.']],375);
-  special(l,'cafe',910,155);special(l,'platano',2980,175);special(l,'key',1200,220);special(l,'cd',2740,170);special(l,'empanada',3790,180);
+  pickup(l,'cafe',910,515);pickup(l,'platano',2980,372);pickup(l,'key',1200,540,{secret:true});pickup(l,'cd',2740,560,{secret:true});pickup(l,'empanada',3790,535,{secret:true});
   // Optional submerged coin trails guide the alternate swimming route.
   for(let x=885;x<4010;x+=265){for(let j=0;j<3;j++)pickup(l,'coin',x+j*27,528+((x/265|0)%2)*37,{aquatic:true});}
   l.goal={x:4380,y:395,w:90,h:67,label:'A LA MONTAÑA'};
@@ -736,8 +736,8 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
  }
  // Common coin trails, secret golden coins, and active checkpoint flags.
  const stride=index<2?82:135;
- for(let x=225;x<info.width-185;x+=stride){let support=getSurface(l,x),top=support??(index===3?423:info.floor);if(index===3&&x>510&&x<4170)top=410;if(index===4&&support===null)continue;let y=top-50-(Math.round(x/stride)%4===1?25:0);if(y>30)pickup(l,'coin',x,y);}
- [680,info.width*.49,info.width*.78].forEach((x,i)=>{let yy=getSurface(l,x)||info.floor; if(index===3&&x>510&&x<4170)yy=414;pickup(l,'specialcoin',x,yy-145-i%2*27,{secret:true})});
+ for(let x=225;x<info.width-185;x+=stride){let support=getSurface(l,x),top=support??(index===3?423:info.floor);if(index===3&&x>520&&x<4160){const p=l.platforms.find(p=>p.riverStyle&&x>=p.x+12&&x<=p.x+p.w-12);top=p?p.y:550;}if(index===4&&support===null)continue;let y=top-50-(Math.round(x/stride)%4===1?25:0);if(y>30)pickup(l,'coin',x,y);}
+ [680,info.width*.49,info.width*.78].forEach((x,i)=>{let yy=getSurface(l,x)||info.floor; if(index===3&&x>520&&x<4160)yy=690;pickup(l,'specialcoin',x,yy-145-i%2*27,{secret:true})});
  if(index===4){l.goal.y=(getSurface(l,4410)||815)-80;l.boss.y=(getSurface(l,4250)||815)-100;}
  placeCheckpoints(l);
  return l;
@@ -1310,8 +1310,23 @@ function drawWorldDetails(){
   }
  }
 }
+function drawRiverStructure(p){
+ ctx.save();const {x,y,w,h}=p;
+ if(p.riverStyle==='rock'||p.riverStyle==='island'){
+  ctx.fillStyle='#354f53';ctx.fillRect(x,y+5,w,h-5);ctx.fillStyle='#607b77';ctx.fillRect(x+5,y,w-10,9);
+  for(let j=7;j<w-8;j+=19){ctx.fillStyle='#a2b7a2';ctx.fillRect(x+j,y+7+(j*7)%11,12,3);ctx.fillStyle='#526c68';ctx.fillRect(x+j+3,y+h-7,13,5);}
+  if(p.riverStyle==='island'){ctx.fillStyle='#916446';ctx.fillRect(x+4,y+8,w-8,h-10);ctx.fillStyle='#79b95c';ctx.fillRect(x,y,w,6);ctx.fillStyle='#abd47a';ctx.fillRect(x+4,y,w-8,2);}
+ }else{
+  ctx.fillStyle='#3c3029';ctx.fillRect(x,y+3,w,h-3);ctx.fillStyle='#b37b46';ctx.fillRect(x+3,y,w-6,h-5);ctx.fillStyle='#efbd72';ctx.fillRect(x+5,y+1,w-10,3);
+  for(let j=10;j<w-8;j+=18){ctx.fillStyle='#6c452e';ctx.fillRect(x+j,y+5,3,h-8);ctx.fillStyle='#df9e59';ctx.fillRect(x+j+5,y+7,8,2);}
+  if(p.riverStyle==='log'){ctx.fillStyle='#704a31';ctx.fillRect(x,y+4,8,h-8);ctx.fillStyle='#d49b65';ctx.fillRect(x+2,y+6,4,h-12);}
+  if(p.riverStyle==='dock'){ctx.fillStyle='#69442f';for(const px of [x+12,x+w-18])ctx.fillRect(px,y+h-2,9,65);}
+ }
+ ctx.restore();
+}
 function drawPlatform(p,id){
  if(p.broken)return;if(p.x+p.w<cam.x-40||p.x>cam.x+W+40||p.y+p.h<cam.y-90||p.y>cam.y+H+50)return;
+ if(p.riverStyle){drawRiverStructure(p);return;}
  const tile=tileSprites[['pueblo','colmado','monte','rio','montana'][id]];
  const narrow=p.kind!=='ground',upper=p.kind==='fragile'?2:p.kind==='moving'?10:narrow?3:0,lower=p.kind==='ground'?1:3;
  // Cave silhouettes immediately beneath ledges, strongly emphasizing platform depth.
