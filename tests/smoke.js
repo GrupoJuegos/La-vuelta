@@ -32,6 +32,19 @@ setTimeout(()=>{
  assert.equal(g.resolveAnimation('cangrejo','warn'),'hide','warning maps to authored pose');
  console.log('PASS: all actor dimensions and explicit animation aliases');
  assert.equal(g.animationSource,'complete-sheets');
+ const enemyAtlas=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/enemies-authored-v3.json'),'utf8'));
+ assert.equal(enemyAtlas.frameCount,71);
+ assert.equal(Object.keys(enemyAtlas.actors).length,6);
+ for(const [name,actor] of Object.entries(enemyAtlas.actors)){
+  for(const state of g.artCoverage[name].states){
+   assert(actor.animations[state]?.length>0,name+'/'+state+' authored poses');
+   for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)),name+'/'+state+' frame stays in state');
+  }
+ }
+ assert.equal(g.combatFrame('perro','death',100),25);
+ assert(g.combatArt.some(a=>a.poses===71&&a.states===43));
+ console.log('PASS: six authored enemy sets, valid animation indices and terminal poses');
+
  const actor={};
  assert.equal(g.animationTime(actor,'motorista','warn',10),0);
  assert.equal(g.animationTime(actor,'motorista','accelerate',10.2).toFixed(2),'0.20','aliases must not restart the same clip');

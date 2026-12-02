@@ -364,6 +364,51 @@ function drawNPCAuthored(context,name,state,center,bottom,flip,scale,alpha,clock
  context.drawImage(npcAuthored,f%m.columns*m.frameWidth,Math.floor(f/m.columns)*m.frameHeight,m.frameWidth,m.frameHeight,-m.pivots[f]*k,-m.anchorY*k,m.frameWidth*k,m.frameHeight*k);
  context.restore();return true;
 }
+// Actor-local reference atlases: use the same artwork throughout every state.
+const ENEMY_AUTHORED={"file":"assets/hd/enemies-authored-v3.webp","frameWidth":160,"frameHeight":128,"columns":8,"anchorX":80,"anchorY":120,"frameCount":71,"actors":{"gallina":{"idleHeight":71,"animations":{"idle":[0,1,2],"walk":[3,4,5],"run":[6,7],"warn":[8],"attack":[9,10],"flee":[6,7],"hurt":[11],"death":[12]}},"perro":{"idleHeight":66,"animations":{"idle":[13,14,15],"run":[16,17,18],"accelerate":[19,20],"jump":[21],"attack":[22],"crash":[23],"hurt":[24],"death":[25]}},"mono":{"idleHeight":75,"animations":{"idle":[26,27,28],"walk":[29,30,31],"run":[32,33],"jump":[34],"steal":[35],"flee":[36],"hurt":[37],"drop":[38],"death":[39]}},"abeja":{"idleHeight":52,"animations":{"idle":[40,41,42],"run":[43,44,45],"dive":[46,47],"attack":[48],"hurt":[49],"death":[50]}},"planta":{"idleHeight":71,"animations":{"idle":[51,52,53],"stretch":[54],"run":[55,56,57],"attack":[58,59],"hurt":[60],"death":[61]}},"roca":{"idleHeight":71,"animations":{"idle":[62,63],"warn":[64],"run":[65,66],"attack":[67,68],"death":[70],"hurt":[69]}}}};
+const combatDefinitions=[ENEMY_AUTHORED];
+const combatImages=new Map(),combatLoads=new Map();
+function combatDefinition(name){return combatDefinitions.find(m=>Object.hasOwn(m.actors,name))}
+function validateCombatAtlas(m){
+ if(!Number.isInteger(m.frameCount)||m.frameCount<=0||!Number.isInteger(m.columns)||m.columns<=0||m.frameWidth<=0||m.frameHeight<=0)return false;
+ return Object.entries(m.actors).every(([name,actor])=>{
+  const native=manifest[name]?.animations;if(!native||!(actor.idleHeight>0))return false;
+  return Object.keys(native).every(state=>Array.isArray(actor.animations[state])&&actor.animations[state].length>0&&actor.animations[state].every(i=>Number.isInteger(i)&&i>=0&&i<m.frameCount));
+ });
+}
+function loadCombatAuthored(m){
+ if(combatImages.has(m.file))return Promise.resolve(combatImages.get(m.file));
+ if(combatLoads.has(m.file))return combatLoads.get(m.file);
+ const task=(async()=>{
+  if(!validateCombatAtlas(m))return null;
+  try{
+   const image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Atlas de combate no disponible'));im.src=m.file;});
+   if(image.naturalWidth!==m.columns*m.frameWidth||image.naturalHeight!==Math.ceil(m.frameCount/m.columns)*m.frameHeight)return null;
+   combatImages.set(m.file,image);return image;
+  }catch(error){console.warn('Combate: se conservan hojas originales completas',error);return null}
+ })();
+ combatLoads.set(m.file,task);return task;
+}
+function combatFrame(name,state,clock){
+ const m=combatDefinition(name),resolved=resolveAnimation(name,state),a=manifest[name]?.animations[resolved],frames=m?.actors[name]?.animations[resolved];
+ if(!a||!frames?.length)return null;
+ const elapsed=Math.max(0,clock),duration=a.frames/a.fps;
+ const step=a.loop===false?Math.min(frames.length-1,Math.floor(elapsed/duration*frames.length)):Math.floor(elapsed*Math.max(4,a.fps*frames.length/a.frames))%frames.length;
+ return frames[step];
+}
+function drawCombatAuthored(context,name,state,center,bottom,flip,scale,alpha,clock){
+ if(save.graphicsMode!=='hd')return false;
+ const m=combatDefinition(name),im=m&&combatImages.get(m.file);
+ if(!im)return false;
+ const f=combatFrame(name,state,clock),actor=m.actors[name],metric=VISUAL_METRICS[name];
+ if(!Number.isInteger(f)||!metric)return false;
+ const k=metric.targetVisibleHeight/actor.idleHeight*scale/metric.scale,pivot=m.pivots?.[f]??m.anchorX;
+ context.save();context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));
+ // Native combat strips face left; selected reference poses face right.
+ if(!flip)context.scale(-1,1);
+ context.drawImage(im,f%m.columns*m.frameWidth,Math.floor(f/m.columns)*m.frameHeight,m.frameWidth,m.frameHeight,-pivot*k,-m.anchorY*k,m.frameWidth*k,m.frameHeight*k);
+ context.restore();return true;
+}
 let pipoAuthored=null,pipoAuthoredLoad=null;
 function loadPipoAuthored(){
  if(pipoAuthored)return Promise.resolve(pipoAuthored);
@@ -394,7 +439,7 @@ async function reloadActorResolution(){
  // Swap complete sheets atomically; leave the current drawable image in
  // place while decoding the new one, even if a request fails.
  const desired=save.graphicsMode;
- if(desired==='hd')await Promise.all([loadPipoAuthored(),loadNPCAuthored()]);
+ if(desired==='hd')await Promise.all([loadPipoAuthored(),loadNPCAuthored(),...combatDefinitions.map(loadCombatAuthored)]);
  const names=Object.keys(sprites).filter(n=>window.PIPO_ANIMATION_2X?.includes(n));
  await Promise.all(names.map(async name=>{
   const original=window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png';
@@ -425,6 +470,7 @@ function worldAssetTasks(index){
  const names=[...new Set([...COMMON_SPRITES,...WORLD_SPRITES[index]])];
  const tasks=[...names.map(loadSpriteAsset),loadTileAsset(index),loadBackgroundAsset(index)];
  if(save.graphicsMode==='hd'&&names.some(name=>NPC_AUTHORED.actors[name]))tasks.push(loadNPCAuthored());
+ if(save.graphicsMode==='hd')for(const m of combatDefinitions)if(names.some(name=>Object.hasOwn(m.actors,name)))tasks.push(loadCombatAuthored(m));
  // Concept art is never mixed with an actor's complete animation sheet.
  return tasks;
 }
@@ -484,6 +530,7 @@ function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  let img=sprites[name],m=manifest[name];if(!m)return;
  if(name==='pipo'&&drawPipoAuthored(ctx,state,x+m.frameWidth*scale*.5,y+m.frameHeight*scale,flip,scale,alpha,clock))return;
  if(drawNPCAuthored(ctx,name,state,x+m.frameWidth*scale*.5,y+m.frameHeight*scale,flip,scale,alpha,clock))return;
+ if(drawCombatAuthored(ctx,name,state,x+m.frameWidth*scale*.5,y+m.frameHeight*scale,flip,scale,alpha,clock))return;
  if(!img)return;
  const data=m.animations[resolveAnimation(name,state)]||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight,k=nativeRatio(name);if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww*k,data.row*hh*k,ww*k,hh*k,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww*k,data.row*hh*k,ww*k,hh*k,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
 function animationTime(entity,name,state,clock=frameClock){
@@ -1193,7 +1240,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
