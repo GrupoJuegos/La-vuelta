@@ -115,48 +115,52 @@ try{
  const campaign=await browser.newPage({viewport:{width:1280,height:800}});observe(campaign);
  await menu(campaign);await campaign.locator('[data-do=play]').first().click();await campaign.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));await dismissDialogue(campaign);
  for(let world=0;world<5;world++){
-  let record=await campaign.evaluate(()=>{
-   const g=window.__PIPO_DEBUG;let maxX=0,attempts=0,lastJump=-100,jumpUntil=0,held=new Set(),prev=0,stall=0;
-   const key=(code,on)=>{if(on===held.has(code))return;if(on)held.add(code);else held.delete(code);window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true,cancelable:true}))};
-   const taps=code=>{key(code,true);key(code,false)};
-   for(let i=0;i<14000;i++){
-    if(g.scene==='dialogue'){taps('KeyE');g.tick(1/60);continue}
-    if(g.scene==='gameover'){
-     for(const c of [...held])key(c,false);attempts++;
-     if(attempts>=5)break;
-     document.querySelector('[data-do=retry]')?.click();
-     if(g.scene==='loading')break;continue;
-    }
-    if(g.scene!=='play')break;
-    const p=g.player,l=g.level,b=l.boss;
-    maxX=Math.max(maxX,p.x);
-    const bossNear=b?.alive&&Math.abs(p.x-b.x)<300;
-    let dir=1,wantJump=false;
-    if(bossNear){
-     const target=b.x-63;
-     dir=p.x<target-5?1:p.x>target+5?-1:0;
-     // Remain just outside the boss body; attack toward its center.
-     if(Math.abs(p.x-target)<16&&p.dir!==1)dir=1;
-     const projectile=g.projectiles.some(o=>o.own==='enemy'&&Math.abs(o.x-p.x)<65&&Math.abs(o.y-p.y)<55);
-     wantJump=projectile&&b.invuln>.1;
-     if(p.attackCd<=0&&p.dir===1&&p.x+89>b.x&&p.x+37<b.x+b.w&&p.y+48>b.y)taps('KeyZ');
-    }else{
-     const obstacle=l.platforms.some(q=>!q.broken&&!q.oneway&&q.x>p.x+26&&q.x<p.x+117&&q.y<p.y+37&&q.y>p.y-115);
-     const ledge=p.on&&p.on.x+p.on.w-p.x<105&&p.on.x+p.on.w<l.info.width-20;
-     const enemy=l.enemies.some(e=>e.alive&&e.x-p.x>22&&e.x-p.x<105&&Math.abs(e.y-p.y)<65);
-     if(p.attackCd<=0)taps('KeyZ');
+  const attempts=[];let record=null;
+  // Retry through the real menu and await asynchronous resource loading.
+  for(let attempt=0;attempt<9;attempt++){
+   record=await campaign.evaluate(()=>{
+    const g=window.__PIPO_DEBUG;let maxX=0,lastJump=-100,jumpUntil=0,held=new Set(),prev=0,stall=0,minHp=6;
+    const key=(code,on)=>{if(on===held.has(code))return;if(on)held.add(code);else held.delete(code);window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true,cancelable:true}))};
+    const tap=code=>{key(code,true);key(code,false)};
+    for(let i=0;i<16000;i++){
+     if(g.scene==='dialogue'){tap('KeyE');g.tick(1/60);continue}
+     if(g.scene!=='play')break;
+     const p=g.player,l=g.level,b=l.boss;minHp=Math.min(minHp,p.hp);
+     maxX=Math.max(maxX,p.x);
+     const obstacle=l.platforms.some(q=>!q.broken&&!q.oneway&&q.x>p.x+24&&q.x<p.x+114&&q.y<p.y+37&&q.y>p.y-135);
+     const ledge=p.on&&p.on.x+p.on.w-p.x<90&&p.on.x+p.on.w<l.info.width-20;
+     const nearbyEnemy=l.enemies.some(e=>e.alive&&e.x-p.x>18&&e.x-p.x<110&&Math.abs(e.y-p.y)<75);
+     const projectile=g.projectiles.some(o=>o.own==='enemy'&&Math.abs(o.x-p.x)<80&&Math.abs(o.y-p.y)<60);
      if(i%30===0){stall=Math.abs(p.x-prev)<2?stall+1:0;prev=p.x}
-     wantJump=obstacle||ledge||enemy||stall>1||i-lastJump>62;
+     const bossNear=b?.alive&&Math.abs(p.x-b.x)<300;
+     let dir=1,wantJump=obstacle||ledge||nearbyEnemy||projectile;
+     if(bossNear){
+      const target=b.x-63;
+      dir=p.x<target-5?1:p.x>target+5?-1:0;
+      if(Math.abs(p.x-target)<16&&p.dir!==1)dir=1;
+      // Don't disable step-climbing while approaching the high mountain arena.
+      if(p.x<target-20&&stall>1)wantJump=true;
+      if(p.attackCd<=0&&p.dir===1&&p.x+89>b.x&&p.x+37<b.x+b.w&&p.y+48>b.y&&p.y+9<b.y+b.h)tap('KeyZ');
+     }else{
+      if(p.attackCd<=0)tap('KeyZ');
+      wantJump=wantJump||stall>1||i-lastJump>62;
+     }
+     key('ArrowRight',dir===1);key('ArrowLeft',dir===-1);
+     if(wantJump&&p.grounded&&i-lastJump>16){key('Space',false);key('Space',true);lastJump=i;jumpUntil=i+34}
+     if(i>=jumpUntil)key('Space',false);
+     g.tick(1/60);
     }
-    key('ArrowRight',dir===1);key('ArrowLeft',dir===-1);
-    if(wantJump&&p.grounded&&i-lastJump>16){key('Space',false);key('Space',true);lastJump=i;jumpUntil=i+33}
-    if(i>=jumpUntil)key('Space',false);
-    g.tick(1/60);
+    for(const c of [...held])key(c,false);
+    return {world:g.world,scene:g.scene,maxX:Math.round(maxX),minHp,checkpoint:g.save.checkpoints[g.world]??null,bossHp:g.level?.boss?.hp??null,completed:[...g.save.completed],position:g.player?{x:Math.round(g.player.x),y:Math.round(g.player.y),hp:g.player.hp}:null};
+   });
+   attempts.push(record);
+   if(record.scene==='gameover'&&attempt<8){
+    await campaign.locator('[data-do=retry]').click();await campaign.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));await dismissDialogue(campaign);continue;
    }
-   for(const c of [...held])key(c,false);
-   return {world:g.world,scene:g.scene,maxX:Math.round(maxX),attempts,checkpoint:g.save.checkpoints[g.world]??null,bossHp:g.level?.boss?.hp??null,completed:[...g.save.completed]};
-  });
-  report.campaign.push(record);await campaign.screenshot({path:path.join(qa,'campaign-'+(world+1)+'.png')});
+   break;
+  }
+  report.campaign.push({...record,attempts:attempts.length-1,history:attempts});
+  await campaign.screenshot({path:path.join(qa,'campaign-'+(world+1)+'.png')});
   if(record.scene==='cleared'){await campaign.locator('[data-do=next]').click();await campaign.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));await dismissDialogue(campaign)}
   else if(record.scene==='ending'){break}
   else break;
@@ -164,7 +168,10 @@ try{
  await campaign.close();
  assert.equal(report.errors.length,0,report.errors.join('\n'));
  assert.equal(report.network.length,0,report.network.join('\n'));
- console.log('PASS: browser visual QA',JSON.stringify({actors:report.visual.actors,states:art.results.hd.states,samples:art.results.hd.samples+art.results.classic.samples,mobile:report.controls.length,worlds:report.worlds.length,campaign:report.campaign}));
+ console.log('PASS: browser visual QA',JSON.stringify({actors:report.visual.actors,states:art.results.hd.states,samples:art.results.hd.samples+art.results.classic.samples,mobile:report.controls.length,worlds:report.worlds.length,campaign:report.campaign.map(({history,...r})=>r)}));
+ assert.equal(report.campaign.length,5,'campaign reached all five worlds');
+ assert.equal(report.campaign.at(-1).scene,'ending','campaign reached the actual ending using input only');
+ assert.deepEqual(report.campaign.at(-1).completed,[0,1,2,3,4]);
 }finally{
  fs.writeFileSync(path.join(qa,'report.json'),JSON.stringify(report,null,2));
  await browser.close();await new Promise(resolve=>server.close(resolve));
