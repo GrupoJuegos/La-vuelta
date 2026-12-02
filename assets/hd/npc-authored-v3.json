@@ -1,0 +1,354 @@
+{
+  "file": "assets/hd/npc-authored-v3.webp",
+  "frameWidth": 160,
+  "frameHeight": 116,
+  "anchorX": 80,
+  "anchorY": 110,
+  "columns": 8,
+  "frameCount": 82,
+  "actors": {
+    "mama": {
+      "idleHeight": 97,
+      "animations": {
+        "idle": [
+          0,
+          4,
+          0
+        ],
+        "breathe": [
+          0,
+          1,
+          2,
+          0
+        ],
+        "talk": [
+          5,
+          6,
+          5,
+          7
+        ],
+        "point": [
+          5,
+          6
+        ],
+        "call_out": [
+          7,
+          8,
+          7
+        ],
+        "arms_crossed": [
+          3,
+          9,
+          10
+        ],
+        "scold": [
+          11,
+          12,
+          10,
+          11
+        ],
+        "surprised": [
+          13,
+          14,
+          13
+        ],
+        "frozen": [
+          0
+        ]
+      },
+      "source": "dominican_npc_pixel_art_sprite_sheet.png"
+    },
+    "dueno": {
+      "idleHeight": 93,
+      "animations": {
+        "idle": [
+          15,
+          16,
+          21
+        ],
+        "restock": [
+          21,
+          25,
+          24,
+          25
+        ],
+        "run": [
+          17,
+          18,
+          17,
+          18
+        ],
+        "slip": [
+          18,
+          19,
+          20
+        ],
+        "talk": [
+          22,
+          23,
+          24,
+          22
+        ],
+        "interact": [
+          23,
+          24
+        ],
+        "panic": [
+          26,
+          27,
+          26
+        ],
+        "recover": [
+          20,
+          28,
+          15
+        ]
+      },
+      "source": "dominican_npc_pixel_art_sprite_sheet.png"
+    },
+    "pescador": {
+      "idleHeight": 96,
+      "animations": {
+        "idle": [
+          29,
+          30,
+          34
+        ],
+        "cast": [
+          31,
+          32,
+          33
+        ],
+        "line_tension": [
+          32,
+          33,
+          32
+        ],
+        "reel": [
+          33,
+          32,
+          37
+        ],
+        "talk": [
+          35,
+          36,
+          35
+        ],
+        "interact": [
+          34,
+          35,
+          36
+        ],
+        "shrug": [
+          38,
+          39,
+          38
+        ],
+        "laugh": [
+          40,
+          41,
+          40
+        ]
+      },
+      "source": "dominican_npc_pixel_art_sprite_sheet.png"
+    },
+    "vendedor": {
+      "idleHeight": 97,
+      "animations": {
+        "idle": [
+          42,
+          43,
+          47
+        ],
+        "walk": [
+          44,
+          45,
+          46,
+          45
+        ],
+        "talk": [
+          47,
+          48,
+          49,
+          48
+        ],
+        "scared": [
+          50,
+          51,
+          50
+        ],
+        "run": [
+          52,
+          53,
+          54,
+          53
+        ],
+        "flee": [
+          53,
+          54,
+          55,
+          56
+        ]
+      },
+      "source": "dominican_npc_pixel_art_sprite_sheet.png"
+    },
+    "vecino": {
+      "idleHeight": 97,
+      "animations": {
+        "idle": [
+          57,
+          58,
+          62
+        ],
+        "walk": [
+          59,
+          60,
+          61,
+          60
+        ],
+        "talk": [
+          62,
+          63,
+          62
+        ],
+        "scared": [
+          64,
+          65,
+          66
+        ],
+        "run": [
+          67,
+          68,
+          69,
+          68
+        ],
+        "celebrate": [
+          70,
+          71,
+          72,
+          71
+        ]
+      },
+      "source": "dominican_npc_pixel_art_sprite_sheet.png"
+    },
+    "gato": {
+      "idleHeight": 58,
+      "animations": {
+        "idle": [
+          73,
+          74,
+          73
+        ],
+        "awaken": [
+          74,
+          75,
+          76
+        ],
+        "look": [
+          76,
+          77,
+          76
+        ],
+        "attack": [
+          77,
+          78,
+          79,
+          77
+        ],
+        "hurt": [
+          80,
+          76
+        ],
+        "death": [
+          80,
+          81
+        ]
+      },
+      "source": "dominican_npc_pixel_art_sprite_sheet.png"
+    }
+  },
+  "pivots": [
+    80.4,
+    80.3,
+    80,
+    80,
+    80,
+    80.3,
+    79.6,
+    80.3,
+    80.3,
+    79.7,
+    80,
+    80.3,
+    79.5,
+    79.9,
+    79.9,
+    79.6,
+    79.6,
+    80,
+    80,
+    79.9,
+    80,
+    79.9,
+    80.3,
+    80.1,
+    79.9,
+    79.8,
+    80.4,
+    80.4,
+    80.4,
+    79.7,
+    79.7,
+    62,
+    67.2,
+    70.2,
+    80.1,
+    80.2,
+    79.6,
+    80.3,
+    80.5,
+    79.7,
+    79.8,
+    80.2,
+    79.8,
+    79.6,
+    79.6,
+    79.8,
+    79.8,
+    80.3,
+    80.1,
+    80.1,
+    79.6,
+    80.1,
+    79.6,
+    80.3,
+    79.6,
+    79.6,
+    80.3,
+    79.6,
+    79.6,
+    80.2,
+    80.2,
+    80.1,
+    79.5,
+    80.1,
+    80,
+    80.1,
+    80.4,
+    79.8,
+    80.2,
+    80.5,
+    80.1,
+    79.6,
+    79.5,
+    80.5,
+    80,
+    80.5,
+    80,
+    80,
+    80.5,
+    80.5,
+    80,
+    80
+  ]
+}
