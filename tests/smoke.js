@@ -31,6 +31,13 @@ setTimeout(()=>{
  assert.equal(g.resolveAnimation('motorista','warn'),'accelerate','warning maps to authored pose');
  assert.equal(g.resolveAnimation('cangrejo','warn'),'hide','warning maps to authored pose');
  console.log('PASS: all actor dimensions and explicit animation aliases');
+ assert.equal(g.animationSource,'complete-sheets');
+ const actor={};
+ assert.equal(g.animationTime(actor,'motorista','warn',10),0);
+ assert.equal(g.animationTime(actor,'motorista','accelerate',10.2).toFixed(2),'0.20','aliases must not restart the same clip');
+ assert.equal(g.animationTime(actor,'motorista','run',11),0,'new clip restarts once');
+ console.log('PASS: animation source consistency and resolved-state transitions');
+
  // Accessibility settings are persisted, can be toggled, and preserve saved progress.
  assert.equal(g.save.accessibility.assistJump,false);
  assert.equal(g.save.accessibility.highContrast,false);
@@ -161,6 +168,19 @@ setTimeout(()=>{
  g.player.attackFlash=.5;g.player.attackHitDone=false;g.player.y=g.level.info.height+85;
  g.tick(1/60);assert.equal(g.player.attackHitDone,true,'fall cancels old attack');assert.equal(g.player.attackFlash,0);
  console.log('PASS: mountain checkpoint migration, hitbox geometry and respawn input cleanup');
+
+ // Direction and action must be latched for the entire attack clip.
+ delete g.save.checkpoints[0];g.startLevel(0);
+ const pipo=g.player;pipo.dir=1;pipo.attack();
+ assert.equal(pipo.attackMode,'attack_chancla');
+ pipo.dir=-1;
+ assert.equal(g.collisionGeometry.attack.x,pipo.x+30,'turning cannot reverse a pending strike');
+ pipo.hurt(1);
+ assert.equal(pipo.attackHitDone,true,'hurt interrupts pending strike');
+ assert.equal(pipo.attackFlash,0);
+ pipo.attackCd=0;pipo.attack();
+ assert.equal(pipo.attackFlash,0,'hurt state prevents a new strike');
+ console.log('PASS: latched attack direction and damage interruption');
  // Motorbike warning must expire into an actual charge.
  delete g.save.checkpoints[0];g.startLevel(0);
  const motor=g.level.enemies.find(e=>e.type==='motorista');assert(motor);
