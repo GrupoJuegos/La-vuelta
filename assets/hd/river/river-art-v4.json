@@ -1,0 +1,435 @@
+{
+  "version": 4,
+  "file": "assets/hd/river/river-art-v4.webp",
+  "cell": 112,
+  "columns": 12,
+  "actors": {
+    "pipo": {
+      "scale": 0.66,
+      "anchor": [
+        56,
+        56
+      ],
+      "animations": {
+        "swim_enter": {
+          "frames": [
+            32,
+            33,
+            34,
+            35
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "swim_idle": {
+          "frames": [
+            8,
+            9,
+            10,
+            11,
+            10,
+            9
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "swim_forward": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 12,
+          "loop": true
+        },
+        "swim_fast": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 17,
+          "loop": true
+        },
+        "swim_up": {
+          "frames": [
+            12,
+            13,
+            14,
+            15,
+            36,
+            37
+          ],
+          "fps": 10,
+          "loop": true
+        },
+        "swim_down": {
+          "frames": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 12,
+          "loop": true
+        },
+        "swim_surface": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 11,
+          "loop": true
+        },
+        "swim_turn": {
+          "frames": [
+            0,
+            8,
+            11,
+            1
+          ],
+          "fps": 14,
+          "loop": false
+        },
+        "swim_exit": {
+          "frames": [
+            36,
+            37,
+            38,
+            39
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "swim_jump": {
+          "frames": [
+            36,
+            37,
+            38,
+            39
+          ],
+          "fps": 13,
+          "loop": false
+        },
+        "swim_attack": {
+          "frames": [
+            40,
+            41,
+            42,
+            43
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "swim_hurt": {
+          "frames": [
+            44,
+            45
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "swim_death": {
+          "frames": [
+            44,
+            45,
+            46,
+            47
+          ],
+          "fps": 6,
+          "loop": false
+        }
+      }
+    },
+    "cocodrilo": {
+      "scale": 0.77,
+      "anchor": [
+        56,
+        56
+      ],
+      "animations": {
+        "water_idle": {
+          "frames": [
+            48,
+            49,
+            50,
+            51,
+            52,
+            53
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "water_patrol": {
+          "frames": [
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61
+          ],
+          "fps": 11,
+          "loop": true
+        },
+        "water_swim": {
+          "frames": [
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69
+          ],
+          "fps": 14,
+          "loop": true
+        },
+        "water_turn": {
+          "frames": [
+            70,
+            71,
+            72,
+            73
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "water_submerge": {
+          "frames": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "water_emerge": {
+          "frames": [
+            80,
+            81,
+            82,
+            83,
+            84,
+            85
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "water_detect": {
+          "frames": [
+            86,
+            87,
+            88,
+            89
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "water_warn": {
+          "frames": [
+            90,
+            91,
+            92,
+            93,
+            94,
+            95
+          ],
+          "fps": 14,
+          "loop": false
+        },
+        "water_charge": {
+          "frames": [
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103
+          ],
+          "fps": 15,
+          "loop": false
+        },
+        "water_bite": {
+          "frames": [
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111
+          ],
+          "fps": 15,
+          "loop": false
+        },
+        "water_recover": {
+          "frames": [
+            112,
+            113,
+            114,
+            115,
+            116
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "water_hurt": {
+          "frames": [
+            117,
+            118,
+            119,
+            120,
+            121
+          ],
+          "fps": 11,
+          "loop": false
+        },
+        "water_death": {
+          "frames": [
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            129
+          ],
+          "fps": 8,
+          "loop": false
+        }
+      }
+    }
+  },
+  "effects": {
+    "surface": {
+      "frames": [
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "splash": {
+      "frames": [
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "wake": {
+      "frames": [
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "bubble": {
+      "frames": [
+        158,
+        159,
+        160,
+        161,
+        162,
+        163
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "current": {
+      "frames": [
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "plant": {
+      "frames": [
+        172,
+        173,
+        174,
+        175,
+        176,
+        177
+      ],
+      "fps": 5,
+      "loop": true
+    },
+    "fish": {
+      "frames": [
+        178,
+        179,
+        180,
+        181,
+        182,
+        183
+      ],
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "frameCount": 184,
+  "rows": 16,
+  "sha256": "0d0d67238dc03314cf538e8e2739be63bd5966b84945e71a5b71e88484e467d8"
+}
