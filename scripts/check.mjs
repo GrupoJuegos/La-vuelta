@@ -49,7 +49,7 @@ for(const [file,minSize] of [['assets/hd/characters.webp',100000],['assets/hd/co
  checked++;
 }
 // Check actual atlas dimensions, complete state coverage and frame bounds.
-const combatAtlasFiles=['enemies-authored-v3'];
+const combatAtlasFiles=['enemies-authored-v3','bosses-authored-v3'];
 for(const key of combatAtlasFiles){
  const m=parse('assets/hd/'+key+'.json'),data=fs.readFileSync(rel(m.file));
  assert(data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP','WebP de combate inválido');

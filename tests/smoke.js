@@ -44,6 +44,20 @@ setTimeout(()=>{
  assert.equal(g.combatFrame('perro','death',100),25);
  assert(g.combatArt.some(a=>a.poses===71&&a.states===43));
  console.log('PASS: six authored enemy sets, valid animation indices and terminal poses');
+ const bossAtlas=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/bosses-authored-v3.json'),'utf8'));
+ assert.equal(bossAtlas.frameCount,175);
+ assert.equal(Object.keys(bossAtlas.actors).length,4);
+ for(const [name,actor] of Object.entries(bossAtlas.actors)){
+  for(const state of g.artCoverage[name].states){
+   assert(actor.animations[state]?.length>=3,name+'/'+state+' must have multiple selected poses');
+   for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)),name+'/'+state+' frame stays in state');
+  }
+ }
+ assert.equal(g.combatFrame('gallinagigante','death',100),50);
+ assert.equal(g.combatFrame('radioloco','death',100),100);
+ assert(g.combatArt.some(a=>a.poses===175&&a.states===37));
+ console.log('PASS: four large actor atlases, complete multi-pose state coverage');
+
 
  const actor={};
  assert.equal(g.animationTime(actor,'motorista','warn',10),0);

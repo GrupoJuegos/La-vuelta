@@ -366,7 +366,8 @@ function drawNPCAuthored(context,name,state,center,bottom,flip,scale,alpha,clock
 }
 // Actor-local reference atlases: use the same artwork throughout every state.
 const ENEMY_AUTHORED={"file":"assets/hd/enemies-authored-v3.webp","frameWidth":160,"frameHeight":128,"columns":8,"anchorX":80,"anchorY":120,"frameCount":71,"actors":{"gallina":{"idleHeight":71,"animations":{"idle":[0,1,2],"walk":[3,4,5],"run":[6,7],"warn":[8],"attack":[9,10],"flee":[6,7],"hurt":[11],"death":[12]}},"perro":{"idleHeight":66,"animations":{"idle":[13,14,15],"run":[16,17,18],"accelerate":[19,20],"jump":[21],"attack":[22],"crash":[23],"hurt":[24],"death":[25]}},"mono":{"idleHeight":75,"animations":{"idle":[26,27,28],"walk":[29,30,31],"run":[32,33],"jump":[34],"steal":[35],"flee":[36],"hurt":[37],"drop":[38],"death":[39]}},"abeja":{"idleHeight":52,"animations":{"idle":[40,41,42],"run":[43,44,45],"dive":[46,47],"attack":[48],"hurt":[49],"death":[50]}},"planta":{"idleHeight":71,"animations":{"idle":[51,52,53],"stretch":[54],"run":[55,56,57],"attack":[58,59],"hurt":[60],"death":[61]}},"roca":{"idleHeight":71,"animations":{"idle":[62,63],"warn":[64],"run":[65,66],"attack":[67,68],"death":[70],"hurt":[69]}}}};
-const combatDefinitions=[ENEMY_AUTHORED];
+const BOSS_AUTHORED={"file":"assets/hd/bosses-authored-v3.webp","frameWidth":224,"frameHeight":160,"anchorX":112,"anchorY":152,"columns":8,"frameCount":175,"actors":{"gallinagigante":{"idleHeight":97,"animations":{"idle":[0,1,2],"run":[3,4,5,6,7,8],"warn":[9,10,11,12],"attack":[13,14,15,16,17],"jump":[18,19,20,21,22,23,24],"land":[25,26,27,28],"eggs":[29,30,31],"hurt":[32,33,34,35],"phase":[36,37,38,39,40,41,42],"death":[43,44,45,46,47,48,49,50]},"source":"caribbean_pixel_boss_animation_sheet.png"},"radioloco":{"idleHeight":96,"animations":{"idle":[51,52,53],"laugh":[54,55,56],"talk":[57,58,59,60,61],"bananas":[62,63,64],"summon":[65,66,67,68],"gravity":[69,70,71,72],"vanish":[73,74,75,76],"sound":[77,78,79,80],"autorun":[81,82,83],"warn":[84,85,86],"attack":[87,88,89,90],"hurt":[91,92,93],"phase":[94,95,96,97],"death":[98,99,100]},"source":"caribbean_pixel_boss_animation_sheet.png"},"monogigante":{"idleHeight":96,"animations":{"idle":[101,102,103],"run":[104,105,106,107,108],"ground_slam":[109,110,111,112,113],"jump":[114,115,116,117,118],"attack":[119,120,121,122,123],"hurt":[124,125,126,127],"death":[128,129,130,131,132,133]},"source":"caribbean_pixel_boss_animation_sheet.png"},"abejagigante":{"idleHeight":89,"animations":{"idle":[134,135,136,137,138,139],"run":[140,141,142,143,144],"warn":[145,146,147,148],"attack":[149,150,151,152,153,154,155,156,157],"hurt":[158,159,160,161,162,163,164],"death":[165,166,167,168,169,170,171,172,173,174]},"source":"caribbean_pixel_boss_animation_sheet.png"}}};
+const combatDefinitions=[ENEMY_AUTHORED,BOSS_AUTHORED];
 const combatImages=new Map(),combatLoads=new Map();
 function combatDefinition(name){return combatDefinitions.find(m=>Object.hasOwn(m.actors,name))}
 function validateCombatAtlas(m){
@@ -716,7 +717,7 @@ class Pipo {
   if(this.grounded&&Math.abs(this.vx)>10&&Math.random()<.16)spawnParticles(this.x+24,this.y+47,'#d5c29c',1,45);
   this.walkClock+=Math.abs(this.vx)*dt/32;
   if(this.y>level.info.height+75||level.water.some(a=>overlap(this.box(),a))){this.fall();return}
-  if(this.hitTime<=0)for(let e of level.enemies){if(e.alive&&overlap(this.box(),enemyBody(e))){
+  if(this.hitTime<=0)for(let e of level.enemies){if(e.alive&&!(e.warn>0)&&overlap(this.box(),enemyBody(e))){
    // Player can stomp a hostile enemy.
    if(this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else this.hurt(1,e.x);}}
   if(level.boss?.alive&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
@@ -733,7 +734,7 @@ function lastCheckpoint(){
  return start?{x:start.x,y:start.y}:{x:100,y:level.info.floor-48};
 }
 function damageEnemy(e,d=1){if(!e.alive||e.invuln>0)return;e.hp-=d;e.invuln=.17;e.state='hurt';e.clock=0;spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#f7e8c9':'#ffd271',11,115);audio.fx('hit');quake(3);if(e.hp<=0){e.alive=false;e.state='death';e.deadClock=.95;if(e.stolen){for(let i=0;i<e.stolen;i++)pickup(level,'coin',e.x+i*13,e.y-16,{autoReturn:true});e.stolen=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#ffedc7':'#d09a69',16,115,e.type==='gallina'?'feather':'dust')}}
-function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;b.hp--;b.invuln=1.25;b.state='hurt';b.phase=4-b.hp;b.cooldown=2;b.phaseFx=.8;quake(13);audio.fx('hit');spawnParticles(b.x+b.w/2,b.y+b.h/2,'#ffda73',27,200);
+function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;b.hp--;b.invuln=1.25;b.state='hurt';b.phase=4-b.hp;b.cooldown=2;b.phaseFx=1.55;b.warning=0;b.actionFx=0;b.leap=0;quake(13);audio.fx('hit');spawnParticles(b.x+b.w/2,b.y+b.h/2,'#ffda73',27,200);
  if(b.hp<=0){b.alive=false;b.state='death';b.deadClock=2.5;ui.boss.classList.add('hidden');quake(22);showTip('¡PUM! · ¡JEFE DERROTADO!',3);audio.fx('victory');for(let k=0;k<50;k++)spawnParticles(b.x+Math.random()*b.w,b.y+Math.random()*b.h,['#ffd368','#e5f7be','#ff6e77'][k%3],2,190);for(let i=0;i<15;i++)pickup(level,'coin',b.x+Math.random()*80,b.y+Math.random()*55,{bossDrop:true});}
  else showTip('¡GOLPE '+(3-b.hp)+' DE 3!',1.35);
 }
@@ -759,7 +760,7 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
   }else if(e.type==='lata'){
     e.vx=Math.sin(e.clock*2)*70;e.y=e.startY+Math.cos(e.clock*3)*30;e.state='run';
   }else if(e.type==='planta'){
-    e.vx=0;if(near&&e.cooldown<=0){e.vy=-360;e.cooldown=1.6;e.state='attack'}
+    e.vx=0;if(near&&e.cooldown<=0&&Math.abs(e.vy)<1){e.vy=-360;e.cooldown=1.6;e.attackTime=.6}e.state=e.attackTime>0?'attack':'idle';
   }else if(e.type==='cangrejo'){
     if(near&&Math.abs(dx)<75&&e.cooldown<=0){e.warn=.32;e.cooldown=1.1;showEnemyWarn(e)}
     e.vx=e.dir*(e.warn>0?0:33);e.state=near?'attack':'run';
@@ -776,8 +777,9 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
     e.vx=near?Math.sign(dx)*112:e.dir*44;e.state=near&&Math.abs(dx)<58?'attack':'run';
     if(near&&Math.abs(dx)<64&&e.cooldown<=0){e.warn=.17;e.cooldown=.9;showEnemyWarn(e)}
   }else if(e.type==='perro'){
-    e.vx=(near?(Math.sign(dx)||e.dir):e.dir)*(near?145:65);e.state=near?'attack':'run';
-    if(near&&Math.abs(dx)<120&&e.cooldown<=0&&Math.abs(e.vy)<1){e.vy=-330;e.cooldown=1.6;e.state='jump'}
+    e.vx=(near?(Math.sign(dx)||e.dir):e.dir)*(near?145:65);
+    if(near&&Math.abs(dx)<120&&e.cooldown<=0&&Math.abs(e.vy)<1){e.vy=-330;e.cooldown=1.6;e.attackTime=.55;e.jumping=true;}
+    e.state=e.jumping?'jump':e.attackTime>0?'attack':'run';
   }else if(e.type==='botella'){
     e.vx=e.dir*90;e.state='run';
   }else{
@@ -799,7 +801,7 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
    e.vy=(e.vy||0)+GRAVITY*dt;
    const oldBottom=e.y+e.h;e.y+=e.vy*dt;
    let hit=null,top=Infinity;for(let p of level.platforms){if(p.broken||e.x+e.w<=p.x+2||e.x>=p.x+p.w-2)continue;if(oldBottom<=p.y+9&&e.y+e.h>=p.y&&p.y<top){hit=p;top=p.y}}
-   if(hit){e.y=hit.y-e.h;e.vy=0}
+   if(hit){e.y=hit.y-e.h;e.vy=0;if(e.type==='perro'&&e.jumping){e.jumping=false;e.attackTime=.22;e.state='attack'}}
    if(e.y>level.info.height+150){e.alive=false;e.deadClock=0}
   }
   if(e.alive&&e.warn<=0&&overlap(player.box(),enemyBody(e)))player.hurt(1,e.x);
@@ -817,7 +819,7 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock
  b.clock+=dt;b.actionFx=Math.max(0,(b.actionFx||0)-dt);b.phaseFx=Math.max(0,(b.phaseFx||0)-dt);b.invuln=Math.max(0,b.invuln-dt);b.gravityTimer=Math.max(0,(b.gravityTimer||0)-dt);b.autoTimer=Math.max(0,(b.autoTimer||0)-dt);
  let d=player.x-b.x;
  const bossCenter=b.x+b.w*.5;
- b.dir=player.x+24<bossCenter?-1:1;
+ if(!(b.warning>0)&&!(b.leap>0)&&!(b.actionFx>0))b.dir=player.x+24<bossCenter?-1:1;
  const active=Math.abs(d)<740;
  if(!active){ui.boss.classList.add('hidden');return}
  b.cooldown-=dt;
@@ -828,10 +830,10 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock
   if(b.warning>0){b.warning-=dt;if(b.warning<=0){if(b.attack===1){for(let j=0;j<3;j++)projectiles.push({type:'egg',x:b.x+b.w*.5+b.dir*28,y:b.y+55,vx:b.dir*(145+j*34),vy:-175-j*35,life:3,own:'enemy',w:22,h:26,clock:0})}else{b.leap=.6;spawnParticles(b.x+40,b.y+84,'#f5e7c4',15,90)}b.state='attack';b.actionFx=.9;b.visualAction=b.attack===1?'eggs':b.attack===2?'jump':'attack';}}
  }else{
   if(b.cooldown<=0&&b.warning<=0){b.warning=.75;b.cooldown=2.35-(b.phase-1)*.35;b.attack=(b.attack+1)%3;audio.fx('warning')}
-  if(b.warning>0){b.warning-=dt;if(b.warning<=0){b.state='attack';b.actionFx=.95;b.visualAction=b.phase===1?'bananas':b.phase===2?'gravity':(b.attack%2?'sound':'autorun');
+  if(b.warning>0){b.warning-=dt;if(b.warning<=0){b.state='attack';b.actionFx=.95;b.visualAction=b.phase===1?(b.attack%2===0?'summon':'bananas'):b.phase===2?'gravity':(b.attack%2?'sound':'autorun');
    if(b.phase===1){for(let j=0;j<3;j++)projectiles.push({type:'banana_projectile',x:b.x+15,y:b.y+30+j*20,vx:b.dir*(190+j*27),vy:-130+j*65,life:3,own:'enemy',w:24,h:24,clock:0});if(b.attack%2===0){const sx=b.x-110,sy=getSurface(level,sx);if(sy!=null&&Math.abs(sy-(b.y+b.h))<90)enemy(level,'gallina',sx,sy-32,{patrol:38});}}
    if(b.phase===2){b.gravityTimer=2.4;for(let p of level.platforms.filter(p=>(p.kind==='ledge'||p.kind==='fragile')&&!level.checkpoints.some(c=>c.support===p)).slice(-5))p.hiddenTimer=1.8;showTip('¡LA RADIO CAMBIÓ LA GRAVEDAD!',1.4)}
-   if(b.phase===3){b.autoTimer=2.3;for(let j=0;j<3;j++)projectiles.push({type:'soundwave',x:b.x,y:b.y+24+j*18,vx:b.dir*(220+j*30),vy:0,life:3,own:'enemy',w:24,h:24,clock:0});showTip('¡LA RADIO TE OBLIGA A CORRER!',1.6)}
+   if(b.phase===3){if(b.attack%2){for(let j=0;j<3;j++)projectiles.push({type:'soundwave',x:b.x+b.w*.5+b.dir*24,y:b.y+24+j*18,vx:b.dir*(220+j*30),vy:0,life:3,own:'enemy',w:24,h:24,clock:0});showTip('¡ONDAS SONORAS!',1.4)}else{b.autoTimer=2.3;showTip('¡LA RADIO TE OBLIGA A CORRER!',1.6)}}
   }}
  }
  if(b.leap>0)b.leap=Math.max(0,b.leap-dt);
@@ -1144,12 +1146,13 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(Math.abs(player.x-n.x)<84&&scene===SCENE.PLAY){ctx.fillStyle='#fff1c1';ctx.fillRect(n.x+n.w*.5-14,n.y-29,28,23);ctx.fillStyle='#19374c';ctx.font='bold 16px monospace';ctx.fillText('E',n.x+n.w*.5-5,n.y-12)}}
  for(let e of level.enemies){if(e.x<cam.x-120||e.x>cam.x+W+120)continue;if(!e.alive&&e.deadClock<=0)continue;
  let state=e.alive?(e.invuln>0?'hurt':e.warn>0?'warn':e.type==='mono'&&e.stealCooldown>3?'steal':e.type==='mono'&&e.flee>0?'flee':e.state):'death';
- if(e.type==='monogigante'&&state==='attack')state='ground_slam';if(e.type==='abeja'&&state==='attack')state='dive';if(e.type==='planta'&&state==='attack')state='stretch';
+ if(e.type==='abeja'&&state==='attack')state='dive';if(e.type==='planta'&&state==='attack')state='stretch';
  let alpha=e.alive?1:Math.min(1,e.deadClock/.2);drawActor(e,e.type,state,Math.abs(e.vx)>1?e.vx>0:e.dir===1,alpha);
  if(e.warn>0){ctx.fillStyle='#fff0b9';ctx.fillRect(e.x+e.w/2-8,e.y-23,17,19);ctx.fillStyle='#cf5551';ctx.font='bold 18px monospace';ctx.fillText('!',e.x+e.w/2-4,e.y-7)}
  if(e.stolen){sprite('coin','idle',e.x+e.w/2-9,e.y-14,false,1,1,e.clock)}}
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
- let state=!b.alive?'death':b.phaseFx>0&&b.invuln<.5?'phase':b.invuln>0?'hurt':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
+ let state=!b.alive?'death':b.invuln>.95?'hurt':b.phaseFx>0?'phase':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
+ if(b.alive&&b.type==='gallinagigante'&&b.actionFx>0&&['jump','attack'].includes(state)&&b.leap<=0)state='land';
  drawActor(b,b.type,state,b.dir>0,alpha);
  if(b.warning>0){
    const pulse=.6+.4*Math.sin(frameClock*20);
