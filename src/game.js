@@ -509,12 +509,26 @@ async function requireActorArt(task,name){
  if(!image&&!window.PIPO_REBUILT_NATIVE)throw Error('No se pudo validar el recurso '+name);
  return image;
 }
+const RADIO_ART={"file":"assets/hd/final-boss/radioloco-v5.webp","cell":160,"columns":8,"frameCount":35,"anchorX":80,"anchorY":150,"scale":0.91,"animations":{"idle":{"frames":[0,1,2,3],"fps":7,"loop":true},"laugh":{"frames":[12,13,14,13],"fps":10,"loop":true},"talk":{"frames":[0,12,0,13],"fps":7,"loop":true},"move":{"frames":[4,5,6,7],"fps":10,"loop":true},"turn":{"frames":[3,4,0],"fps":10,"loop":false},"charge":{"frames":[8,9,10,11,12,13,14,15],"fps":10,"loop":false},"sound_wave":{"frames":[12,13,14,15,13,12],"fps":10,"loop":false},"shockwave":{"frames":[17,18,17,16],"fps":10,"loop":false},"projectile_attack":{"frames":[8,12,14,15,13],"fps":10,"loop":false},"summon":{"frames":[19,20,19,20],"fps":10,"loop":false},"gravity_attack":{"frames":[21,22,23,24],"fps":10,"loop":false},"platform_attack":{"frames":[21,23,24,22],"fps":10,"loop":false},"teleport_in":{"frames":[24,23,22,21],"fps":10,"loop":false},"teleport_out":{"frames":[21,22,23,24],"fps":10,"loop":false},"overcharge":{"frames":[12,21,13,22,14,23,15,24],"fps":10,"loop":false},"phase_transition":{"frames":[21,22,23,24,23,21],"fps":10,"loop":false},"vulnerable":{"frames":[25,26,25,26],"fps":7,"loop":true},"recovery":{"frames":[26,25,27,0],"fps":7,"loop":false},"hurt":{"frames":[27,28,29,28],"fps":10,"loop":false},"death":{"frames":[27,28,29,30,31,32,33,34],"fps":7,"loop":false},"shutdown":{"frames":[32,33,34],"fps":7,"loop":false}}};
+let radioImage=null,radioLoad=null;
+function loadRadioArt(){
+ if(radioImage)return Promise.resolve(radioImage);if(radioLoad)return radioLoad;
+ radioLoad=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{if(im.naturalWidth!==RADIO_ART.cell*RADIO_ART.columns||im.naturalHeight!==RADIO_ART.cell*Math.ceil(RADIO_ART.frameCount/RADIO_ART.columns)){reject(Error('Dimensiones incorrectas del atlas Radioloco'));return;}radioImage=im;resolve(im);};im.onerror=()=>reject(Error('No se pudo cargar Radioloco V5'));im.src=RADIO_ART.file;}).catch(e=>{radioLoad=null;throw e});return radioLoad;
+}
+const RADIO_LEGACY={bananas:'projectile_attack',gravity:'gravity_attack',vanish:'teleport_out',sound:'sound_wave',autorun:'overcharge',warn:'charge',attack:'sound_wave',phase:'phase_transition'};
+function radioFrame(state,t){const a=RADIO_ART.animations[RADIO_LEGACY[state]||state]||RADIO_ART.animations.idle,n=Math.floor(Math.max(0,t)*a.fps);return a.frames[a.loop?n%a.frames.length:Math.min(n,a.frames.length-1)];}
+function drawRadioActor(context,state,center,bottom,flip,alpha,clock){
+ if(!radioImage)return false;const m=RADIO_ART,f=radioFrame(state,clock),k=m.scale;
+ context.save();context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));if(flip)context.scale(-1,1);
+ context.drawImage(radioImage,f%m.columns*m.cell,Math.floor(f/m.columns)*m.cell,m.cell,m.cell,-m.anchorX*k,-m.anchorY*k,m.cell*k,m.cell*k);context.restore();return true;
+}
 function worldAssetTasks(index){
  const names=[...new Set([...COMMON_SPRITES,...WORLD_SPRITES[index]])];
  const tasks=[...names.map(loadSpriteAsset),loadTileAsset(index),loadBackgroundAsset(index)];
  if(names.some(name=>NPC_AUTHORED.actors[name]))tasks.push(requireActorArt(loadNPCAuthored(),'NPC'));
  for(const m of combatDefinitions)if(names.some(name=>Object.hasOwn(m.actors,name)))tasks.push(requireActorArt(loadCombatAuthored(m),m.file));
  if(index===3)tasks.push(loadRiverArt());
+ if(index===4)tasks.push(loadRadioArt());
  // Concept art is never mixed with an actor's complete animation sheet.
  return tasks;
 }
@@ -575,6 +589,7 @@ function nativeRatio(name){return sprites[name]?.src?.includes('/animation2x/')?
 function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  const img=sprites[name],m=manifest[name];if(!m)return false;
  const center=x+m.frameWidth*scale*.5,bottom=y+m.frameHeight*scale;
+ if(name==='radioloco'&&drawRadioActor(context,state,center,bottom,flip,alpha,clock))return true;
  if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,center,bottom-m.frameHeight*scale*.5,flip,alpha,clock);
  if(name==='pipo'&&drawPipoAuthored(context,state,center,bottom,flip,scale,alpha,clock))return true;
  if(drawNPCAuthored(context,name,state,center,bottom,flip,scale,alpha,clock))return true;
@@ -1453,8 +1468,8 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
  let state=!b.alive?'death':b.invuln>.95?'hurt':b.phaseFx>0?'phase':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
  if(b.alive&&b.type==='gallinagigante'&&b.actionFx>0&&['jump','attack'].includes(state)&&b.leap<=0)state='land';
- drawActor(b,b.type,state,b.dir<0,alpha);
- if(b.warning>0){
+ if(b.type==='radioloco'&&radioImage){drawRadioActor(ctx,radioVisualState(b),b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.elapsed||0);drawRadioWarnings(b);}else drawActor(b,b.type,state,b.dir<0,alpha);
+ if(b.warning>0&&b.type!=='radioloco'){
    const pulse=.6+.4*Math.sin(frameClock*20);
    ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle='#fff0b0';ctx.font='bold 37px monospace';
    ctx.fillText('!!!',b.x+b.w/2-33,b.y-18);
@@ -1464,7 +1479,31 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
    ctx.fillStyle='#ffe09e';ctx.fillRect(b.x+b.w*.5+heading*54,b.y+34,heading*28,5);
    ctx.restore();
   }
- if(b.invuln>0){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
+ if(b.invuln>0&&b.type!=='radioloco'){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
+}
+function drawRadioProjectile(p){
+ const t=save.accessibility.reducedMotion?0:Math.floor(p.clock*12)%4,dir=p.vx<0?-1:1;
+ ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));
+ if(p.radioKind==='orb'){ctx.fillStyle='#552c8d';ctx.fillRect(2,1,p.w-4,p.h-2);ctx.fillStyle='#e292ff';ctx.fillRect(5,3,p.w-10,p.h-6);ctx.fillStyle='#fff5c6';ctx.fillRect(7,5,4,9);ctx.fillStyle='#ab7fff';ctx.fillRect(0,-7-t*3,p.w,4);}
+ else{for(let i=0;i<3;i++){const x=dir>0?4+i*7:p.w-5-i*7;ctx.strokeStyle=i===0?'#fff6bb':i===1?'#ffb55c':'#e867ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-3*dir,1+t%2);ctx.lineTo(x+2*dir,p.h*.25);ctx.lineTo(x+2*dir,p.h*.75);ctx.lineTo(x-3*dir,p.h-1);ctx.stroke();}}
+ ctx.restore();
+}
+function drawRadioWarnings(b){
+ if(!b.alive)return;const a=level.arena;
+ if(b.mode==='telegraph'){
+  ctx.save();ctx.fillStyle='#ffe5a3';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('! '+RADIO_NAMES[b.attackName],b.x+50,b.y-28);
+  ctx.strokeStyle='#ffbf70';ctx.lineWidth=2;ctx.strokeRect(b.x-4,b.y-4,b.w+8,b.h+8);
+  const mark=(x,y,w,h)=>{ctx.fillStyle='rgba(255,177,74,.19)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#ffce84';ctx.strokeRect(x,y,w,h);};
+  if(b.attackName==='rain')for(const x of b.rainX)mark(x-12,a.floor-230,24,230);
+  if(b.attackName==='beam')mark(b.beamBox.x,b.beamBox.y,b.beamBox.w,b.beamBox.h);
+  if(b.attackName==='charge')mark(b.dir>0?b.x+b.w:b.x-135,b.y+32,135,64);
+  if(b.attackName==='teleport')mark(b.teleportX,b.y,100,96);
+  if(['shock','overcharge'].includes(b.attackName))mark(a.left,a.floor-19,a.right-a.left,19);
+  if(b.attackName==='platform')for(const p of level.platforms.filter(p=>p.radioOptional&&!p.broken))mark(p.x,p.y,p.w,p.h);
+  ctx.restore();
+ }
+ if(b.vulnerable){ctx.save();ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillStyle='#b4f6bb';ctx.fillText('¡ATACA!',b.x+50,b.y-20);ctx.restore();}
+ for(const h of b.hazards){ctx.fillStyle='#a94bfc';ctx.fillRect(h.x,h.y,h.w,h.h);ctx.fillStyle='#ffe9ff';ctx.fillRect(h.x,h.y+7,h.w,8);}
 }
 function drawObjects(){for(let c of level.pickups){if(c.taken||c.x<cam.x-35||c.x>cam.x+W+35)continue;let yy=c.y+Math.sin(level.time*4+c.clock)*3;sprite(c.type,'idle',c.x,yy,false,1,1,level.time+c.clock);if(c.type==='specialcoin'||['cafe','platano','chancla'].includes(c.type)){drawMagicArc(c.x+c.w/2,yy+c.h/2,17+Math.sin(frameClock*3+c.clock)*2,frameClock*.09,'#ffdf91',.55)}if(c.secret){ctx.fillStyle='#ffedb2';ctx.fillRect(c.x-3,yy+2,2,2);ctx.fillRect(c.x+c.w+3,yy+10,2,2)}}
  for(const cp of level.checkpoints){
@@ -1492,7 +1531,7 @@ function drawObjects(){for(let c of level.pickups){if(c.taken||c.x<cam.x-35||c.x
    ctx.fillStyle=level.boss?.alive?'#d96684':'#d8c774';ctx.fillRect(g.x+g.w/2-13,g.y+20,26,5);
    ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillStyle='#ffefbf';ctx.fillText(g.label,g.x+g.w/2,g.y-10);ctx.textAlign='left';
   }
- for(let p of projectiles){if(p.x<cam.x-40||p.x>cam.x+W+40)continue;sprite(p.type,'idle',p.x,p.y,false,1,1,p.clock*2)}
+ for(let p of projectiles){if(p.x<cam.x-40||p.x>cam.x+W+40)continue;if(p.radioTag)drawRadioProjectile(p);else sprite(p.type,'idle',p.x,p.y,false,1,1,p.clock*2)}
 }
 // Magic arcs are made of discrete pixel lights rather than blurry CSS circles.
 function drawMagicArc(cx,cy,r,progress,color='#fce88a',alpha=.95){
@@ -1545,7 +1584,7 @@ function drawDebugGeometry(){
  for(const e of level.enemies)if(e.alive&&e.x+e.w>=cam.x&&e.x<=cam.x+W)outline(enemyBody(e),'#fda4af',e.type);
  for(const e of level.enemies)if(e.aquatic&&aquaticBiteActive(e))outline(aquaticBiteBox(e),'#fb923c','mordida');
  for(const c of level.checkpoints)outline({x:c.x-96,y:c.y-34,w:224,h:90},'#fde047','checkpoint');
- if(level.boss?.alive)outline(level.boss,'#fda4af',level.boss.type);
+ if(level.boss?.alive){outline(level.boss,'#fda4af',level.boss.type);if(level.boss.type==='radioloco')for(const h of level.boss.hazards)outline(h,'#fb923c',h.kind);}
  outline(player.box(),'#67e8f9','Pipo');
  if(player.attackFlash>0)outline(playerAttackBox(player),'#fb923c','ataque');
  ctx.restore();
@@ -1560,7 +1599,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,radioFrame,get radioArt(){return {loaded:!!radioImage,frames:RADIO_ART.frameCount,states:Object.keys(RADIO_ART.animations)}},riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();

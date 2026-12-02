@@ -1,0 +1,236 @@
+{
+  "file": "assets/hd/final-boss/radioloco-v5.webp",
+  "cell": 160,
+  "columns": 8,
+  "frameCount": 35,
+  "anchorX": 80,
+  "anchorY": 150,
+  "scale": 0.91,
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 7,
+      "loop": true
+    },
+    "laugh": {
+      "frames": [
+        12,
+        13,
+        14,
+        13
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "talk": {
+      "frames": [
+        0,
+        12,
+        0,
+        13
+      ],
+      "fps": 7,
+      "loop": true
+    },
+    "move": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "turn": {
+      "frames": [
+        3,
+        4,
+        0
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "charge": {
+      "frames": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "sound_wave": {
+      "frames": [
+        12,
+        13,
+        14,
+        15,
+        13,
+        12
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "shockwave": {
+      "frames": [
+        17,
+        18,
+        17,
+        16
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "projectile_attack": {
+      "frames": [
+        8,
+        12,
+        14,
+        15,
+        13
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "summon": {
+      "frames": [
+        19,
+        20,
+        19,
+        20
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "gravity_attack": {
+      "frames": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "platform_attack": {
+      "frames": [
+        21,
+        23,
+        24,
+        22
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "teleport_in": {
+      "frames": [
+        24,
+        23,
+        22,
+        21
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "teleport_out": {
+      "frames": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "overcharge": {
+      "frames": [
+        12,
+        21,
+        13,
+        22,
+        14,
+        23,
+        15,
+        24
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "phase_transition": {
+      "frames": [
+        21,
+        22,
+        23,
+        24,
+        23,
+        21
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "vulnerable": {
+      "frames": [
+        25,
+        26,
+        25,
+        26
+      ],
+      "fps": 7,
+      "loop": true
+    },
+    "recovery": {
+      "frames": [
+        26,
+        25,
+        27,
+        0
+      ],
+      "fps": 7,
+      "loop": false
+    },
+    "hurt": {
+      "frames": [
+        27,
+        28,
+        29,
+        28
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "death": {
+      "frames": [
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "fps": 7,
+      "loop": false
+    },
+    "shutdown": {
+      "frames": [
+        32,
+        33,
+        34
+      ],
+      "fps": 7,
+      "loop": false
+    }
+  }
+}
