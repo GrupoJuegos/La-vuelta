@@ -58,6 +58,24 @@ try{
   report.worlds.push(data);
   await page.screenshot({path:path.join(qa,'world-'+(i+1)+'.png')});
  }
+ // Isolated aquatic integration: enter, dive, swim and leave using keyboard input.
+ await page.evaluate(async()=>{const g=window.__PIPO_DEBUG;await g.launchLevel(3);g.player.x=1120;g.player.y=438;g.player.vx=0;g.player.vy=0;});
+ await page.waitForFunction(()=>window.__PIPO_DEBUG.player.swimming);
+ const swimming=await page.evaluate(()=>({x:window.__PIPO_DEBUG.player.x,y:window.__PIPO_DEBUG.player.y,hp:window.__PIPO_DEBUG.player.hp}));
+ await page.keyboard.down('ArrowRight');await page.keyboard.down('ArrowDown');await page.waitForTimeout(700);
+ await page.keyboard.up('ArrowDown');await page.keyboard.up('ArrowRight');
+ const underwater=await page.evaluate(()=>{const g=window.__PIPO_DEBUG,w=g.level.water[0];return {x:g.player.x,y:g.player.y,hp:g.player.hp,swimming:g.player.swimming,water:w,crocodiles:g.level.enemies.filter(e=>e.aquatic).map(e=>({x:e.x,y:e.y,w:e.w,h:e.h}))}});
+ assert(underwater.swimming&&underwater.x>swimming.x+20&&underwater.y>swimming.y+20,'keyboard dives and moves in the real browser');
+ assert.equal(underwater.hp,swimming.hp,'water does not automatically damage the player');
+ assert.equal(underwater.crocodiles.length,4);
+ assert(underwater.crocodiles.every(e=>e.x>=underwater.water.x&&e.x+e.w<=underwater.water.x+underwater.water.w&&e.y>=underwater.water.y&&e.y+e.h<=underwater.water.y+underwater.water.h),'crocodiles physically inside river');
+ await page.screenshot({path:path.join(qa,'river-swimming.png')});
+ await page.keyboard.down('Space');
+ await page.waitForFunction(()=>!window.__PIPO_DEBUG.player.swimming,{timeout:6000});
+ await page.keyboard.up('Space');
+ report.river={swimming,underwater,surfaceExit:true};
+ // Restore the complete set of world assets before rendering the actor gallery.
+ await page.evaluate(async()=>{await window.__PIPO_DEBUG.launchLevel(4)});
  // The actual game renderer draws samples, including all authored art and clean fallbacks.
  const art=await page.evaluate(()=>{
   const g=window.__PIPO_DEBUG,canvas=document.createElement('canvas');canvas.width=420;canvas.height=300;
@@ -146,6 +164,7 @@ try{
       wantJump=wantJump||stall>1||i-lastJump>62;
      }
      key('ArrowRight',dir===1);key('ArrowLeft',dir===-1);
+     if(p.swimming){key('Space',true);lastJump=i;jumpUntil=i+34}
      if(wantJump&&p.grounded&&i-lastJump>16){key('Space',false);key('Space',true);lastJump=i;jumpUntil=i+34}
      if(i>=jumpUntil)key('Space',false);
      g.tick(1/60);
