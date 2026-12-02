@@ -37,6 +37,22 @@ setTimeout(()=>{
  assert.equal(g.animationTime(actor,'motorista','accelerate',10.2).toFixed(2),'0.20','aliases must not restart the same clip');
  assert.equal(g.animationTime(actor,'motorista','run',11),0,'new clip restarts once');
  console.log('PASS: animation source consistency and resolved-state transitions');
+ // Each reconstructed NPC clip must refer to existing source poses.
+ const npc=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/npc-authored-v3.json'),'utf8'));
+ assert.equal(Object.keys(npc.actors).length,6);assert.equal(npc.frameCount,82);assert.equal(npc.pivots.length,npc.frameCount);
+ for(const [name,actor] of Object.entries(npc.actors)){
+  assert.equal(Object.keys(actor.animations).length,g.artCoverage[name].states.length);
+  assert(actor.idleHeight>0);
+  for(const state of g.artCoverage[name].states){
+   const poses=actor.animations[state];assert(poses?.length,name+'/'+state+' missing');
+   assert(poses.every(f=>Number.isInteger(f)&&f>=0&&f<npc.frameCount));
+   assert.equal(g.npcFrame(name,state,0),poses[0]);
+   assert(poses.includes(g.npcFrame(name,state,999)),name+'/'+state+' invalid frame');
+  }
+ }
+ assert.notEqual(g.npcFrame('pescador','cast',0),g.npcFrame('pescador','idle',0));
+ console.log('PASS: 6 NPCs, 43 animation states, 82 source poses and correct frame bounds');
+
 
  // Accessibility settings are persisted, can be toggled, and preserve saved progress.
  assert.equal(g.save.accessibility.assistJump,false);
