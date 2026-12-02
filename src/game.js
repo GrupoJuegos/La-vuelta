@@ -208,7 +208,7 @@ function showOptions(){
   <div class="access-options" role="group" aria-label="Opciones de accesibilidad">${options}</div>
   <div class="panel-buttons">${btn('GRÁFICOS: '+(save.graphicsMode==='hd'?'2X · ANIMACIONES COMPLETAS':'ORIGINAL'),'graphics','secondary')}${btn('SONIDO: '+(save.volume?'SÍ':'NO'),'mute')}${btn('TEMBLOR: '+(save.reduceShake?'BAJO':'NORMAL'),'shake','secondary')}${btn('← VOLVER','back-options','secondary')}</div>`);
 }
-function showCredits(){scene=SCENE.MENU;panel(`<div class="eyebrow">CRÉDITOS</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">LA VUELTA DE PIPO</h2><p>Basado en el documento de diseño original «La Vuelta de Pipo: El día que el pueblo se volvió loco».</p><p>Programación y sprites de demostración originales generados para esta edición. Sonidos sintetizados en tiempo real, sin archivos de audio externos.</p><div class="panel-buttons">${btn('← VOLVER','menu')}</div>`)}
+function showCredits(){scene=SCENE.MENU;panel(`<div class="eyebrow">CRÉDITOS</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">LA VUELTA DE PIPO</h2><p>Basado en el documento de diseño original «La Vuelta de Pipo: El día que el pueblo se volvió loco».</p><p>Programación, arte y animaciones originales de esta aventura. Sonidos sintetizados en tiempo real, sin archivos de audio externos.</p><div class="panel-buttons">${btn('← VOLVER','menu')}</div>`)}
 function showPausePanel(){panel(`<div class="eyebrow">LA RADIO SE QUEDÓ QUIETA</div><h2 class="main-title" style="font-size:clamp(35px,7vw,75px)">PAUSA</h2><div class="panel-buttons">${btn('▶ REANUDAR','resume')}${btn('⚙ ACCESIBILIDAD','options','secondary')}${btn('↻ REINICIAR','restart','secondary')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
 function togglePause(force=false){if(scene===SCENE.PLAY){clearInputs();scene=SCENE.PAUSE;showPausePanel()}else if(scene===SCENE.PAUSE){scene=SCENE.PLAY;hidePanel();clearPulses()}}
 function showTip(text,sec=3){ui.tip.textContent=text;ui.tip.classList.remove('hidden');tipTimer=sec;announce(text);}
@@ -332,6 +332,22 @@ function loadImageAsset(name,url,dest,fallback=null){return new Promise((resolve
  img.onerror=()=>{if(fallback&&fallback!==img.src){const next=fallback;fallback=null;img.src=next}else reject(new Error('Imagen no disponible: '+name))};
  img.src=url;
 })}
+const PIPO_AUTHORED={"file":"assets/hd/pipo-authored-v3.webp","frameWidth":176,"frameHeight":144,"anchorX":80,"anchorY":132,"scale":0.6561653395869282,"animations":{"idle":{"row":0,"frames":7},"blink":{"row":1,"frames":3},"walk":{"row":2,"frames":7},"run":{"row":3,"frames":6},"jump_start":{"row":4,"frames":3},"jump_loop":{"row":5,"frames":3},"fall":{"row":6,"frames":3},"land":{"row":7,"frames":3},"attack_chancla":{"row":8,"frames":5},"throw_chancla":{"row":9,"frames":5},"hurt":{"row":10,"frames":3},"knockback":{"row":11,"frames":3},"death":{"row":12,"frames":5},"interact":{"row":13,"frames":2},"talk":{"row":14,"frames":5},"crouch":{"row":15,"frames":3},"slide":{"row":16,"frames":4},"celebrate":{"row":17,"frames":4},"scared":{"row":18,"frames":4},"frozen":{"row":19,"frames":4},"run_rice":{"row":20,"frames":6},"climb":{"row":21,"frames":6}},"source":"pipo_s_dominican_adventure_sprite_sheet.png"};
+let pipoAuthored=null,pipoAuthoredLoad=null;
+function loadPipoAuthored(){
+ if(pipoAuthored)return Promise.resolve(pipoAuthored);
+ if(pipoAuthoredLoad)return pipoAuthoredLoad;
+ pipoAuthoredLoad=(async()=>{
+  const required=Object.keys(manifest.pipo.animations);
+  if(!required.every(state=>PIPO_AUTHORED.animations[state]?.frames>0))return null;
+  try{
+   const image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Atlas de Pipo no disponible'));im.src=PIPO_AUTHORED.file;});
+   if(image.naturalWidth!==PIPO_AUTHORED.frameWidth*7||image.naturalHeight!==PIPO_AUTHORED.frameHeight*22)return null;
+   pipoAuthored=image;return image;
+  }catch(e){console.warn('Pipo: se conserva la hoja de animaciones original.',e);return null}
+ })();
+ return pipoAuthoredLoad;
+}
 function loadSpriteAsset(name){
  if(sprites[name])return Promise.resolve(sprites[name]);
  if(!manifest[name])return Promise.reject(new Error('Sprite desconocido: '+name));
@@ -347,6 +363,7 @@ async function reloadActorResolution(){
  // Swap complete sheets atomically; leave the current drawable image in
  // place while decoding the new one, even if a request fails.
  const desired=save.graphicsMode;
+ if(desired==='hd')await loadPipoAuthored();
  const names=Object.keys(sprites).filter(n=>window.PIPO_ANIMATION_2X?.includes(n));
  await Promise.all(names.map(async name=>{
   const original=window.PIPO_EMBEDDED_SPRITES?.[name]||'assets/sprites/'+name+'.png';
@@ -397,7 +414,7 @@ async function launchLevel(index){
 // bosses and the full-color atlas load after the player chooses a world.
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest=mf;
- await Promise.all([loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset)]);
+ await Promise.all([loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),...(save.graphicsMode==='hd'?[loadPipoAuthored()]:[])]);
 }
 const ANIM_ALIASES={warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
 function resolveAnimation(name,state){
@@ -405,9 +422,35 @@ function resolveAnimation(name,state){
  if(a[state])return state;
  return (ANIM_ALIASES[state]||[]).find(k=>a[k])||'idle';
 }
+function authoredFrameIndex(state,clock){
+ const a=PIPO_AUTHORED.animations[state];
+ if(!a)return 0;
+ const native=manifest.pipo.animations[state],t=Math.max(0,clock);
+ if(state==='attack_chancla'||state==='throw_chancla'){
+  const starts=[0,.07,.14,.22,.42];
+  let i=0;while(i+1<starts.length&&t+1e-6>=starts[i+1])i++;return i;
+ }
+ const fps=state==='run'||state==='walk'||state==='run_rice'?12:8;
+ const step=Math.floor(t*fps);
+ return native.loop?step%a.frames:Math.min(a.frames-1,step);
+}
+function drawPipoAuthored(context,state,center,bottom,flip,scale,alpha,clock){
+ if(save.graphicsMode!=='hd'||!pipoAuthored)return false;
+ const resolved=resolveAnimation('pipo',state),m=PIPO_AUTHORED,a=m.animations[resolved];
+ if(!a)return false;
+ const f=authoredFrameIndex(resolved,clock),k=m.scale*scale/(VISUAL_METRICS.pipo?.scale||1);
+ const dx=flip?(m.anchorX-m.frameWidth)*k:-m.anchorX*k,dy=-m.anchorY*k;
+ context.save();context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));
+ if(flip){
+  context.scale(-1,1);
+  context.drawImage(pipoAuthored,f*m.frameWidth,a.row*m.frameHeight,m.frameWidth,m.frameHeight,-m.anchorX*k,dy,m.frameWidth*k,m.frameHeight*k);
+ }else context.drawImage(pipoAuthored,f*m.frameWidth,a.row*m.frameHeight,m.frameWidth,m.frameHeight,dx,dy,m.frameWidth*k,m.frameHeight*k);
+ context.restore();return true;
+}
 function nativeRatio(name){return sprites[name]?.src?.includes('/animation2x/')?2:1}
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  let img=sprites[name],m=manifest[name];if(!m)return;
+ if(name==='pipo'&&drawPipoAuthored(ctx,state,x+m.frameWidth*scale*.5,y+m.frameHeight*scale,flip,scale,alpha,clock))return;
  if(!img)return;
  const data=m.animations[resolveAnimation(name,state)]||Object.values(m.animations)[0];const step=Math.floor(Math.max(0,clock)*data.fps);let f=data.loop===false?Math.min(data.frames-1,step):step%data.frames;let ww=m.frameWidth,hh=m.frameHeight,k=nativeRatio(name);if(!Number.isFinite(f))f=0;ctx.save();ctx.globalAlpha=alpha;if(flip){ctx.translate(Math.round(x+ww*scale),Math.round(y));ctx.scale(-1,1);ctx.drawImage(img,f*ww*k,data.row*hh*k,ww*k,hh*k,0,0,ww*scale,hh*scale)}else ctx.drawImage(img,f*ww*k,data.row*hh*k,ww*k,hh*k,Math.round(x),Math.round(y),ww*scale,hh*scale);ctx.restore()}
 function animationTime(entity,name,state,clock=frameClock){
@@ -806,6 +849,7 @@ function paintPortrait(character,state,cv,clock=0){
  if(!cv)return;
  const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
  const meta=manifest[character],im=sprites[character];if(!meta)return;
+ if(character==='pipo'&&drawPipoAuthored(pc,state,32,62,false,(VISUAL_METRICS.pipo?.scale||1)*.83,1,clock))return;
  {
   if(!im)return;
   const a=meta.animations[resolveAnimation(character,state)]||Object.values(meta.animations)[0];
@@ -1090,6 +1134,8 @@ function drawEndingCutscene(){
  cv.fillStyle='#72564b';cv.fillRect(0,103,520,22);
  const mom=sprites.mama,mm=manifest.mama,boy=sprites.pipo,pm=manifest.pipo;
  if(mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;const r=nativeRatio('mama');cv.drawImage(mom,i*mm.frameWidth*r,a.row*mm.frameHeight*r,mm.frameWidth*r,mm.frameHeight*r,63,28,55,75);}
+ const endX=160+(Math.max(0,frameClock-endingStarted)*162)%430;
+ if(drawPipoAuthored(cv,'run_rice',endX+33,103,false,1.4,1,frameClock-endingStarted))return;
  if(boy&&pm){let a=pm.animations.run_rice||pm.animations.run;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;let x=160+(Math.max(0,frameClock-endingStarted)*162)%430;const r=nativeRatio('pipo');cv.drawImage(boy,i*pm.frameWidth*r,a.row*pm.frameHeight*r,pm.frameWidth*r,pm.frameHeight*r,x,32,67,71);}
 }
 function drawDebugGeometry(){
@@ -1113,7 +1159,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
