@@ -773,7 +773,7 @@ class Pipo {
   this.y+=this.vy*dt;box=this.box();let landed=null;
   // Resolve landing in top-to-bottom order; one-way ledges never block ascending.
   if(this.vy>=0){let yHit=Infinity;for(let p of level.platforms){if(p.broken||box.x+box.w<=p.x+2||box.x>=p.x+p.w-2)continue;if(oldBottom<=p.y+9 && box.y+box.h>=p.y && p.y<yHit){landed=p;yHit=p.y;}}
-   if(landed){const wasGround=this.grounded;this.y=landed.y-47;this.vy=0;this.grounded=true;this.on=landed;if(!wasGround){this.landTime=.16;this._animState=null;spawnParticles(this.x+24,this.y+47,worldIndex===3?'#bfeefa':'#d8b780',8,80);audio.fx('land')};if(landed.kind==='fragile'&&landed.crack==null)landed.crack=.5;}
+   if(landed){const wasGround=this.grounded;this.y=landed.y-47;this.vy=0;this.grounded=true;this.on=landed;if(!wasGround&&!water){this.landTime=.16;this._animState=null;spawnParticles(this.x+24,this.y+47,worldIndex===3?'#bfeefa':'#d8b780',8,80);audio.fx('land')};if(landed.kind==='fragile'&&landed.crack==null)landed.crack=.5;}
    else{this.grounded=false;this.on=null}
   }else{for(let p of level.platforms){if(p.broken||p.oneway||box.x+box.w<=p.x+2||box.x>=p.x+p.w-2)continue;if(oldTop>=p.y+p.h-3&&box.y<=p.y+p.h){this.y=p.y+p.h-9;this.vy=0;break}}this.grounded=false;this.on=null}
   if(!water&&this.grounded&&Math.abs(this.vx)>10&&Math.random()<.16)spawnParticles(this.x+24,this.y+47,'#d5c29c',1,45);
@@ -1351,6 +1351,7 @@ function drawDebugGeometry(){
  ctx.save();ctx.lineWidth=1.5;
  function outline(box,color,label){ctx.strokeStyle=color;ctx.strokeRect(box.x,box.y,box.w,box.h);if(label){ctx.fillStyle=color;ctx.font='10px monospace';ctx.fillText(label,box.x,box.y-3)}}
  for(const p of level.platforms)if(!p.broken&&p.x+p.w>=cam.x&&p.x<=cam.x+W)outline(p,'#86efac');
+ for(const w of level.water)if(w.swimmable)outline(w,'#7dd3fc','agua nadable');
  for(const e of level.enemies)if(e.alive&&e.x+e.w>=cam.x&&e.x<=cam.x+W)outline(enemyBody(e),'#fda4af',e.type);
  for(const c of level.checkpoints)outline({x:c.x-96,y:c.y-34,w:224,h:90},'#fde047','checkpoint');
  if(level.boss?.alive)outline(level.boss,'#fda4af',level.boss.type);
