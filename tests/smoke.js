@@ -9,7 +9,13 @@ const node=id=>{if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',s
 const ctx=new Proxy({},{get(_,p){if(p==='canvas')return node('#game');if(p==='measureText')return()=>({width:20});return ()=>{}},set(){return true}});
 const touchButtons=Object.fromEntries(['left','right','jump','attack'].map(act=>[act,{dataset:{act},classList:{add(){},remove(){},toggle(){}},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},send(name,pointerId=1){for(const fn of this.handlers[name]||[])fn({pointerId,preventDefault(){}})}}]));
 const document={body:node('body'),querySelector:node,querySelectorAll:selector=>selector==='[data-act]'?Object.values(touchButtons):[],createElement:tag=>node("created:"+tag)};
-class ImageMock{set src(v){this._src=v;queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
+class ImageMock{
+ set src(v){this._src=v;
+  const m={'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120]};
+  const dim=m[v.split('/').at(-1)]||[512,512];this.naturalWidth=dim[0];this.naturalHeight=dim[1];queueMicrotask(()=>this.onload?.());
+ }
+ get src(){return this._src}
+}
 const storage={},windowHandlers={};
 const window={addEventListener(name,fn){(windowHandlers[name]??=[]).push(fn)},requestAnimationFrame(){},AudioContext:null,webkitAudioContext:null};
 function key(name,code){for(const fn of windowHandlers[name]||[])fn({code,repeat:false,target:null,preventDefault(){}})}
@@ -57,6 +63,16 @@ setTimeout(()=>{
  assert.equal(g.combatFrame('radioloco','death',100),100);
  assert(g.combatArt.some(a=>a.poses===175&&a.states===37));
  console.log('PASS: four large actor atlases, complete multi-pose state coverage');
+ const extraCombat=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/extra-enemies-authored-v3.json'),'utf8'));
+ assert.equal(extraCombat.frameCount,70);
+ assert.equal(Object.keys(extraCombat.actors).length,7);
+ assert.equal(new Set(g.authoredActors).size,24,'all actors use reviewed authored art');
+ for(const [name,actor] of Object.entries(extraCombat.actors))for(const state of g.artCoverage[name].states){
+  assert(actor.animations[state]?.length>=2);
+  for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)));
+ }
+ console.log('PASS: 24 authored actor identities and extra enemy frame selection');
+
 
 
  const actor={};

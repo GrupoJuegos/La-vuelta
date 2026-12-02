@@ -1,0 +1,984 @@
+{
+  "file": "assets/hd/extra-enemies-authored-v3.webp",
+  "frameWidth": 224,
+  "frameHeight": 160,
+  "columns": 10,
+  "anchorX": 112,
+  "anchorY": 152,
+  "frameCount": 70,
+  "actors": {
+    "cangrejo": {
+      "idleHeight": 83,
+      "idleWidth": 138,
+      "animations": {
+        "idle": [
+          0,
+          7,
+          0
+        ],
+        "run": [
+          1,
+          2,
+          3
+        ],
+        "attack": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "hurt": [
+          8,
+          7
+        ],
+        "death": [
+          8,
+          9
+        ],
+        "hide": [
+          4,
+          7
+        ]
+      },
+      "source": "a_clean_transparent_background_sprite_sheet_illust.png"
+    },
+    "motorista": {
+      "idleHeight": 126,
+      "idleWidth": 126,
+      "animations": {
+        "idle": [
+          10,
+          17,
+          10
+        ],
+        "run": [
+          11,
+          12,
+          13
+        ],
+        "attack": [
+          14,
+          15,
+          16,
+          17
+        ],
+        "hurt": [
+          18,
+          17
+        ],
+        "death": [
+          18,
+          19
+        ],
+        "accelerate": [
+          14,
+          11,
+          12,
+          13
+        ],
+        "brake": [
+          16,
+          17,
+          10
+        ],
+        "crash": [
+          18,
+          19
+        ]
+      },
+      "source": "a_clean_transparent_background_sprite_sheet_illust.png"
+    },
+    "iguana": {
+      "idleHeight": 89,
+      "idleWidth": 152,
+      "animations": {
+        "idle": [
+          20,
+          27,
+          20
+        ],
+        "run": [
+          21,
+          22,
+          23
+        ],
+        "attack": [
+          24,
+          25,
+          26,
+          27
+        ],
+        "hurt": [
+          28,
+          27
+        ],
+        "death": [
+          28,
+          29
+        ],
+        "tail": [
+          24,
+          22,
+          23,
+          27
+        ]
+      },
+      "source": "a_clean_transparent_background_sprite_sheet_illust.png"
+    },
+    "serpiente": {
+      "idleHeight": 99,
+      "idleWidth": 121,
+      "animations": {
+        "idle": [
+          30,
+          37,
+          30
+        ],
+        "run": [
+          31,
+          32,
+          33
+        ],
+        "attack": [
+          34,
+          35,
+          36,
+          37
+        ],
+        "hurt": [
+          38,
+          37
+        ],
+        "death": [
+          38,
+          39
+        ],
+        "warn": [
+          30,
+          34,
+          34
+        ]
+      },
+      "source": "a_clean_transparent_background_sprite_sheet_illust.png"
+    },
+    "cocodrilo": {
+      "idleHeight": 71,
+      "idleWidth": 152,
+      "animations": {
+        "idle": [
+          40,
+          47,
+          40
+        ],
+        "run": [
+          41,
+          42,
+          43
+        ],
+        "attack": [
+          44,
+          45,
+          46,
+          47
+        ],
+        "hurt": [
+          48,
+          47
+        ],
+        "death": [
+          48,
+          49
+        ],
+        "breathe": [
+          40,
+          47,
+          40
+        ],
+        "awaken": [
+          40,
+          44,
+          45
+        ]
+      },
+      "source": "a_clean_transparent_background_sprite_sheet_illust.png"
+    },
+    "lata": {
+      "idleHeight": 112,
+      "idleWidth": 103,
+      "animations": {
+        "idle": [
+          50,
+          57,
+          50
+        ],
+        "run": [
+          51,
+          52,
+          53
+        ],
+        "attack": [
+          54,
+          55,
+          56,
+          57
+        ],
+        "hurt": [
+          58,
+          57
+        ],
+        "death": [
+          58,
+          59
+        ],
+        "fall": [
+          53,
+          58,
+          57
+        ]
+      },
+      "source": "a_clean_transparent_background_sprite_sheet_illust.png"
+    },
+    "botella": {
+      "idleHeight": 138,
+      "idleWidth": 92,
+      "animations": {
+        "idle": [
+          60,
+          67,
+          60
+        ],
+        "run": [
+          61,
+          62,
+          63
+        ],
+        "attack": [
+          64,
+          65,
+          66,
+          67
+        ],
+        "hurt": [
+          68,
+          67
+        ],
+        "death": [
+          68,
+          69
+        ],
+        "jump": [
+          62,
+          63,
+          66,
+          67
+        ]
+      },
+      "source": "a_clean_transparent_background_sprite_sheet_illust.png"
+    }
+  },
+  "sources": [
+    {
+      "actor": "cangrejo",
+      "pose": 0,
+      "sourceBox": [
+        23,
+        48,
+        159,
+        130
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 1,
+      "sourceBox": [
+        186,
+        46,
+        319,
+        125
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 2,
+      "sourceBox": [
+        343,
+        44,
+        470,
+        125
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 3,
+      "sourceBox": [
+        496,
+        46,
+        631,
+        122
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 4,
+      "sourceBox": [
+        658,
+        44,
+        785,
+        125
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 5,
+      "sourceBox": [
+        799,
+        46,
+        945,
+        125
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 6,
+      "sourceBox": [
+        966,
+        45,
+        1083,
+        123
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 7,
+      "sourceBox": [
+        1102,
+        47,
+        1228,
+        127
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 8,
+      "sourceBox": [
+        1255,
+        44,
+        1361,
+        123
+      ]
+    },
+    {
+      "actor": "cangrejo",
+      "pose": 9,
+      "sourceBox": [
+        1390,
+        76,
+        1520,
+        126
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 0,
+      "sourceBox": [
+        23,
+        160,
+        148,
+        284
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 1,
+      "sourceBox": [
+        180,
+        164,
+        304,
+        284
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 2,
+      "sourceBox": [
+        335,
+        164,
+        458,
+        283
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 3,
+      "sourceBox": [
+        493,
+        167,
+        613,
+        282
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 4,
+      "sourceBox": [
+        653,
+        170,
+        766,
+        282
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 5,
+      "sourceBox": [
+        817,
+        164,
+        925,
+        276
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 6,
+      "sourceBox": [
+        969,
+        170,
+        1080,
+        281
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 7,
+      "sourceBox": [
+        1115,
+        170,
+        1230,
+        280
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 8,
+      "sourceBox": [
+        1262,
+        165,
+        1361,
+        282
+      ]
+    },
+    {
+      "actor": "motorista",
+      "pose": 9,
+      "sourceBox": [
+        1376,
+        225,
+        1528,
+        278
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 0,
+      "sourceBox": [
+        8,
+        330,
+        159,
+        418
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 1,
+      "sourceBox": [
+        168,
+        331,
+        316,
+        415
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 2,
+      "sourceBox": [
+        323,
+        331,
+        469,
+        415
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 3,
+      "sourceBox": [
+        483,
+        334,
+        632,
+        415
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 4,
+      "sourceBox": [
+        636,
+        324,
+        760,
+        417
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 5,
+      "sourceBox": [
+        775,
+        331,
+        916,
+        417
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 6,
+      "sourceBox": [
+        942,
+        334,
+        1081,
+        418
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 7,
+      "sourceBox": [
+        1093,
+        337,
+        1231,
+        419
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 8,
+      "sourceBox": [
+        1232,
+        333,
+        1369,
+        419
+      ]
+    },
+    {
+      "actor": "iguana",
+      "pose": 9,
+      "sourceBox": [
+        1372,
+        364,
+        1527,
+        426
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 0,
+      "sourceBox": [
+        18,
+        462,
+        138,
+        560
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 1,
+      "sourceBox": [
+        172,
+        469,
+        308,
+        558
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 2,
+      "sourceBox": [
+        329,
+        468,
+        468,
+        557
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 3,
+      "sourceBox": [
+        464,
+        480,
+        627,
+        553
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 4,
+      "sourceBox": [
+        639,
+        462,
+        747,
+        557
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 5,
+      "sourceBox": [
+        774,
+        461,
+        917,
+        555
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 6,
+      "sourceBox": [
+        939,
+        468,
+        1085,
+        555
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 7,
+      "sourceBox": [
+        1096,
+        477,
+        1221,
+        555
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 8,
+      "sourceBox": [
+        1243,
+        464,
+        1351,
+        554
+      ]
+    },
+    {
+      "actor": "serpiente",
+      "pose": 9,
+      "sourceBox": [
+        1368,
+        508,
+        1525,
+        561
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 0,
+      "sourceBox": [
+        7,
+        621,
+        157,
+        690
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 1,
+      "sourceBox": [
+        164,
+        621,
+        315,
+        691
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 2,
+      "sourceBox": [
+        320,
+        618,
+        475,
+        690
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 3,
+      "sourceBox": [
+        474,
+        619,
+        632,
+        690
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 4,
+      "sourceBox": [
+        639,
+        603,
+        772,
+        690
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 5,
+      "sourceBox": [
+        775,
+        600,
+        933,
+        692
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 6,
+      "sourceBox": [
+        938,
+        611,
+        1086,
+        690
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 7,
+      "sourceBox": [
+        1089,
+        620,
+        1232,
+        690
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 8,
+      "sourceBox": [
+        1233,
+        613,
+        1367,
+        690
+      ]
+    },
+    {
+      "actor": "cocodrilo",
+      "pose": 9,
+      "sourceBox": [
+        1361,
+        635,
+        1528,
+        693
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 0,
+      "sourceBox": [
+        32,
+        730,
+        133,
+        840
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 1,
+      "sourceBox": [
+        195,
+        729,
+        296,
+        840
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 2,
+      "sourceBox": [
+        344,
+        729,
+        449,
+        839
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 3,
+      "sourceBox": [
+        498,
+        733,
+        608,
+        839
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 4,
+      "sourceBox": [
+        644,
+        729,
+        746,
+        840
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 5,
+      "sourceBox": [
+        792,
+        733,
+        927,
+        839
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 6,
+      "sourceBox": [
+        953,
+        735,
+        1057,
+        840
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 7,
+      "sourceBox": [
+        1103,
+        736,
+        1212,
+        840
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 8,
+      "sourceBox": [
+        1250,
+        737,
+        1342,
+        838
+      ]
+    },
+    {
+      "actor": "lata",
+      "pose": 9,
+      "sourceBox": [
+        1374,
+        768,
+        1524,
+        833
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 0,
+      "sourceBox": [
+        33,
+        868,
+        123,
+        1004
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 1,
+      "sourceBox": [
+        185,
+        870,
+        277,
+        1005
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 2,
+      "sourceBox": [
+        336,
+        871,
+        434,
+        1002
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 3,
+      "sourceBox": [
+        488,
+        873,
+        592,
+        1005
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 4,
+      "sourceBox": [
+        649,
+        871,
+        742,
+        1003
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 5,
+      "sourceBox": [
+        786,
+        874,
+        912,
+        1003
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 6,
+      "sourceBox": [
+        945,
+        873,
+        1053,
+        1002
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 7,
+      "sourceBox": [
+        1101,
+        870,
+        1190,
+        1002
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 8,
+      "sourceBox": [
+        1238,
+        872,
+        1335,
+        999
+      ]
+    },
+    {
+      "actor": "botella",
+      "pose": 9,
+      "sourceBox": [
+        1369,
+        942,
+        1508,
+        1006
+      ]
+    }
+  ],
+  "limitations": [
+    "Special-state sequences reuse compatible poses from the same reference; additional bespoke motion is not implied."
+  ]
+}
