@@ -743,11 +743,12 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
  }else {
   for(let i=0;i<7;i++){let x=i*520,y=1500-i*85,w=Math.min(555,info.width-x);platform(l,x,y,w,130,'ground');if(i>0)platform(l,x+26,y-90,130,18,'ledge');if(i%2===0&&i<8)platform(l,x+310,y-135,150,19,'moving',{axis:i%4===0?'y':'x',range:38,speed:.95});if(i%3===0)platform(l,x+410,y-190,92,17,'fragile');}
   const arena={left:3780,right:5010,floor:905,minX:3900,maxX:4800};l.arena=arena;
+  platform(l,3500,948,160,100,'ground',{arenaApproach:true});
   platform(l,3640,arena.floor,1460,130,'ground',{radioArena:true});
   platform(l,3970,arena.floor-110,140,18,'ledge',{radioOptional:true});
   platform(l,4630,arena.floor-110,140,18,'ledge',{radioOptional:true});
   checkpoint(l,1500);checkpoint(l,3090);
-  ['roca','monogigante','abejagigante','roca','monogigante','abejagigante','roca','abejagigante','monogigante'].forEach((t,i)=>{let x=570+i*390,y=(getSurface(l,x)||900)-(SIZES[t][1]);if(t==='roca')y-=130;if(t==='abejagigante')y-=85;enemy(l,t,x,y,{patrol:40});});
+  ['roca','monogigante','abejagigante','roca','monogigante','abejagigante','roca','abejagigante','monogigante'].forEach((t,i)=>{let x=i===8?3420:570+i*390,y=(getSurface(l,x)||900)-(SIZES[t][1]);if(t==='roca')y-=130;if(t==='abejagigante')y-=85;enemy(l,t,x,y,{patrol:40,...(i===8?{arenaGuard:true}:{})});});
   special(l,'cafe',1080,150);special(l,'chancla',2920,155);special(l,'key',780,145);special(l,'cd',2370,190);special(l,'empanada',3630,230);
   l.wind=.18;
   l.boss={type:'radioloco',x:4350,y:arena.floor-96,w:100,h:96,hp:12,maxHp:12,alive:true,phase:1,invuln:0,clock:0,state:'idle',dir:-1,warning:0,mode:'inactive',timer:0,elapsed:0,attackIndex:0,history:[],activeTime:0,hazards:[],vulnerable:false};
@@ -907,6 +908,7 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
   e.clock+=dt;e.attackTime=Math.max(0,(e.attackTime||0)-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.invuln=Math.max(0,(e.invuln||0)-dt);e.stealCooldown=Math.max(0,(e.stealCooldown||0)-dt);
   const px=player.x+24,ex=e.x+e.w*.5,dy=Math.abs(player.y+28-e.y-e.h*.5),dx=px-ex,near=Math.abs(dx)<260&&dy<165;
   if(e.aquatic){updateAquaticEnemy(e,dt);continue;}
+  if(e.arenaGuard&&player.x>3540){e.vx=0;e.warn=0;e.pendingThrow=false;e.attackTime=0;e.state='idle';continue;}
   const fly=['abeja','abejagigante','lata'].includes(e.type);
   if(e.type==='roca'){
     if(!e.drop&&Math.abs(dx)<60&&player.y>e.y+e.h&&Math.abs(dy)<240){e.warn=.4;e.drop=true;audio.fx('warning')}
@@ -1095,10 +1097,11 @@ function updatePickups(){const pb=player.box();for(let c of level.pickups){if(c.
  }}
 function updateCheckpoints(){
  for(const c of level.checkpoints){
-  const near=overlap(player.box(),{x:c.x-96,y:c.y-34,w:224,h:90});
+  const near=overlap(player.box(),{x:c.x-96,y:c.y-34,w:260,h:90});
   if(c.hit||!near||!player.grounded||player.on!==c.support||c.support.broken)continue;
   if(level.water.some(w=>overlap(player.box(),w)))continue;
   c.hit=true;
+  if(worldIndex===4&&c===level.checkpoints.at(-1)){player.hp=6;player.invuln=Math.max(player.invuln,.8);projectiles=projectiles.filter(p=>p.own==='player');}
   audio.fx('checkpoint');spawnParticles(c.x+15,c.y+24,'#fbe99b',20,90);
   if(save.checkpoints[worldIndex]!=null&&save.checkpoints[worldIndex]>c.requestedX)continue;
   showTip('★ CHECKPOINT SEGURO GUARDADO · '+level.info.short,2.5);
