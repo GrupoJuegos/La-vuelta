@@ -1,0 +1,105 @@
+{
+  "file": "assets/hd/v6/caiman.svg",
+  "frameWidth": 96,
+  "frameHeight": 56,
+  "columns": 12,
+  "rows": 12,
+  "frameCount": 142,
+  "anchorX": 48,
+  "anchorY": 50,
+  "scale": 0.8,
+  "animations": {
+    "idle": {
+      "frames": 8,
+      "fps": 8,
+      "loop": true,
+      "start": 0
+    },
+    "breathe": {
+      "frames": 8,
+      "fps": 8,
+      "loop": true,
+      "start": 8
+    },
+    "walk": {
+      "frames": 12,
+      "fps": 12,
+      "loop": true,
+      "start": 16
+    },
+    "run": {
+      "frames": 12,
+      "fps": 16,
+      "loop": true,
+      "start": 28
+    },
+    "turn": {
+      "frames": 8,
+      "fps": 12,
+      "loop": false,
+      "start": 40
+    },
+    "detect": {
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "start": 48
+    },
+    "crouch": {
+      "frames": 8,
+      "fps": 12,
+      "loop": false,
+      "start": 54
+    },
+    "warn": {
+      "frames": 8,
+      "fps": 16,
+      "loop": false,
+      "start": 62
+    },
+    "charge": {
+      "frames": 12,
+      "fps": 20,
+      "loop": false,
+      "start": 70
+    },
+    "bite": {
+      "frames": 12,
+      "fps": 20,
+      "loop": false,
+      "start": 82
+    },
+    "tail_attack": {
+      "frames": 12,
+      "fps": 20,
+      "loop": false,
+      "start": 94
+    },
+    "recover": {
+      "frames": 8,
+      "fps": 12,
+      "loop": false,
+      "start": 106
+    },
+    "hurt": {
+      "frames": 8,
+      "fps": 16,
+      "loop": false,
+      "start": 114
+    },
+    "knockback": {
+      "frames": 8,
+      "fps": 16,
+      "loop": false,
+      "start": 122
+    },
+    "death": {
+      "frames": 12,
+      "fps": 12,
+      "loop": false,
+      "start": 130
+    }
+  },
+  "habitat": "land",
+  "source": "original procedural pixel geometry; animated limbs, tail and jaw"
+}

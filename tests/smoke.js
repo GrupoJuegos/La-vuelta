@@ -11,7 +11,7 @@ const touchButtons=Object.fromEntries(['left','right','jump','attack'].map(act=>
 const document={body:node('body'),querySelector:node,querySelectorAll:selector=>selector==='[data-act]'?Object.values(touchButtons):[],createElement:tag=>node("created:"+tag)};
 class ImageMock{
  set src(v){this._src=v;
-  const m={'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120],'river-art-v4.webp':[1344,1792],'radioloco-v5.webp':[1280,800]};
+  const m={'pipo-locomotion.webp':[1408,432],'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120],'river-art-v4.webp':[1344,1792],'radioloco-v5.webp':[1280,800]};
   const dim=m[v.split('/').at(-1)]||[512,512];this.naturalWidth=dim[0];this.naturalHeight=dim[1];queueMicrotask(()=>this.onload?.());
  }
  get src(){return this._src}
@@ -32,8 +32,9 @@ setTimeout(()=>{
  console.log('PASS: progressive menu assets and deferred boss sheets');
  assert(g.hdFallbacks.includes('perro'),'corrupted dog HD atlas must be excluded');
  console.log('PASS: contaminated sprite fallback is enabled');
- assert.equal(Object.keys(g.artCoverage).length,24,'every actor has explicit visual dimensions');
+ assert.equal(Object.keys(g.artCoverage).length,25,'every actor has explicit visual dimensions');
  assert.equal(g.artCoverage.pipo.states.length,22);
+ assert(g.pipoMoveArt.loaded);assert.equal(g.pipoMoveArt.frames,24);assert.equal(g.resolveAnimation('pipo','brake'),'brake');assert.equal(g.animationClipDuration('pipo','run'),.5);
  assert.equal(g.resolveAnimation('motorista','warn'),'accelerate','warning maps to authored pose');
  assert.equal(g.resolveAnimation('cangrejo','warn'),'hide','warning maps to authored pose');
  console.log('PASS: all actor dimensions and explicit animation aliases');
@@ -66,12 +67,12 @@ setTimeout(()=>{
  const extraCombat=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/extra-enemies-authored-v3.json'),'utf8'));
  assert.equal(extraCombat.frameCount,70);
  assert.equal(Object.keys(extraCombat.actors).length,7);
- assert.equal(new Set(g.authoredActors).size,24,'all actors use reviewed authored art');
+ assert.equal(new Set(g.authoredActors).size,25,'all actors use reviewed authored art');
  for(const [name,actor] of Object.entries(extraCombat.actors))for(const state of g.artCoverage[name].states){
   assert(actor.animations[state]?.length>=2);
   for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)));
  }
- console.log('PASS: 24 authored actor identities and extra enemy frame selection');
+ console.log('PASS: 25 authored actor identities and extra enemy frame selection');
 
 
 
@@ -190,6 +191,21 @@ setTimeout(()=>{
  // Swimming is a separate physics mode, not a damage/respawn trigger.
  delete g.save.checkpoints[3];g.startLevel(3);
  const water=g.level.water.find(w=>w.swimmable);assert(water,'river water is traversable');
+ // The two reptile species have independent habitats and independent attack regions.
+ const caimanes=g.level.enemies.filter(e=>e.type==='caiman');
+ assert.equal(caimanes.length,3);assert.equal(g.caimanArt.frames,142);assert.equal(g.caimanArt.states.length,15);
+ const onDry=e=>!g.level.water.some(w=>e.x<w.x+w.w&&e.x+e.w>w.x&&e.y<w.y+w.h&&e.y+e.h>w.y)&&g.level.platforms.some(p=>!p.broken&&p.y===e.y+e.h&&e.x>=p.x&&e.x+e.w<=p.x+p.w);
+ assert(caimanes.every(onDry),'all caimans begin on actual dry surfaces');
+ const caiman=caimanes[0];const px=g.player.x,py=g.player.y,inv=g.player.invuln;
+ g.player.x=caiman.x-80;g.player.y=caiman.groundY-47;g.player.invuln=5;
+ g.tick(1/60);assert(caiman.warn>0,'land attack must warn');assert(!g.caimanHitActive(caiman),'warning is harmless');
+ let attacked=false;for(let i=0;i<180;i++){g.tick(1/60);if(g.caimanHitActive(caiman))attacked=true;assert(caimanes.every(onDry),'caimans never leave dry supports');}
+ assert(attacked,'caiman executes a timed attack');
+ g.player.x=560;g.player.y=490;g.player.vx=0;g.player.vy=0;
+ for(let i=0;i<90;i++){g.tick(1/60);assert(caimanes.every(onDry),'caiman cannot chase into water');}
+ g.damageEnemy(caiman,3);assert(!caiman.alive&&!g.caimanHitActive(caiman),'dead caiman is harmless');
+ g.startLevel(3);
+ console.log('PASS: terrestrial caimans, dry habitat, independent attacks and death safety');
  assert.equal(g.level.platforms.filter(p=>p.riverStyle).length,11);assert.equal(g.level.platforms.length,14,'eleven rest structures plus banks and bed');
  assert(g.level.platforms.some(p=>p.riverStyle==='dock'&&g.level.npcs.some(n=>n.type==='pescador'&&n.x>=p.x&&n.x+n.w<=p.x+p.w&&n.y+n.h===p.y)),'fisherman aligned to dock');
  const withinWater=e=>e.x>=water.x&&e.x+e.w<=water.x+water.w&&e.y>=water.y&&e.y+e.h<=water.y+water.h;
