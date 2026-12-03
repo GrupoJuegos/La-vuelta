@@ -146,6 +146,15 @@ try{
   await mobile.close();
  }
  await page.close();
+ // The lab loads real assets without launching or altering a saved campaign.
+ const lab=await browser.newPage({viewport:{width:1280,height:800}});observe(lab);
+ await lab.goto(url+'/assets/hd/v6/animation-lab.html');
+ await lab.waitForFunction(()=>!document.getElementById('controls').disabled,{timeout:30000});
+ await lab.selectOption('#actor','caiman');await lab.selectOption('#clip','bite');
+ await lab.locator('#play').click();await lab.locator('#next').click();
+ const labInfo=await lab.evaluate(()=>({actors:document.getElementById('actor').options.length,states:document.getElementById('clip').options.length,status:document.getElementById('status').textContent}));
+ assert.equal(labInfo.actors,25);assert.equal(labInfo.states,15);
+ report.lab=labInfo;await lab.screenshot({path:path.join(qa,'animation-lab.png')});await lab.close();
  // No coordinate, HP, boss or save mutations: input-driven exploratory campaign.
  const campaign=await browser.newPage({viewport:{width:1280,height:800}});observe(campaign);
  await menu(campaign);await campaign.locator('[data-do=play]').first().click();await campaign.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));await dismissDialogue(campaign);
