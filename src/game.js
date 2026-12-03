@@ -21,6 +21,52 @@ const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motoris
 const SCENE={LOADING:'loading',MENU:'menu',PLAY:'play',DIALOG:'dialogue',PAUSE:'pause',GAMEOVER:'gameover',CLEARED:'cleared',ENDING:'ending',SELECT:'select'};
 let endingStarted=0;let scene=SCENE.LOADING,worldIndex=0,level=null,player=null,cam={x:0,y:0},screenShake=0,frameClock=0,particles=[],projectiles=[],sprites={},hdSprites={},hdSource=null,tileSprites={},sceneBackgrounds={},manifest={},save=null,dialog=null,dialogueNPC=null,tipTimer=0,touchMode=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='la-vuelta-de-pipo-v1';
+const PROFILES=['auto','performance','balanced','high'],PROFILE_NAMES={auto:'AUTOMÁTICO',performance:'RENDIMIENTO',balanced:'EQUILIBRADO',high:'ALTA CALIDAD'};
+let adaptiveProfile='balanced',fpsLabel=null,renderAlpha=1,previousPositions=new WeakMap(),previousCamera=null,previousLevel=null,rendering=false;
+const perfStats={samples:[],renderMs:[],updates:0,dropped:0,fps:0,p95:0,renderP95:0,quality:'balanced',lastReview:0,stable:0,slow:0};
+function quality(){return save?.renderProfile==='auto'?adaptiveProfile:save?.renderProfile||'balanced'}
+function changedText(el,value){if(el&&el.textContent!==value)el.textContent=value}
+function setRenderProfile(profile){if(!PROFILES.includes(profile))return;save.renderProfile=profile;adaptiveProfile='balanced';perfStats.stable=perfStats.slow=0;writeSave();}
+function updateFpsOverlay(){if(!save?.showFps){if(fpsLabel)fpsLabel.style.display='none';return;}
+ if(!fpsLabel){fpsLabel=document.createElement('output');fpsLabel.setAttribute?.('aria-hidden','true');fpsLabel.style.cssText='position:fixed;top:4px;right:4px;background:#102532dd;color:#eaffdf;padding:4px 7px;font:11px monospace;z-index:30;pointer-events:none';document.body.append(fpsLabel);}
+ fpsLabel.style.display='block';changedText(fpsLabel,perfStats.fps.toFixed(0)+' FPS · '+perfStats.p95.toFixed(1)+' ms · '+PROFILE_NAMES[quality()]);
+}
+function recordPerf(now,interval,cost,steps){
+ perfStats.updates+=steps;if(interval>0&&interval<250){perfStats.samples.push(interval);perfStats.renderMs.push(cost);}
+ if(perfStats.samples.length>180){perfStats.samples.shift();perfStats.renderMs.shift();}
+ if(now-perfStats.lastReview<2000||perfStats.samples.length<20)return;
+ const sorted=[...perfStats.samples].sort((a,b)=>a-b),rs=[...perfStats.renderMs].sort((a,b)=>a-b);
+ perfStats.fps=1000/(perfStats.samples.reduce((a,b)=>a+b,0)/perfStats.samples.length);
+ perfStats.p95=sorted[Math.floor((sorted.length-1)*.95)];perfStats.renderP95=rs[Math.floor((rs.length-1)*.95)];
+ if(save?.renderProfile==='auto'&&scene===SCENE.PLAY){
+  const slow=perfStats.renderP95>12||perfStats.p95>24;
+  perfStats.slow=slow?perfStats.slow+1:0;perfStats.stable=!slow&&perfStats.renderP95<5?perfStats.stable+1:0;
+  if(perfStats.slow>=3){adaptiveProfile='performance';perfStats.slow=0;perfStats.stable=0;}
+  else if(perfStats.stable>=6){adaptiveProfile=adaptiveProfile==='performance'?'balanced':'high';perfStats.stable=0;}
+ }
+ perfStats.quality=quality();perfStats.lastReview=now;updateFpsOverlay();
+}
+// Pure scheduler: no simulation speed change with monitor refresh. Retain
+// fractional time when the catch-up budget is exhausted, discard only full excess steps.
+function advanceFixed(remainder,elapsed,step,maxSteps=8){
+ let total=Math.max(0,remainder)+Math.max(0,Math.min(elapsed,.25)),available=Math.floor((total+1e-9)/step);
+ const count=Math.min(maxSteps,available),dropped=available-count;
+ return {count,dropped,remainder:Math.max(0,total-available*step)};
+}
+function captureRenderPositions(){
+ previousLevel=level;previousCamera={x:cam.x,y:cam.y};
+ if(!level)return;
+ for(const e of [player,...level.enemies,...level.npcs,...level.platforms,...projectiles,level.boss]){
+  if(e)previousPositions.set(e,{x:e.x,y:e.y});
+ }
+}
+function visualPosition(e){
+ const p=rendering&&previousLevel===level?previousPositions.get(e):null;
+ if(!p||Math.abs(e.x-p.x)>85||Math.abs(e.y-p.y)>85)return e;
+ return {x:lerp(p.x,e.x,renderAlpha),y:lerp(p.y,e.y,renderAlpha)};
+}
+function visibleRect(x,y,w,h,pad=64){return x+w>=cam.x-pad&&x<=cam.x+W+pad&&y+h>=cam.y-pad&&y<=cam.y+H+pad;}
+
 const BIOMES=['pueblo','colmado','monte','rio','montana'];
 const COMMON_SPRITES=['coin','specialcoin','cafe','platano','chancla','key','cd','empanada','checkpoint','heart','dust','spark','feather','splash','leaf_fx','confetti','explosion','water_animation'];
 const WORLD_SPRITES=[
@@ -56,7 +102,7 @@ function drawMotionV6(context,name,state,cx,cy,flip,alpha,clock,ratio=1){
 }
 const spriteLoads=new Map(),tileLoads=new Map(),backgroundLoads=new Map();
 let hdFullLoad=null;
-function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,graphicsMode:'hd',accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
+function initialSave(){return {unlocked:1,lastWorld:0,coins:0,completed:[],secrets:{},checkpoints:{},volume:true,reduceShake:false,tutorial:true,graphicsMode:'hd',renderProfile:'auto',showFps:false,accessibility:{highContrast:false,largeText:false,reducedMotion:false,assistJump:false,leftHanded:false,subtitles:true}};}
 function loadSave(){
  try{
   const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
@@ -72,6 +118,7 @@ function loadSave(){
    checkpoints:old.checkpoints&&typeof old.checkpoints==='object'&&!Array.isArray(old.checkpoints)?old.checkpoints:{},
    volume:typeof old.volume==='boolean'?old.volume:true,
    graphicsMode:old.graphicsMode==='classic'?'classic':'hd',
+   renderProfile:PROFILES.includes(old.renderProfile)?old.renderProfile:'auto',showFps:old.showFps===true,
    reduceShake:typeof old.reduceShake==='boolean'?old.reduceShake:false,
    tutorial:typeof old.tutorial==='boolean'?old.tutorial:true,
    introDone:old.introDone===true,
@@ -171,6 +218,8 @@ $('#pause').addEventListener('click',()=>togglePause());$('#mute').addEventListe
 ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;audio.unlock();const a=b.dataset.do;if(a==='play')void launchLevel(0);if(a==='continue')void launchLevel(clamp(save.lastWorld??Math.max(0,save.unlocked-1),0,save.unlocked-1));if(a==='select')showWorldSelect();if(a==='menu')showMenu();if(a==='resume')togglePause();if(a==='restart')void launchLevel(worldIndex);if(a==='retry')void launchLevel(worldIndex);if(a==='next')void launchLevel(clamp(worldIndex+1,0,4));if(a==='credits')showCredits();if(a==='options')showOptions();
  if(a==='access'){toggleAccessibility(b.dataset.access);return}
  if(a==='back-options'){if(scene===SCENE.PAUSE)showPausePanel();else showMenu();return}
+ if(a==='render-profile'){setRenderProfile(PROFILES[(PROFILES.indexOf(save.renderProfile)+1)%PROFILES.length]);showOptions();return}
+ if(a==='fps'){save.showFps=!save.showFps;writeSave();updateFpsOverlay();showOptions();return}
  if(a==='graphics'){save.graphicsMode=save.graphicsMode==='hd'?'classic':'hd';writeSave();// Graphics preference changes only the resolution, never the actor design.
  void reloadActorResolution();showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')void launchLevel(+b.dataset.world);});
 
@@ -230,7 +279,7 @@ function showOptions(){
   <p><b>Teclado:</b> flechas o A/D mover, Espacio saltar, Z/J atacar, E hablar y P pausar.</p>
   <p><b>Móvil:</b> cruceta y botones A (saltar), B (atacar), E (hablar), START (pausar).</p>
   <div class="access-options" role="group" aria-label="Opciones de accesibilidad">${options}</div>
-  <div class="panel-buttons">${btn('GRÁFICOS: '+(save.graphicsMode==='hd'?'HD · ARTE RENOVADO':'CLÁSICO · MISMO ARTE'),'graphics','secondary')}${btn('SONIDO: '+(save.volume?'SÍ':'NO'),'mute')}${btn('TEMBLOR: '+(save.reduceShake?'BAJO':'NORMAL'),'shake','secondary')}${btn('← VOLVER','back-options','secondary')}</div>`);
+  <div class="panel-buttons">${btn('GRÁFICOS: '+(save.graphicsMode==='hd'?'HD · ARTE RENOVADO':'CLÁSICO · MISMO ARTE'),'graphics','secondary')}${btn('RENDIMIENTO: '+PROFILE_NAMES[save.renderProfile],'render-profile','secondary')}${btn('CONTADOR FPS: '+(save.showFps?'SÍ':'NO'),'fps','secondary')}${btn('SONIDO: '+(save.volume?'SÍ':'NO'),'mute')}${btn('TEMBLOR: '+(save.reduceShake?'BAJO':'NORMAL'),'shake','secondary')}${btn('← VOLVER','back-options','secondary')}</div>`);
 }
 function showCredits(){scene=SCENE.MENU;panel(`<div class="eyebrow">CRÉDITOS</div><h2 class="main-title" style="font-size:clamp(32px,5vw,65px)">LA VUELTA DE PIPO</h2><p>Basado en el documento de diseño original «La Vuelta de Pipo: El día que el pueblo se volvió loco».</p><p>Programación, arte y animaciones originales de esta aventura. Sonidos sintetizados en tiempo real, sin archivos de audio externos.</p><div class="panel-buttons">${btn('← VOLVER','menu')}</div>`)}
 function showPausePanel(){panel(`<div class="eyebrow">LA RADIO SE QUEDÓ QUIETA</div><h2 class="main-title" style="font-size:clamp(35px,7vw,75px)">PAUSA</h2><div class="panel-buttons">${btn('▶ REANUDAR','resume')}${btn('⚙ ACCESIBILIDAD','options','secondary')}${btn('↻ REINICIAR','restart','secondary')}${btn('⌂ MENÚ','menu','secondary')}</div>`)}
@@ -711,8 +760,8 @@ function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
 function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
  const meta=manifest[name];if(!meta)return;
  const scale=VISUAL_METRICS[name]?.scale||1;
- const center=entity.x+entity.w*.5+offsetX;
- const bottom=entity.y+entity.h;
+ const pos=visualPosition(entity),center=pos.x+entity.w*.5+offsetX;
+ const bottom=pos.y+entity.h;
  const x=Math.round(center-meta.frameWidth*scale*.5);
  const y=Math.round(bottom-meta.frameHeight*scale);
  if(entity.grounded||entity.on||['mama','dueno','pescador','vendedor','vecino','gato'].includes(name)){
@@ -725,14 +774,14 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
   if(state==='water_charge')elapsed=.64-entity.attackTime;
   if(state==='water_bite')elapsed=Math.max(0,.64-entity.attackTime-.17)*1.7;
   if(state==='water_death')elapsed=Math.max(0,.95-entity.deadClock);
-  drawRiverActor(ctx,name,state,center,entity.y+entity.h*.5,flip,alpha,elapsed);return;
+  drawRiverActor(ctx,name,state,center,pos.y+entity.h*.5,flip,alpha,elapsed);return;
  }
  animated(entity,name,state,x,y,flip,scale,alpha);
 }
 function scaleInfo(name){return VISUAL_METRICS[name]||null;}
 
-function spawnParticles(x,y,color,n=8,speed=90,kind=''){for(let i=0;i<n;i++){let a=(i/n)*Math.PI*2+Math.random()*.6,sp=speed*(.3+Math.random()*.9);let life=.25+Math.random()*.45;particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,life,maxLife:life,size:2+Math.random()*4,color,kind:kind||(color.includes('fff')||color.includes('ffed')?'spark':color.includes('bee')||color.includes('bfe')?'splash':'dust')});}if(particles.length>160)particles.splice(0,particles.length-160)}
-function quake(amount){if(!save.reduceShake)screenShake=Math.max(screenShake,amount)}
+function spawnParticles(x,y,color,n=8,speed=90,kind=''){const profile=quality();n=Math.max(1,Math.round(n*(profile==='performance'?.45:profile==='balanced'?.78:1)));for(let i=0;i<n;i++){let a=(i/n)*Math.PI*2+Math.random()*.6,sp=speed*(.3+Math.random()*.9);let life=.25+Math.random()*.45;particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,life,maxLife:life,size:2+Math.random()*4,color,kind:kind||(color.includes('fff')||color.includes('ffed')?'spark':color.includes('bee')||color.includes('bfe')?'splash':'dust')});}const max=profile==='performance'?55:profile==='balanced'?110:160;if(particles.length>max)particles.splice(0,particles.length-max)}
+function quake(amount){if(!save.reduceShake&&!save.accessibility.reducedMotion)screenShake=Math.max(screenShake,amount)}
 
 function platform(l,x,y,w,h,kind='ground',attrs={}){let p={x,y,w,h,kind,oneway:kind!=='ground',x0:x,y0:y,dx:0,dy:0,age:0,broken:false,...attrs};l.platforms.push(p);return p;}
 function getSurface(l,x){let grounds=l.platforms.filter(p=>!p.broken&&x>=p.x+4&&x<=p.x+p.w-4&&p.kind==='ground');if(!grounds.length)return null;return grounds.sort((a,b)=>a.y-b.y)[0].y}
@@ -1332,9 +1381,9 @@ function startLevel(index){clearInputs();worldIndex=clamp(index,0,4);save.lastWo
  else if(worldIndex===3)showTip('RÍO · NADA CON ← → · A/ESPACIO SUBE Y SALTA · ↓ SUMERGE',5);
  else showTip(WORLD_INFO[worldIndex].tag.toUpperCase(),2.5);
 }
-function updateHUD(){if(!player||!level)return;if(ui.hearts.dataset.hp!==String(player.hp)){const src=window.PIPO_EMBEDDED_SPRITES?.heart || 'assets/sprites/heart.png';ui.hearts.innerHTML=Array.from({length:3},(_,i)=>{let rem=player.hp-i*2;return `<span class="pixel-heart ${rem>=2?'full':rem===1?'half':'empty'}" style="background-image:url('${src}')"></span>`}).join('');ui.hearts.dataset.hp=String(player.hp);}ui.coins.textContent='🟡 '+String(save.coins).padStart(3,'0');if(ui.hearts.dataset.announcedHp!==String(player.hp)){ui.hearts.dataset.announcedHp=String(player.hp);announce('Salud: '+player.hp+' de 6')}ui.name.textContent=player.swimming?level.info.short+' · NADANDO':level.info.short;ui.power.textContent=player.powerTime>0?`${({cafe:'CAFÉ TURBO',platano:'PLÁTANO SALTARÍN',chancla:'CHANCLA SUPREMA'})[player.powerType]} ${Math.ceil(player.powerTime)} s`:'SIN POWER-UP';}
-function tick(dt){if(scene!==SCENE.PAUSE)frameClock+=dt;if(scene===SCENE.DIALOG){updateDialogue(dt);updateParticles(dt*.2);clearPulses();return}if(scene!==SCENE.PLAY){clearPulses();return}
- level.time+=dt;tipTimer-=dt;if(tipTimer<=0)ui.tip.classList.add('hidden');
+function updateHUD(){if(!player||!level)return;if(ui.hearts.dataset.hp!==String(player.hp)){const src=window.PIPO_EMBEDDED_SPRITES?.heart || 'assets/sprites/heart.png';ui.hearts.innerHTML=Array.from({length:3},(_,i)=>{let rem=player.hp-i*2;return `<span class="pixel-heart ${rem>=2?'full':rem===1?'half':'empty'}" style="background-image:url('${src}')"></span>`}).join('');ui.hearts.dataset.hp=String(player.hp);}changedText(ui.coins,'🟡 '+String(save.coins).padStart(3,'0'));if(ui.hearts.dataset.announcedHp!==String(player.hp)){ui.hearts.dataset.announcedHp=String(player.hp);announce('Salud: '+player.hp+' de 6')}changedText(ui.name,player.swimming?level.info.short+' · NADANDO':level.info.short);changedText(ui.power,player.powerTime>0?`${({cafe:'CAFÉ TURBO',platano:'PLÁTANO SALTARÍN',chancla:'CHANCLA SUPREMA'})[player.powerType]} ${Math.ceil(player.powerTime)} s`:'SIN POWER-UP');}
+function tick(dt){captureRenderPositions();if(scene!==SCENE.PAUSE)frameClock+=dt;if(scene===SCENE.DIALOG){updateDialogue(dt);updateParticles(dt*.2);clearPulses();return}if(scene!==SCENE.PLAY){clearPulses();return}
+ level.time+=dt;tipTimer-=dt;if(tipTimer<=0&&tipTimer+dt>0)ui.tip.classList.add('hidden');
  updatePlatforms(dt);player.update(dt);if(scene!==SCENE.PLAY)return;
  updateEnemies(dt);if(scene!==SCENE.PLAY)return;
  updateBoss(dt);updateProjectiles(dt);if(scene!==SCENE.PLAY)return;
@@ -1390,10 +1439,10 @@ function drawReferenceBackdrop(id){
  const drift=((cam.x*.065)%W+W)%W;
  ctx.save();ctx.imageSmoothingEnabled=false;
  // Full-size native pixel matte painting with modest horizontal parallax.
- for(let k=-1;k<3;k++)ctx.drawImage(image,Math.round(k*W-drift),0,W,H);
+ ctx.drawImage(image,-Math.round(drift),0,W,H);if(drift>0)ctx.drawImage(image,W-Math.round(drift),0,W,H);
  // The jungle gets turquoise shafts of light broken into discrete pixel steps.
- if(id===2||id===3){
-  const t=frameClock;
+ if((id===2||id===3)&&quality()!=='performance'){
+  const t=save.accessibility.reducedMotion?0:frameClock;
   for(let j=0;j<6;j++){
    const xx=(j*197+82+Math.round(cam.x*.025))%1100-80;
    ctx.fillStyle=id===2?'rgba(146,251,171,.030)':'rgba(177,240,245,.025)';
@@ -1455,7 +1504,7 @@ function drawRiverWater(foreground=false){
     ctx.fillStyle='#477b80';ctx.fillRect(x+13,bed-13,28,7);
     ctx.fillStyle='#79aaa0';ctx.fillRect(x+15,bed-14,15,2);
     if(q>.34)drawRiverEffect('plant',x+27,bed-22,time+q,.82,false,.86);
-    if(q>.75){const fx=x+Math.sin(time*.7+x)*23;drawRiverEffect('fish',fx,w.y+55+q*53,time+q,.56,Math.cos(time*.7+x)<0,.76);}
+    if(q>.75&&quality()!=='performance'){const fx=x+Math.sin(time*.7+x)*23;drawRiverEffect('fish',fx,w.y+55+q*53,time+q,.56,Math.cos(time*.7+x)<0,.76);}
    }
   }else{
    ctx.fillStyle='rgba(22,111,148,.16)';ctx.fillRect(left,w.y,right-left,w.h);
@@ -1507,7 +1556,7 @@ function drawWorldDetails(){
  // Suspended glow-dust. Individual pixels move vertically, not random jitter.
  if(biome===2||biome===3||biome===4){
   const ybase=biome===4?cam.y:0;
-  for(let i=0;i<52;i++){
+  for(let i=0;i<(quality()==='performance'?12:quality()==='balanced'?30:52);i++){
    const wx=(i*113+seed*17)%level.info.width;if(wx<l-20||wx>r+20)continue;
    const py=(i*57+seed)% (biome===4?level.info.height:440);
    if(py<cam.y+15||py>cam.y+H-10)continue;
@@ -1723,8 +1772,21 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();drawRiverWater(true);drawRiverEffects();drawDebugGeometry();
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
-let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,get pipoMoveArt(){return {loaded:!!pipoMoveImage,frames:PIPO_MOVE_V6.frameCount,states:Object.keys(PIPO_MOVE_V6.animations)}},animationClipDuration,animationPreviewGeometry,motionClip(name,state){const a=MOTION_V6[name]?.animations[state];return a?{times:[...a.times],frames:[...a.frames],duration:a.duration,loop:a.loop,water:a.water}:null;},get motionV6(){return Object.fromEntries(Object.entries(MOTION_V6).map(([n,m])=>[n,{loaded:motionImages.has(n),states:Object.keys(m.animations),cells:Object.values(m.animations).reduce((s,a)=>s+a.frames.length,0),pages:m.pages.length}]));},async loadAnimationLab(){for(let i=0;i<5;i++)await Promise.all(worldAssetTasks(i));return true;},get animationCatalog(){return Object.fromEntries(Object.keys(VISUAL_METRICS).filter(n=>manifest[n]).map(n=>[n,[...new Set([...Object.keys(manifest[n].animations),...Object.keys(RIVER_ART.actors[n]?.animations||{}),...(n==='pipo'?Object.keys(PIPO_MOVE_V6.animations):[]),...(n==='radioloco'?Object.keys(RADIO_ART.animations):[])])]]));},caimanHitBox,caimanHitActive,get caimanArt(){return {loaded:!!sprites.caiman,frames:CAIMAN_ART.frameCount,states:Object.keys(CAIMAN_ART.animations)}},radioFrame,get radioArt(){return {loaded:!!radioImage,frames:RADIO_ART.frameCount,states:Object.keys(RADIO_ART.animations)}},riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo','caiman',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+let last=null,acc=0;
+function loop(now){
+ const interval=last===null?0:Math.max(0,now-last);last=now;
+ const step=advanceFixed(acc,interval/1000,FIX);acc=step.remainder;perfStats.dropped+=step.dropped;
+ for(let i=0;i<step.count;i++)tick(FIX);
+ renderAlpha=clamp(acc/FIX,0,1);
+ const started=performance.now(),realCam=cam;
+ rendering=true;
+ if(previousLevel===level&&previousCamera&&Math.abs(cam.x-previousCamera.x)<100&&Math.abs(cam.y-previousCamera.y)<100)cam={x:lerp(previousCamera.x,cam.x,renderAlpha),y:lerp(previousCamera.y,cam.y,renderAlpha)};
+ try{render()}finally{cam=realCam;rendering=false;}
+ recordPerf(now,interval,performance.now()-started,step.count);
+ requestAnimationFrame(loop);
+}
+window.addEventListener('visibilitychange',()=>{last=null;acc=0;previousCamera=null;clearInputs();});
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get performance(){return {fps:perfStats.fps,p95:perfStats.p95,renderP95:perfStats.renderP95,updates:perfStats.updates,dropped:perfStats.dropped,quality:quality(),samples:perfStats.samples.length}},advanceFixed,setRenderProfile,get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,get pipoMoveArt(){return {loaded:!!pipoMoveImage,frames:PIPO_MOVE_V6.frameCount,states:Object.keys(PIPO_MOVE_V6.animations)}},animationClipDuration,animationPreviewGeometry,motionClip(name,state){const a=MOTION_V6[name]?.animations[state];return a?{times:[...a.times],frames:[...a.frames],duration:a.duration,loop:a.loop,water:a.water}:null;},get motionV6(){return Object.fromEntries(Object.entries(MOTION_V6).map(([n,m])=>[n,{loaded:motionImages.has(n),states:Object.keys(m.animations),cells:Object.values(m.animations).reduce((s,a)=>s+a.frames.length,0),pages:m.pages.length}]));},async loadAnimationLab(){for(let i=0;i<5;i++)await Promise.all(worldAssetTasks(i));return true;},get animationCatalog(){return Object.fromEntries(Object.keys(VISUAL_METRICS).filter(n=>manifest[n]).map(n=>[n,[...new Set([...Object.keys(manifest[n].animations),...Object.keys(RIVER_ART.actors[n]?.animations||{}),...(n==='pipo'?Object.keys(PIPO_MOVE_V6.animations):[]),...(n==='radioloco'?Object.keys(RADIO_ART.animations):[])])]]));},caimanHitBox,caimanHitActive,get caimanArt(){return {loaded:!!sprites.caiman,frames:CAIMAN_ART.frameCount,states:Object.keys(CAIMAN_ART.animations)}},radioFrame,get radioArt(){return {loaded:!!radioImage,frames:RADIO_ART.frameCount,states:Object.keys(RADIO_ART.animations)}},riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo','caiman',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
