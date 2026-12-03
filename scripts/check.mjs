@@ -92,3 +92,26 @@ console.log(`Integridad correcta: ${checked} referencias y recursos esenciales c
  for(let f=0;f<m.frameCount;f++){let pixels=0;const x0=(f%m.columns)*m.cell,y0=Math.floor(f/m.columns)*m.cell;for(let y=0;y<m.cell;y++)for(let x=0;x<m.cell;x++)if(data[((y0+y)*info.width+x0+x)*4+3]>35)pixels++;assert(pixels>0,'Empty aquatic frame '+f);}
  console.log('PASS: 184 aquatic resource cells, SHA-256, 26 actor clips, 7 effect families, all nonempty');
 }
+
+ // V6 standalone terrestrial atlas: rasterize the actual SVG, inspect every cell and report duplicates honestly.
+{
+ const m=parse('assets/hd/v6/caiman.json'),raw=fs.readFileSync(rel(m.file));
+ const sharp=(await import('sharp')).default,{createHash}=await import('node:crypto');
+ const {data,info}=await sharp(raw).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ assert(info.width===m.columns*m.frameWidth&&info.height===m.rows*m.frameHeight,'Caiman atlas dimensions');
+ const hashes=new Set();let duplicates=0;const ranges=[];
+ for(const [name,a] of Object.entries(m.animations)){assert(a.frames>0&&a.fps>0&&a.start>=0&&a.start+a.frames<=m.frameCount,'Caiman invalid animation: '+name);ranges.push(...Array.from({length:a.frames},(_,i)=>a.start+i));}
+ assert(new Set(ranges).size===m.frameCount&&ranges.length===m.frameCount,'Caiman frame coverage');
+ for(let f=0;f<m.frameCount;f++){
+  const x=f%m.columns*m.frameWidth,y=Math.floor(f/m.columns)*m.frameHeight;
+  const cell=Buffer.alloc(m.frameWidth*m.frameHeight*4);let pixels=0,edge=0;
+  for(let j=0;j<m.frameHeight;j++){
+   const off=((y+j)*info.width+x)*4;
+   data.copy(cell,j*m.frameWidth*4,off,off+m.frameWidth*4);
+   for(let i=0;i<m.frameWidth;i++)if(data[off+i*4+3]>32){pixels++;if(i===0||j===0||i===m.frameWidth-1||j===m.frameHeight-1)edge++;}
+  }
+  assert(pixels>100&&edge===0,'Caiman cell empty or clipped: '+f);
+  const hash=createHash('sha256').update(cell).digest('hex');if(hashes.has(hash))duplicates++;hashes.add(hash);
+ }
+ console.log('Caiman atlas: '+m.frameCount+' occupied cells, '+hashes.size+' distinct rendered cells, '+duplicates+' repeated cells, '+Object.keys(m.animations).length+' states; no edge clipping.');
+}
