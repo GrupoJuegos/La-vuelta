@@ -644,7 +644,7 @@ async function launchLevel(index){
 // bosses and the full-color atlas load after the player chooses a world.
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest={...mf,caiman:{frameWidth:62,frameHeight:32,animations:CAIMAN_ART.animations}};
- await Promise.all([loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
+ await Promise.all([loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMountainV8('pipo'),loadMountainV8('gallina'),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
 }
 const ANIM_ALIASES={swim_idle:['jump_loop'],swim_move:['jump_loop'],swim_up:['jump_start'],swim_down:['fall'],warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
 function resolveAnimation(name,state){
@@ -1880,7 +1880,7 @@ function aquaticPlayerState(p){
 function drawPlayer(){if(!player)return;let state='idle';const waterState=aquaticPlayerState(player);if(waterState)state=waterState;else if(player.hp<=0)state='death';else if(player.hitTime>0)state='hurt';else if(player.attackFlash>0)state=player.attackMode||'attack_chancla';else if(!player.grounded)state=player.vy< -300?'jump_start':player.vy<0?'jump_loop':'fall';else if(player.landTime>0)state='land';else if(player.slideTime>0)state='slide';else if(held.duck&&player.grounded)state='crouch';else if(scene===SCENE.DIALOG&&dialog?.lines[dialog.at]?.[0]==='Pipo')state=dialog?.lines[dialog.at]?.[1]==='...'?'frozen':'talk';else if(player.interactAnimUntil>frameClock)state='interact';else if(player.brakeTime>0)state='brake';else if(Math.abs(player.vx)>19)state=player.autoRun?'run_rice':Math.abs(player.vx)<PLAYER_SPEED*.72?'walk':'run';else if(Math.floor(frameClock*1.3)%7===0)state='blink';let alpha=player.invuln>0&&Math.floor(frameClock*16)%2===0?.48:1;drawActor(player,'pipo',state,(player.attackFlash>0?(player.attackDir||player.dir):player.dir)<0,alpha);
  if(player.attackFlash>.19){let life=1-player.attackFlash/.64;drawMagicArc(player.x+24+(player.attackDir||player.dir)*16,player.y+22,28+life*23,life,'#ffe38a',.72)}
  if(player.powerTime>0&&Math.floor(frameClock*10)%3===0){ctx.fillStyle=player.powerType==='cafe'?'#ffe685':player.powerType==='platano'?'#a4e66f':'#79dafa';const a=Math.sin(frameClock*3);ctx.fillRect(player.x+2+Math.round(a*9),player.y-8,4,4);ctx.fillRect(player.x+39-Math.round(a*9),player.y+17,3,3)}
- if(player.powerTime>0){const fx=player.powerType==='cafe'?'spark':player.powerType==='platano'?'leaf_fx':'feather';sprite(fx,'idle',player.x+5,player.y-5,false,1.5,.7,frameClock);}if(!waterState&&player.attackFlash>0&&player.attackMode==='attack_chancla'&&!(save.graphicsMode==='hd'&&pipoAuthored))sprite('chancla','idle',player.x+24+(player.attackDir||player.dir)*20,player.y+7,(player.attackDir||player.dir)<0,1.18,1,frameClock);}
+ if(player.powerTime>0){const fx=player.powerType==='cafe'?'spark':player.powerType==='platano'?'leaf_fx':'feather';sprite(fx,'idle',player.x+5,player.y-5,false,1.5,.7,frameClock);}if(!waterState&&player.attackFlash>0&&player.attackMode==='attack_chancla'&&!mountainImages.has('pipo')&&!(save.graphicsMode==='hd'&&pipoAuthored))sprite('chancla','idle',player.x+24+(player.attackDir||player.dir)*20,player.y+7,(player.attackDir||player.dir)<0,1.18,1,frameClock);}
 function drawEndingCutscene(){
  const c=$('#ending-canvas');if(!c)return;
  const cv=c.getContext('2d');cv.imageSmoothingEnabled=false;
@@ -1889,9 +1889,9 @@ function drawEndingCutscene(){
  cv.fillStyle='#769f8b';cv.fillRect(0,88,520,16);
  cv.fillStyle='#72564b';cv.fillRect(0,103,520,22);
  const mom=sprites.mama,mm=manifest.mama,boy=sprites.pipo,pm=manifest.pipo;
- if(!drawNPCAuthored(cv,'mama','scold',90,103,false,VISUAL_METRICS.mama.scale*1.25,1,frameClock-endingStarted)&&mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;const r=nativeRatio('mama');cv.drawImage(mom,i*mm.frameWidth*r,a.row*mm.frameHeight*r,mm.frameWidth*r,mm.frameHeight*r,63,28,55,75);}
+ if(!drawMountainV8(cv,'mama','scold',90,103,false,1,frameClock-endingStarted)&&!drawNPCAuthored(cv,'mama','scold',90,103,false,VISUAL_METRICS.mama.scale*1.25,1,frameClock-endingStarted)&&mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;const r=nativeRatio('mama');cv.drawImage(mom,i*mm.frameWidth*r,a.row*mm.frameHeight*r,mm.frameWidth*r,mm.frameHeight*r,63,28,55,75);}
  const endX=160+(Math.max(0,frameClock-endingStarted)*162)%430;
- if(drawPipoAuthored(cv,'run_rice',endX+33,103,false,1.4,1,frameClock-endingStarted))return;
+ if(drawMountainV8(cv,'pipo','run_rice',endX+33,103,false,1,frameClock-endingStarted)||drawPipoAuthored(cv,'run_rice',endX+33,103,false,1.4,1,frameClock-endingStarted))return;
  if(boy&&pm){let a=pm.animations.run_rice||pm.animations.run;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;let x=160+(Math.max(0,frameClock-endingStarted)*162)%430;const r=nativeRatio('pipo');cv.drawImage(boy,i*pm.frameWidth*r,a.row*pm.frameHeight*r,pm.frameWidth*r,pm.frameHeight*r,x,32,67,71);}
 }
 function drawDebugGeometry(){
