@@ -119,7 +119,7 @@ try{
   return {actors:g.authoredActors.length,combat:g.combatArt,pipo:g.pipoArt,results:out,bad};
  });
  report.visual=art;
- assert.equal(art.actors,24);assert.equal(art.results.hd.states,190);
+ assert.equal(art.actors,24);assert.equal(art.results.hd.states,205);
  assert(art.combat.every(a=>a.loaded),'all combat atlases decode in browser');
  assert(art.bad.length===0,art.bad.join('\n'));
  // Verify that the actual mobile UI fits and supports independent simultaneous touches.
