@@ -342,6 +342,31 @@ setTimeout(()=>{
  for(let i=0;i<32;i++)g.tick(1/60);
  assert(g.projectiles.some(p=>p.type==='banana_projectile'),'banana released after warning');
  console.log('PASS: enemy warning, actual charge and delayed projectile');
+ // V8 individual species transitions, separate isolated diagnostic setups.
+ const speciesWorld={gallina:0,perro:0,cangrejo:0,motorista:0,mono:2,iguana:2,serpiente:2,abeja:2,planta:2,lata:1,botella:1,monogigante:4,abejagigante:4};
+ const oldCoins=g.save.coins;g.save.coins=Math.max(3,oldCoins);
+ for(const [type,world] of Object.entries(speciesWorld)){
+  delete g.save.checkpoints[world];g.startLevel(world);
+  const e=g.level.enemies.find(v=>v.type===type);assert(e,'missing species '+type);
+  g.level.enemies.splice(0,g.level.enemies.length,e);
+  const p=g.player;p.x=e.x+e.w/2-24+20;p.y=e.y;p.vx=p.vy=0;p.invuln=0;g.camera.x=Math.max(0,e.x-450);
+  const hp=p.hp;g.tick(1/60);
+  assert(e.combatMode==='warn'&&e.warn>0,type+' begins warning');
+  assert(!g.enemyStrikeActive(e)&&p.hp===hp,type+' warning has no damage');
+  p.invuln=20;let active=false,recover=false;
+  for(let i=0;i<180;i++){
+   p.x=e.x+e.w/2-24+20;p.y=e.y;p.vx=p.vy=0;
+   g.tick(1/60);
+   if(e.combatMode==='attack'){const copy={...e,strikeDone:false};if(g.enemyStrikeActive(copy)||e.combatAttack==='throw')active=true;}
+   if(e.combatMode==='recover'){recover=true;break;}
+  }
+  assert(active&&recover,type+' executes and recovers');
+  p.invuln=0;p.x=e.x+4;p.y=e.y;p.vx=p.vy=0;const before=p.hp;g.tick(1/60);
+  assert.equal(p.hp,before,type+' recovery has no passive contact damage');
+  g.damageEnemy(e,99);assert(!e.alive&&!g.enemyStrikeActive(e),type+' death cancels attack');
+ }
+ g.save.coins=oldCoins;
+ console.log('PASS: 13 species independently warn, attack, recover and cancel damage on death');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];g.damageEnemy(defeated,10);
  for(let i=0;i<160;i++)g.tick(1/60);

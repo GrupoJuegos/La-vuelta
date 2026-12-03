@@ -166,6 +166,37 @@ try{
  assert(motionBuild.total.unique>500,'motion atlas must contain distinct frames');
  assert(!motion.invalid.length,motion.invalid.join('\n'));
  report.motion={...motion,build:motionBuild.total};
+ const allV8=await page.evaluate(async()=>{
+  const g=window.__PIPO_DEBUG;await g.loadAnimationLab();
+  const c=document.createElement('canvas');c.width=420;c.height=300;
+  const cx=c.getContext('2d',{willReadFrequently:true}),invalid=[];let samples=0,clips=0;
+  for(const [actor,entry] of Object.entries(g.mountainV8)){
+   if(!entry.loaded)invalid.push(actor+' unloaded');
+   for(const state of entry.states){const clip=g.mountainClip(actor,state);clips++;
+    for(let phase=1;phase<=entry.phases;phase++)for(const t of clip.times){
+     const before=g.mountainRenderHits[actor]||0,ok=g.renderActorSample(c,actor,state,t+1e-6,samples%2===1,false,phase);
+     const after=g.mountainRenderHits[actor]||0,data=cx.getImageData(0,0,c.width,c.height).data;let n=0,edge=0;
+     for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>40){n++;if(x===0||y===0||x===c.width-1||y===c.height-1)edge++}
+     if(!ok||after!==before+1||n<8||edge)invalid.push(actor+'/'+state+'/'+phase+'/'+t+' pixels '+n+' edge '+edge+' V8 hit '+(after-before));
+     samples++;
+    }
+   }
+  }
+  return {actors:Object.keys(g.mountainV8).length,clips,samples,invalid};
+ });
+ const v8m=JSON.parse(fs.readFileSync(path.join(root,'assets/hd/v8/mountain-art-report.json'),'utf8')).actors,v8a=JSON.parse(fs.readFileSync(path.join(root,'assets/hd/v8/actor-rig-report.json'),'utf8')).actors;
+ const v8report={...v8m,...v8a},count=Object.values(v8report).reduce((n,a)=>n+a.cells,0),distinct=Object.values(v8report).reduce((n,a)=>n+a.unique,0);
+ assert.equal(allV8.actors,25);assert.equal(allV8.samples,count);assert(!allV8.invalid.length,allV8.invalid.slice(0,40).join('\n'));
+ report.v8={...allV8,distinct};console.log('PASS: every V8 cell and phase rendered through actual V8 atlas '+JSON.stringify({...allV8,distinct}));
+ // Capture actual V8 samples in a contact sheet, not concept art.
+ const contact=await page.evaluate(()=>{
+  const g=window.__PIPO_DEBUG,c=document.createElement('canvas'),sample=document.createElement('canvas');c.width=960;c.height=720;sample.width=180;sample.height=128;const ctx=c.getContext('2d');
+  ctx.fillStyle='#182c37';ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=false;ctx.font='12px monospace';
+  Object.keys(g.mountainV8).forEach((name,i)=>{const x=i%5*192,y=Math.floor(i/5)*144;g.renderActorSample(sample,name,'idle',.2,false,false,1);ctx.drawImage(sample,x+6,y);ctx.fillStyle='#dcecd8';ctx.fillText(name,x+10,y+132);});
+  return c.toDataURL('image/png').split(',')[1];
+ });
+ fs.writeFileSync(path.join(qa,'v8-character-contact.png'),Buffer.from(contact,'base64'));
+
  console.log('PASS: every V6 motion timeline cell rendered',JSON.stringify({actors:motion.actors,states:motion.states,samples:motion.samples,build:motionBuild.total}));
 
  // Verify that the actual mobile UI fits and supports independent simultaneous touches.
@@ -203,6 +234,7 @@ try{
  await lab.locator('#play').click();await lab.locator('#next').click();
  const labInfo=await lab.evaluate(()=>({actors:document.getElementById('actor').options.length,states:document.getElementById('clip').options.length,status:document.getElementById('status').textContent}));
  assert.equal(labInfo.actors,25);assert.equal(labInfo.states,15);
+ await lab.selectOption('#actor','radioloco');await lab.selectOption('#clip','overcharge');await lab.selectOption('#phase','3');await lab.selectOption('#source','v7');await lab.selectOption('#source','v8');await lab.locator('#guide').check();await lab.screenshot({path:path.join(qa,'v8-radio-phase3.png')});
  report.lab=labInfo;await lab.screenshot({path:path.join(qa,'animation-lab.png')});await lab.close();
  // No coordinate, HP, boss or save mutations: input-driven exploratory campaign.
  const campaign=await browser.newPage({viewport:{width:1280,height:800}});observe(campaign);
