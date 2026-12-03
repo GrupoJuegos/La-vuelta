@@ -195,7 +195,7 @@ export async function buildActorRigsV8(root,output){
  const manifest={},report={source:'Original articulated pixel geometry for bodies and species; original head/cap crops conserved for six humans. Not hand-drawn frame by frame.',actors:{}};
  for(const [name,c] of Object.entries(actors)){
   const states=[...new Set([...Object.keys(base[name]?.animations||{}),...(c.extra||[]),...(!heads[name]&&!['gato','caiman','cocodrilo','gallinagigante'].includes(name)?['warn','recover']:[])])];
-  const W=160,H=144,cols=10,clips={},cells=[];let idx=0;
+  const W=160,H=144,cols=name==='pipo'?16:12,clips={},cells=[];let idx=0;
   for(const state of states){
    const native=base[name]?.animations[state],aquatic=river.actors[name]?.animations[state],ca=name==='caiman'?caiman.animations[state]:null;
    const count=dead(state)?12:attack(state)||move(state)?12:8;
