@@ -125,6 +125,34 @@ try{
  const movement=await page.evaluate(()=>{const g=window.__PIPO_DEBUG,c=document.createElement('canvas');c.width=320;c.height=240;const ctx=c.getContext('2d',{willReadFrequently:true});let samples=0;const invalid=[];for(const state of g.pipoMoveArt.states)for(let f=0;f<8;f++){const ok=g.renderActorSample(c,'pipo',state,f*g.animationClipDuration('pipo',state)/8);const a=ctx.getImageData(0,0,c.width,c.height).data;let p=0;for(let i=3;i<a.length;i+=4)if(a[i]>40)p++;samples++;if(!ok||p<8)invalid.push(state+':'+f);}return {art:g.pipoMoveArt,samples,invalid}});
  assert(movement.art.loaded&&movement.samples===24&&!movement.invalid.length,'new Pipo locomotion atlas renders every frame');
  report.pipoMovement=movement;
+ // Check every generated timeline entry using the real renderer. This is
+ // raster integrity and coverage, not a subjective art-quality certification.
+ const motion=await page.evaluate(async()=>{
+  const g=window.__PIPO_DEBUG;await g.loadAnimationLab();
+  const c=document.createElement('canvas');c.width=420;c.height=300;
+  const ctx=c.getContext('2d',{willReadFrequently:true});const invalid=[];let samples=0,states=0;
+  const inventory=g.motionV6;
+  for(const [name,entry] of Object.entries(inventory)){
+   if(!entry.loaded)invalid.push(name+' atlas not loaded');
+   for(const state of entry.states){
+    const clip=g.motionClip(name,state);states++;
+    if(!clip||clip.times.length!==clip.frames.length||clip.duration<=0||clip.times.some((t,i)=>!Number.isFinite(t)||t<0||t>=clip.duration||(i>0&&t<=clip.times[i-1]))) {invalid.push(name+'/'+state+' bad timeline');continue;}
+    for(const t of clip.times){
+     const ok=g.renderActorSample(c,name,state,t+1e-7,samples%2===1),data=ctx.getImageData(0,0,c.width,c.height).data;let count=0,edge=0;
+     for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>40){count++;if(x===0||y===0||x===c.width-1||y===c.height-1)edge++}
+     samples++;if(!ok||count<8||edge)invalid.push(name+'/'+state+' '+t+' alpha='+count+' edge='+edge);
+    }
+   }
+  }
+  return {actors:Object.keys(inventory).length,states,samples,invalid};
+ });
+ const motionBuild=JSON.parse(fs.readFileSync(path.join(root,'assets/hd/v6/motion/report.json'),'utf8'));
+ assert.equal(motion.actors,25);assert.equal(motion.states,motionBuild.total.states);assert.equal(motion.samples,motionBuild.total.cells);
+ assert(motionBuild.total.unique>500,'motion atlas must contain distinct frames');
+ assert(!motion.invalid.length,motion.invalid.join('\n'));
+ report.motion={...motion,build:motionBuild.total};
+ console.log('PASS: every V6 motion timeline cell rendered',JSON.stringify({actors:motion.actors,states:motion.states,samples:motion.samples,build:motionBuild.total}));
+
  // Verify that the actual mobile UI fits and supports independent simultaneous touches.
  const sizes=[[320,568],[360,640],[375,812],[390,844],[430,932],[568,320],[667,375],[812,375],[844,390],[932,430]];
  for(const [width,height] of sizes){
