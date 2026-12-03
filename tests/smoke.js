@@ -66,12 +66,12 @@ setTimeout(()=>{
  const extraCombat=JSON.parse(fs.readFileSync(path.join(base,'assets/hd/extra-enemies-authored-v3.json'),'utf8'));
  assert.equal(extraCombat.frameCount,70);
  assert.equal(Object.keys(extraCombat.actors).length,7);
- assert.equal(new Set(g.authoredActors).size,24,'all actors use reviewed authored art');
+ assert.equal(new Set(g.authoredActors).size,25,'all actors use reviewed authored art');
  for(const [name,actor] of Object.entries(extraCombat.actors))for(const state of g.artCoverage[name].states){
   assert(actor.animations[state]?.length>=2);
   for(const clock of [0,.1,.23,.8,2,10])assert(actor.animations[state].includes(g.combatFrame(name,state,clock)));
  }
- console.log('PASS: 24 authored actor identities and extra enemy frame selection');
+ console.log('PASS: 25 authored actor identities and extra enemy frame selection');
 
 
 
