@@ -25,6 +25,16 @@ setTimeout(()=>{
  const g=window.__PIPO_DEBUG;
  try{
  assert.equal(g.scene,'menu');console.log('PASS: menu, art manifest and startup');
+ // Actual production scheduler: equal simulation duration at different display frequencies.
+ for(const hz of [30,60,90,120,144]){
+  let rest=0,count=0,dropped=0;
+  for(let i=0;i<hz*10;i++){const a=g.advanceFixed(rest,1/hz,1/60);rest=a.remainder;count+=a.count;dropped+=a.dropped;}
+  assert.equal(count,600,'fixed timestep at '+hz+' Hz');assert.equal(dropped,0);
+ }
+ const spike=g.advanceFixed(.005,.24,1/60);assert.equal(spike.count,8);assert(spike.dropped>0&&spike.remainder<1/60,'bounded catch-up');
+ for(let i=0;i<5;i++){const m=g.mapInspection(i);assert.equal(m.checkpoints.length,2);assert(!m.checks.length,JSON.stringify(m.checks));}
+ console.log('PASS: V7 fixed timestep at 30/60/90/120/144 Hz, bounded stalls, five-map geometry audit');
+
  const initiallyLoaded=g.loadedSprites;
  assert.deepEqual([...g.loadedBiomes],['pueblo'],'only the menu biome loads before play');
  assert(!initiallyLoaded.includes('radioloco')&&!initiallyLoaded.includes('gallinagigante'),'boss sheets stay deferred');
