@@ -1,0 +1,136 @@
+{
+  "file": "assets/hd/v7/caiman-authored.webp",
+  "frameWidth": 128,
+  "frameHeight": 80,
+  "columns": 6,
+  "rows": 4,
+  "anchorX": 64,
+  "anchorY": 74,
+  "frameCount": 24,
+  "scale": 0.65,
+  "animations": {
+    "idle": {
+      "frames": [
+        0,
+        4,
+        5,
+        0
+      ]
+    },
+    "breathe": {
+      "frames": [
+        0,
+        5,
+        4,
+        0
+      ]
+    },
+    "walk": {
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "run": {
+      "frames": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "turn": {
+      "frames": [
+        0,
+        18,
+        0
+      ]
+    },
+    "detect": {
+      "frames": [
+        0,
+        18,
+        5
+      ]
+    },
+    "crouch": {
+      "frames": [
+        0,
+        12,
+        13
+      ]
+    },
+    "warn": {
+      "frames": [
+        12,
+        13,
+        14
+      ]
+    },
+    "charge": {
+      "frames": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "bite": {
+      "frames": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    "tail_attack": {
+      "frames": [
+        18,
+        19,
+        20,
+        19,
+        18,
+        0
+      ]
+    },
+    "recover": {
+      "frames": [
+        16,
+        17,
+        0
+      ]
+    },
+    "hurt": {
+      "frames": [
+        21,
+        22,
+        21
+      ]
+    },
+    "knockback": {
+      "frames": [
+        21,
+        22,
+        0
+      ]
+    },
+    "death": {
+      "frames": [
+        21,
+        22,
+        23
+      ]
+    }
+  },
+  "source": "24 AI-generated original key poses; background removed, tail-attack facing normalized; uniform nearest-neighbor scale"
+}

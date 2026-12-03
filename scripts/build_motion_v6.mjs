@@ -110,13 +110,20 @@ export async function buildMotionV6(root,output){
  }
  const caiman=read(root,'assets/hd/v6/caiman.json');
  for(const [state,a] of Object.entries(caiman.animations))await add('caiman',state,caiman,Array.from({length:a.frames},(_,i)=>a.start+i),a.fps,a.loop,caiman.scale);
+ // V7 independently generated caiman key poses, not a warp of the V6 SVG.
+ const caimanV7=read(root,'assets/hd/v7/caiman-authored.json');
+ for(const [state,a] of Object.entries(caimanV7.animations)){
+  const timing=caiman.animations[state];
+  await add('caiman',state,caimanV7,a.frames,a.frames.length/(timing.frames/timing.fps),timing.loop,caimanV7.scale,{duration:timing.frames/timing.fps});
+ }
+
  const river=read(root,'assets/hd/river/river-art-v4.json');
  for(const [name,a] of Object.entries(river.actors))for(const [state,c] of Object.entries(a.animations))
   await add(name,state,river,c.frames,c.fps,c.loop,a.scale,{water:true,...(state==='swim_attack'?{times:[0,.10,.22,.35],duration:.64}:{})});
  const radio=read(root,'assets/hd/final-boss/radioloco-v5.json');
  for(const [state,a] of Object.entries(radio.animations))await add('radioloco',state,radio,a.frames,a.fps,a.loop,radio.scale);
  const dir=path.join(output,'assets/hd/v6/motion');fs.mkdirSync(dir,{recursive:true});
- const manifest={},report={method:'Original authored key poses + conservative nearest-neighbor silhouette tweening + anchored secondary motion. No new hand-drawn poses claimed.',actors:{},total:{actors:0,states:0,cells:0,unique:0,keyCells:0,tweens:0,secondary:0,held:0}};
+ const manifest={},report={method:'V7: generated original caiman poses, original authored key poses for other actors, conservative nearest-neighbor silhouette tweening and anchored secondary motion; 24-30 Hz target. No independent hand-drawn intermediate poses claimed.',actors:{},total:{actors:0,states:0,cells:0,unique:0,keyCells:0,tweens:0,secondary:0,held:0}};
  for(const [actor,clips] of Object.entries(defs)){
   // Land clips anchor at feet; water clips anchor at center. Preserve both positions.
   const all=Object.values(clips).flatMap(c=>c.poses),left=Math.ceil(Math.max(...all.map(p=>(p.ax-p.z.l)*p.k*2),8))+9,right=Math.ceil(Math.max(...all.map(p=>(p.z.r+1-p.ax)*p.k*2),8))+9;
@@ -129,8 +136,9 @@ export async function buildMotionV6(root,output){
    for(let i=0;i<n;i++){
     timeline.push(times[i]);indices.push(push(keys[i],'keyCells'));
     const end=i+1<n?times[i+1]:c.duration,span=end-times[i],next=i+1<n?keys[i+1]:c.loop?keys[0]:keys[i];
-    // Target ~20 samples/sec, bounded for memory. Keep exact impact times and one-shot endpoints.
-    const count=Math.max(1,Math.min(5,Math.ceil(span*20)));
+    // V7 target 24 samples/sec (30 for major boss attacks), bounded for memory. Preserve exact timing.
+    const target=['radioloco','gallinagigante'].includes(actor)&&/charge|wave|attack|overcharge|phase|death|shock|summon/.test(state)?30:24;
+     const count=Math.max(1,Math.min(7,Math.ceil(span*target)));
     for(let j=1;j<count;j++){
      const t=j/count,absolute=times[i]+span*t;
      let cell=tween(keys[i],next,w,h,t),kind='tweens';

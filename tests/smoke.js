@@ -25,6 +25,16 @@ setTimeout(()=>{
  const g=window.__PIPO_DEBUG;
  try{
  assert.equal(g.scene,'menu');console.log('PASS: menu, art manifest and startup');
+ // Actual production scheduler: equal simulation duration at different display frequencies.
+ for(const hz of [30,60,90,120,144]){
+  let rest=0,count=0,dropped=0;
+  for(let i=0;i<hz*10;i++){const a=g.advanceFixed(rest,1/hz,1/60);rest=a.remainder;count+=a.count;dropped+=a.dropped;}
+  assert.equal(count,600,'fixed timestep at '+hz+' Hz');assert.equal(dropped,0);
+ }
+ const spike=g.advanceFixed(.005,.24,1/60);assert.equal(spike.count,8);assert(spike.dropped>0&&spike.remainder<1/60,'bounded catch-up');
+ for(let i=0;i<5;i++){const m=g.mapInspection(i);assert.equal(m.checkpoints.length,2);assert(!m.checks.length,JSON.stringify(m.checks));}
+ console.log('PASS: V7 fixed timestep at 30/60/90/120/144 Hz, bounded stalls, five-map geometry audit');
+
  const initiallyLoaded=g.loadedSprites;
  assert.deepEqual([...g.loadedBiomes],['pueblo'],'only the menu biome loads before play');
  assert(!initiallyLoaded.includes('radioloco')&&!initiallyLoaded.includes('gallinagigante'),'boss sheets stay deferred');
@@ -336,6 +346,17 @@ setTimeout(()=>{
  g.startLevel(0);const defeated=g.level.enemies[0];g.damageEnemy(defeated,10);
  for(let i=0;i<160;i++)g.tick(1/60);
  assert.equal(defeated.deadClock,0,'enemy death animation must expire once');
+ // V7: real platform transport in both axes, plus departure on jumping.
+ for(const [world,axis] of [[1,'x'],[4,'y']]){
+  delete g.save.checkpoints[world];g.startLevel(world);
+  const p=g.level.platforms.find(p=>p.kind==='moving'&&p.axis===axis);assert(p,'moving platform exists');
+  const a=g.player;a.x=p.x+p.w/2-24;a.y=p.y-47;a.vx=0;a.vy=0;a.grounded=true;a.on=p;a.invuln=5;
+  const offset=a.x-p.x,start=p[axis];
+  for(let i=0;i<60;i++){g.tick(1/60);assert(a.on===p,'moving platform must retain rider '+axis);assert(Math.abs(a.y+47-p.y)<.1,'rider stays on platform');assert(Math.abs(a.x-p.x-offset)<.1,'rider horizontal anchor');}
+  assert(Math.abs(p[axis]-start)>5,'platform actually moved '+axis);
+  key('keydown','Space');g.tick(1/60);key('keyup','Space');assert(!a.grounded&&a.on===null&&a.vy<0,'jump detaches from moving platform');
+ }
+ console.log('PASS: horizontal and vertical moving-platform carry, stable feet and jump detachment');
  // Regression: fragile platform must not materialize inside the character.
  g.startLevel(1);const fragile=g.level.platforms.find(p=>p.kind==='fragile');assert(fragile);
  fragile.broken=true;fragile.respawnTimer=1/120;
