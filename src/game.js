@@ -1010,9 +1010,11 @@ function prepareRadioAttack(b){
  const a=level.arena,pattern=RADIO_PATTERNS[b.phase-1];
  b.attackName=pattern[b.attackIndex++%pattern.length];b.dir=player.x+24<b.x+50?-1:1;
  b.targetX=clamp(player.x+24,a.left+40,a.right-40);b.rainX=[-105,0,105].map(dx=>clamp(b.targetX+dx,a.left+20,a.right-20));
- b.teleportX=b.targetX<a.left+(a.right-a.left)/2?a.maxX:a.minX;
+ // Keep the counterattack reachable after teleporting. Announce the actual landing.
+ const away=b.targetX<a.left+(a.right-a.left)/2?1:-1;
+ b.teleportX=clamp(b.targetX+away*220-50,a.minX,a.maxX);
  b.beamBox={x:b.dir>0?b.x+b.w:b.x-480,y:a.floor-45,w:480,h:24};b.chargeHit=false;b.extraWave=false;
- radioMode(b,'telegraph',b.phase===3?.65:.85);audio.fx('warning');showTip('¡'+RADIO_NAMES[b.attackName]+'!',1.1);
+ radioMode(b,'telegraph',b.phase===3?.80:.95);audio.fx('warning');showTip('¡'+RADIO_NAMES[b.attackName]+'!',1.1);
 }
 function fireRadioAttack(b){
  const a=level.arena,name=b.attackName;b.history.push(name);if(b.history.length>120)b.history.shift();
@@ -1027,7 +1029,7 @@ function fireRadioAttack(b){
  case 'gravity':b.gravityTimer=2.3;radioWave(b,b.dir);break;
  case 'platform':{const p=level.platforms.filter(p=>p.radioOptional&&!p.broken);if(p.length)p[Math.floor(b.attackIndex/2)%p.length].hiddenTimer=2.0;radioWave(b,b.dir,true);break;}
  case 'teleport':if(Math.abs(b.teleportX-player.x)>145){spawnParticles(b.x+50,b.y+40,'#da8aff',20,100);b.x=b.teleportX;spawnParticles(b.x+50,b.y+40,'#a6ccff',20,100);}b.dir=player.x+24<b.x+50?-1:1;radioWave(b,b.dir);break;
- case 'overcharge':radioWave(b,b.dir,false,275);break;
+ case 'overcharge':radioWave(b,b.dir,false,245);break;
  }
 }
 function updateRadio(b,dt){
@@ -1040,7 +1042,7 @@ function updateRadio(b,dt){
  else if(b.mode==='execute'){
   if(b.attackName==='charge'){b.x=clamp(b.x+b.dir*220*dt,a.minX,a.maxX);const hit={x:b.dir>0?b.x+b.w-9:b.x-24,y:b.y+32,w:33,h:64};if(!b.chargeHit&&overlap(player.box(),hit)){b.chargeHit=true;player.hurt(1,b.x+50);}}
   if(b.attackName==='overcharge'&&!b.extraWave&&b.elapsed>=.34){b.extraWave=true;radioWave(b,-1,true,235);radioWave(b,1,true,235);}
-  if(b.timer<=0)radioMode(b,'recover',b.phase===3?1.65:1.85);
+  if(b.timer<=0)radioMode(b,'recover',b.attackName==='teleport'?3.1:b.attackName==='overcharge'?2.9:2.45);
  }else if(b.mode==='recover'&&b.timer<=0)radioMode(b,'move',b.phase===3?.38:.6);
  for(const h of b.hazards){h.life-=dt;if(h.life>0&&!h.hit&&overlap(player.box(),h)){h.hit=true;player.hurt(1,b.x+50);}}b.hazards=b.hazards.filter(h=>h.life>0);
  ui.boss.classList.remove('hidden');ui.bossLabel.textContent='RADIOLOCO · FASE '+b.phase+'/3'+(b.vulnerable?' · ¡ATACA!':'');ui.bossFill.style.width=(b.hp/b.maxHp*100)+'%';
