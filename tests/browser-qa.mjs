@@ -58,6 +58,21 @@ try{
   report.worlds.push(data);
   await page.screenshot({path:path.join(qa,'world-'+(i+1)+'.png')});
  }
+ // Measure the production renderer, not a fabricated FPS target.
+ report.performance=[];
+ for(let i=0;i<5;i++){
+  const info=await page.evaluate(async i=>{
+   const g=window.__PIPO_DEBUG;await g.launchLevel(i);g.setRenderProfile('balanced');
+   const before=g.terrainStats,bench=g.benchmarkTerrain(90);
+   return {world:i,bench,before,after:g.terrainStats,map:g.mapInspection(i)};
+  },i);
+  await page.waitForTimeout(2200);
+  info.telemetry=await page.evaluate(()=>window.__PIPO_DEBUG.performance);
+  assert(!info.map.checks.length,JSON.stringify(info.map.checks));assert(info.after.bytes>0,'terrain cache populated');
+  assert(Number.isFinite(info.telemetry.fps)&&info.telemetry.fps>0,'measured refresh cadence');
+  report.performance.push({world:i,bench:info.bench,telemetry:info.telemetry,cache:info.after});
+ }
+ console.log('V7 measured terrain/render telemetry '+JSON.stringify(report.performance));
  // Isolated aquatic integration: enter, dive, swim and leave using keyboard input.
  await page.evaluate(async()=>{const g=window.__PIPO_DEBUG;await g.launchLevel(3);g.player.x=1120;g.player.y=438;g.player.vx=0;g.player.vy=0;});
  await page.waitForFunction(()=>window.__PIPO_DEBUG.player.swimming);
@@ -177,6 +192,9 @@ try{
   await mobile.close();
  }
  await page.close();
+ const maps=await browser.newPage({viewport:{width:1280,height:800}});observe(maps);await maps.goto(url+'/assets/hd/v7/map-lab.html');await maps.waitForFunction(()=>!document.getElementById('controls').disabled);
+ for(let i=0;i<5;i++){await maps.selectOption('#world',String(i));assert((await maps.locator('#issues').innerText()).startsWith('Sin avisos'));if(i===3||i===4)await maps.screenshot({path:path.join(qa,'map-v7-'+i+'.png')});}
+ await maps.close();
  // The lab loads real assets without launching or altering a saved campaign.
  const lab=await browser.newPage({viewport:{width:1280,height:800}});observe(lab);
  await lab.goto(url+'/assets/hd/v6/animation-lab.html');
