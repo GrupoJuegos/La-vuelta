@@ -115,3 +115,17 @@ console.log(`Integridad correcta: ${checked} referencias y recursos esenciales c
  }
  console.log('Caiman atlas: '+m.frameCount+' occupied cells, '+hashes.size+' distinct rendered cells, '+duplicates+' repeated cells, '+Object.keys(m.animations).length+' states; no edge clipping.');
 }
+
+ // Pipo V6: audit the actual movement atlas rather than merely counting its cells.
+{
+ const m=parse('assets/hd/v6/pipo-locomotion.json'),sharp=(await import('sharp')).default,{createHash}=await import('node:crypto');
+ const {data,info}=await sharp(rel(m.file)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ assert(info.width===m.columns*m.frameWidth&&info.height===m.rows*m.frameHeight,'Pipo V6 atlas dimensions');
+ const hashes=new Set();
+ for(let f=0;f<m.frameCount;f++){
+  const x=f%m.columns*m.frameWidth,y=Math.floor(f/m.columns)*m.frameHeight;const cell=Buffer.alloc(m.frameWidth*m.frameHeight*4);let count=0,edge=0;
+  for(let j=0;j<m.frameHeight;j++){const off=((y+j)*info.width+x)*4;data.copy(cell,j*m.frameWidth*4,off,off+m.frameWidth*4);for(let i=0;i<m.frameWidth;i++)if(data[off+i*4+3]>32){count++;if(i===0||j===0||i===m.frameWidth-1||j===m.frameHeight-1)edge++;}}
+  assert(count>100&&!edge,'Invalid Pipo V6 cell '+f);hashes.add(createHash('sha256').update(cell).digest('hex'));
+ }
+ assert(hashes.size===24,'Pipo V6 duplicate movement poses');console.log('PASS: 24 distinct Pipo V6 movement frames, no clipped edges');
+}

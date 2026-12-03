@@ -122,6 +122,9 @@ try{
  assert.equal(art.actors,25);assert.equal(art.results.hd.states,205);
  assert(art.combat.every(a=>a.loaded),'all combat atlases decode in browser');
  assert(art.bad.length===0,art.bad.join('\n'));
+ const movement=await page.evaluate(()=>{const g=window.__PIPO_DEBUG,c=document.createElement('canvas');c.width=320;c.height=240;const ctx=c.getContext('2d',{willReadFrequently:true});let samples=0;const invalid=[];for(const state of g.pipoMoveArt.states)for(let f=0;f<8;f++){const ok=g.renderActorSample(c,'pipo',state,f*g.animationClipDuration('pipo',state)/8);const a=ctx.getImageData(0,0,c.width,c.height).data;let p=0;for(let i=3;i<a.length;i+=4)if(a[i]>40)p++;samples++;if(!ok||p<8)invalid.push(state+':'+f);}return {art:g.pipoMoveArt,samples,invalid}});
+ assert(movement.art.loaded&&movement.samples===24&&!movement.invalid.length,'new Pipo locomotion atlas renders every frame');
+ report.pipoMovement=movement;
  // Verify that the actual mobile UI fits and supports independent simultaneous touches.
  const sizes=[[320,568],[360,640],[375,812],[390,844],[430,932],[568,320],[667,375],[812,375],[844,390],[932,430]];
  for(const [width,height] of sizes){

@@ -11,7 +11,7 @@ const touchButtons=Object.fromEntries(['left','right','jump','attack'].map(act=>
 const document={body:node('body'),querySelector:node,querySelectorAll:selector=>selector==='[data-act]'?Object.values(touchButtons):[],createElement:tag=>node("created:"+tag)};
 class ImageMock{
  set src(v){this._src=v;
-  const m={'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120],'river-art-v4.webp':[1344,1792],'radioloco-v5.webp':[1280,800]};
+  const m={'pipo-locomotion.webp':[1408,432],'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120],'river-art-v4.webp':[1344,1792],'radioloco-v5.webp':[1280,800]};
   const dim=m[v.split('/').at(-1)]||[512,512];this.naturalWidth=dim[0];this.naturalHeight=dim[1];queueMicrotask(()=>this.onload?.());
  }
  get src(){return this._src}
@@ -34,6 +34,7 @@ setTimeout(()=>{
  console.log('PASS: contaminated sprite fallback is enabled');
  assert.equal(Object.keys(g.artCoverage).length,25,'every actor has explicit visual dimensions');
  assert.equal(g.artCoverage.pipo.states.length,22);
+ assert(g.pipoMoveArt.loaded);assert.equal(g.pipoMoveArt.frames,24);assert.equal(g.resolveAnimation('pipo','brake'),'brake');assert.equal(g.animationClipDuration('pipo','run'),.5);
  assert.equal(g.resolveAnimation('motorista','warn'),'accelerate','warning maps to authored pose');
  assert.equal(g.resolveAnimation('cangrejo','warn'),'hide','warning maps to authored pose');
  console.log('PASS: all actor dimensions and explicit animation aliases');

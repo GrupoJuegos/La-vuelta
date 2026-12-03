@@ -1,0 +1,31 @@
+{
+  "file": "assets/hd/v6/pipo-locomotion.webp",
+  "frameWidth": 176,
+  "frameHeight": 144,
+  "columns": 8,
+  "rows": 3,
+  "anchorX": 80,
+  "anchorY": 132,
+  "frameCount": 24,
+  "animations": {
+    "walk": {
+      "row": 0,
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "run": {
+      "row": 1,
+      "frames": 8,
+      "fps": 16,
+      "loop": true
+    },
+    "brake": {
+      "row": 2,
+      "frames": 8,
+      "fps": 16,
+      "loop": false
+    }
+  },
+  "source": "Generated V6 movement bodies composited with original V3 head and cap; nearest-neighbor normalization"
+}

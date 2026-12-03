@@ -23,3 +23,8 @@ Base: 1329a6130e5dc6fd3f44d75c4d283f96f210a025 (V5).
 - Informe final y publicación solo tras cumplir los criterios del prompt maestro V6.
 
 Estado: implementación parcial funcional, no certificada como reconstrucción artística completa.
+
+## Continuación V6
+- CI 47003762276 pasó las correcciones de orientación NPC, derrotas y duración de clips.
+- Nueva hoja Pipo: 24 celdas compuestas distintas en caminar/correr/frenar, conservando rostro y gorra originales; integrada en el renderer, incluidas ambas opciones gráficas. No son 24 dibujos totalmente nuevos: se compusieron cuerpos generados con la cabeza V3. El resto de Pipo y los otros actores conservan sus atlas anteriores.
+- Pendiente la inspección de continuidad entre acciones y reconstrucción artística del resto de entidades. No certificar V6 completa ni fusionar este PR sin revisión.
