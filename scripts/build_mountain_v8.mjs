@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { buildActorRigsV8 } from './build_actor_rigs_v8.mjs';
 import {createHash} from 'node:crypto';
 const R=(x,y,w,h,c)=>'<rect x="'+Math.round(x)+'" y="'+Math.round(y)+'" width="'+Math.max(1,Math.round(w))+'" height="'+Math.max(1,Math.round(h))+'" fill="'+c+'"/>';
 const P=(v,c)=>'<polygon points="'+v.map(([x,y])=>Math.round(x)+','+Math.round(y)).join(' ')+'" fill="'+c+'"/>';
@@ -127,6 +128,7 @@ export async function buildMountainV8(root,output){
   report.actors[name]={phases,clips:c.states.length,cells:total,unique};
  }
  fs.writeFileSync(path.join(dir,'mountain-art-report.json'),JSON.stringify(report,null,2));
+ Object.assign(manifest,await buildActorRigsV8(root,output));
  fs.writeFileSync(path.join(output,'src/mountain-v8.js'),'window.PIPO_MOUNTAIN_V8='+JSON.stringify(manifest)+';\n');
  console.log('V8 mountain art '+JSON.stringify(report.actors));
 }
