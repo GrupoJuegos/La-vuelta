@@ -91,14 +91,14 @@ function loadMountainV8(name){
  return mountainLoads.get(name);
 }
 function drawMountainV8(context,name,state,cx,cy,flip,alpha,clock,phase=1){
- if(previewOriginalMotion)return false;
+ if(previewOriginalMotion||previewV7Motion)return false;
  const m=MOUNTAIN_V8[name],imgs=mountainImages.get(name);if(!m||!imgs)return false;
  const clip=m.animations[state]||m.animations[resolveAnimation(name,state)];if(!clip)return false;
  const step=Math.floor(Math.max(0,clock)*clip.fps),f=clip.start+(clip.loop?step%clip.count:Math.min(clip.count-1,step)),k=m.scale;
  context.save();context.globalAlpha=alpha;context.translate(Math.round(cx),Math.round(cy));if(flip)context.scale(-1,1);
- context.drawImage(imgs[Math.min(imgs.length-1,Math.max(0,phase-1))],f%m.columns*m.width,Math.floor(f/m.columns)*m.height,m.width,m.height,-m.anchorX*k,-m.anchorY*k,m.width*k,m.height*k);context.restore();return true;
+ context.drawImage(imgs[Math.min(imgs.length-1,Math.max(0,phase-1))],f%m.columns*m.width,Math.floor(f/m.columns)*m.height,m.width,m.height,-m.anchorX*k,-(clip.water?(m.waterAnchorY||m.anchorY):m.anchorY)*k,m.width*k,m.height*k);context.restore();return true;
 }
-let previewOriginalMotion=false,previewMountainPhase=1;
+let previewOriginalMotion=false,previewV7Motion=false,previewMountainPhase=1;
 function loadMotionV6(name){
  const m=MOTION_V6[name];if(!m)return Promise.resolve(null);
  if(motionLoads.has(name))return motionLoads.get(name);
@@ -449,6 +449,7 @@ function drawRiverCell(context,f,cx,cy,scale=1,flip=false,alpha=1){
  context.drawImage(riverImage,(f%RIVER_ART.columns)*c,Math.floor(f/RIVER_ART.columns)*c,c,c,Math.round(-c*scale/2),Math.round(-c*scale/2),c*scale,c*scale);context.restore();return true;
 }
 function drawRiverActor(context,name,state,cx,cy,flip,alpha,clock){
+ if(drawMountainV8(context,name,state,cx,cy,flip,alpha,clock))return true;
  if(drawMotionV6(context,name,state,cx,cy,flip,alpha,clock))return true;
  const actor=RIVER_ART.actors[name];if(!actor?.animations[state])return false;
  return drawRiverCell(context,riverFrame(name,state,clock),cx,cy,actor.scale,flip,alpha);
@@ -685,7 +686,7 @@ function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=
  const img=sprites[name],m=manifest[name];if(!m)return false;
  const center=x+m.frameWidth*scale*.5,bottom=y+m.frameHeight*scale;
  const resolved=resolveAnimation(name,state);
- if(name!=='radioloco'&&drawMountainV8(context,name,state,center,bottom,flip,alpha,clock))return true;
+ if(name!=='radioloco'&&!RIVER_ART.actors[name]?.animations[state]&&drawMountainV8(context,name,state,center,bottom,flip,alpha,clock))return true;
  if(name!=='radioloco'&&!RIVER_ART.actors[name]?.animations[state]&&drawMotionV6(context,name,resolved,center,bottom,flip,alpha,clock,scale/(VISUAL_METRICS[name]?.scale||1)))return true;
  if(name==='caiman'){if(!img)return false;const a=CAIMAN_ART.animations[state]||CAIMAN_ART.animations.idle,step=Math.floor(Math.max(0,clock)*a.fps),f=a.start+(a.loop?step%a.frames:Math.min(step,a.frames-1)),k=CAIMAN_ART.scale;context.save();context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));if(flip)context.scale(-1,1);context.drawImage(img,f%CAIMAN_ART.columns*96,Math.floor(f/CAIMAN_ART.columns)*56,96,56,-48*k,-50*k,96*k,56*k);context.restore();return true;}
  if(name==='radioloco'&&drawRadioActor(context,state,center,bottom,flip,alpha,clock))return true;
@@ -705,13 +706,13 @@ function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=
 }
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){return drawActorSheet(ctx,name,state,x,y,flip,scale,alpha,clock)}
 function renderActorSample(canvas,name,state,clock,flip=false,original=false,phase=1){
- const oldPreview=previewOriginalMotion,oldPhase=previewMountainPhase;previewOriginalMotion=!!original;previewMountainPhase=clamp(phase,1,3);
+ const oldPreview=previewOriginalMotion,oldV7=previewV7Motion,oldPhase=previewMountainPhase;previewOriginalMotion=original===true;previewV7Motion=original==='v7';previewMountainPhase=clamp(phase,1,3);
  try{
  const m=manifest[name],metric=VISUAL_METRICS[name];if(!m||!metric)return false;
  const context=canvas.getContext('2d');context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);
  if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,canvas.width/2,canvas.height/2,flip,1,clock);
  return drawActorSheet(context,name,state,canvas.width/2-m.frameWidth*metric.scale/2,canvas.height-20-m.frameHeight*metric.scale,flip,metric.scale,1,clock);
- }finally{previewOriginalMotion=oldPreview;previewMountainPhase=oldPhase;}
+ }finally{previewOriginalMotion=oldPreview;previewV7Motion=oldV7;previewMountainPhase=oldPhase;}
 }
 function animationPreviewGeometry(name,state,t,flip=false){
  const size=SIZES[name];if(!size)return null;
@@ -771,7 +772,8 @@ function animationTime(entity,name,state,clock=frameClock){
 function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  const elapsed=animationTime(entity,name,state);
  // Land attacks retain their original synchronized animation clock.
- const time=entity.combatMode==='attack'||entity.combatMode==='warn'?entity.combatElapsed||0:name==='pipo'&&state==='brake'?Math.max(0,.50-entity.brakeTime):name==='caiman'&&entity.landMode==='attack'?Math.max(0,.60-entity.landTimer):name==='caiman'&&entity.landMode==='warn'?Math.max(0,.50-entity.landTimer):name==='pipo'&&['attack_chancla','throw_chancla'].includes(state)&&entity.attackFlash>0?Math.max(0,.64-entity.attackFlash):entity.alive===false&&Number.isFinite(entity.deadClock)?Math.max(0,(entity===level?.boss?2.5:.95)-entity.deadClock):elapsed;
+ const combatClip=MOUNTAIN_V8[name]?.animations[state],combatProgress=(entity.combatElapsed||0)/Math.max(.001,(entity.combatElapsed||0)+(entity.combatTimer||0));
+ const time=['attack','warn','roll','rollwarn'].includes(entity.combatMode)?combatClip?combatProgress*combatClip.duration:entity.combatElapsed||0:name==='pipo'&&state==='brake'?Math.max(0,.50-entity.brakeTime):name==='caiman'&&entity.landMode==='attack'?Math.max(0,.60-entity.landTimer):name==='caiman'&&entity.landMode==='warn'?Math.max(0,.50-entity.landTimer):name==='pipo'&&['attack_chancla','throw_chancla'].includes(state)&&entity.attackFlash>0?Math.max(0,.64-entity.attackFlash):entity.alive===false&&Number.isFinite(entity.deadClock)?Math.max(0,(entity===level?.boss?2.5:.95)-entity.deadClock):elapsed;
  sprite(name,state,x,y,flip,scale,alpha,time);
 }
 // Unified visual scale: 1 world unit = 1 logical canvas pixel. The PNG is
@@ -1104,7 +1106,7 @@ const ENEMY_COMBAT={
  monogigante:{speed:29,chase:56,reach:205,warn:.50,active:.58,recover:1.0,kind:'throw'},
  abejagigante:{speed:38,chase:60,reach:180,warn:.65,active:.72,recover:1.15,kind:'dive',fly:true}
 };
-function enemyMode(e,mode,duration){e.combatMode=mode;e.combatTimer=duration;e.combatElapsed=0;e.warn=mode==='warn'?duration:0;e.attackTime=mode==='attack'?duration:0;e._animState=null;}
+function enemyMode(e,mode,duration){e.combatMode=mode;e.combatTimer=duration;e.combatElapsed=0;e.warn=['warn','rollwarn'].includes(mode)?duration:0;e.attackTime=['attack','roll'].includes(mode)?duration:0;e._animState=null;}
 function enemyStrikeBox(e){
  const kind=e.combatAttack,dir=e.attackDir||e.dir||1,front=(reach,h,y)=>({x:dir>0?e.x+e.w-7:e.x-reach+7,y:e.y+y,w:reach,h});
  if(kind==='slam')return {x:e.x-38,y:e.y+e.h-15,w:e.w+76,h:16};
@@ -1118,7 +1120,7 @@ function enemyStrikeBox(e){
 function enemyStrikeActive(e){
  if(!e.alive||!['attack','roll'].includes(e.combatMode)||e.strikeDone||e.combatAttack==='throw')return false;
  if(e.combatAttack==='drop')return e.vy>0;
- return e.combatElapsed>=.09&&e.combatTimer>.08;
+ const progress=e.combatElapsed/Math.max(.001,e.combatElapsed+e.combatTimer);return progress>=.30&&progress<=.78;
 }
 function enemyGroundStep(e,dt){
  const oldBottom=e.y+e.h,oldX=e.x;
