@@ -346,6 +346,17 @@ setTimeout(()=>{
  g.startLevel(0);const defeated=g.level.enemies[0];g.damageEnemy(defeated,10);
  for(let i=0;i<160;i++)g.tick(1/60);
  assert.equal(defeated.deadClock,0,'enemy death animation must expire once');
+ // V7: real platform transport in both axes, plus departure on jumping.
+ for(const [world,axis] of [[1,'x'],[4,'y']]){
+  delete g.save.checkpoints[world];g.startLevel(world);
+  const p=g.level.platforms.find(p=>p.kind==='moving'&&p.axis===axis);assert(p,'moving platform exists');
+  const a=g.player;a.x=p.x+p.w/2-24;a.y=p.y-47;a.vx=0;a.vy=0;a.grounded=true;a.on=p;a.invuln=5;
+  const offset=a.x-p.x,start=p[axis];
+  for(let i=0;i<60;i++){g.tick(1/60);assert(a.on===p,'moving platform must retain rider '+axis);assert(Math.abs(a.y+47-p.y)<.1,'rider stays on platform');assert(Math.abs(a.x-p.x-offset)<.1,'rider horizontal anchor');}
+  assert(Math.abs(p[axis]-start)>5,'platform actually moved '+axis);
+  key('keydown','Space');g.tick(1/60);key('keyup','Space');assert(!a.grounded&&a.on===null&&a.vy<0,'jump detaches from moving platform');
+ }
+ console.log('PASS: horizontal and vertical moving-platform carry, stable feet and jump detachment');
  // Regression: fragile platform must not materialize inside the character.
  g.startLevel(1);const fragile=g.level.platforms.find(p=>p.kind==='fragile');assert(fragile);
  fragile.broken=true;fragile.respawnTimer=1/120;
