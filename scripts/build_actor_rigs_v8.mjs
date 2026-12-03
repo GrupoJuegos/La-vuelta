@@ -208,15 +208,24 @@ export async function buildActorRigsV8(root,output){
   const rows=Math.ceil(idx/cols),width=W*cols,height=rows*H,svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" shape-rendering="crispEdges">'+cells.join('')+'</svg>';
   if(height>4096)throw Error('V8 atlas exceeds texture dimensions '+name);
   const {data}=await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  const hashes=new Set();for(let f=0;f<idx;f++){
+  const hashes=new Map(),unique=[],remap=[];let left=W,top=H,right=0,bottom=0;
+  for(let f=0;f<idx;f++){
    const x=f%cols*W,y=Math.floor(f/cols)*H,b=Buffer.alloc(W*H*4);let n=0,edge=0;
-   for(let yy=0;yy<H;yy++){const off=((y+yy)*width+x)*4;data.copy(b,yy*W*4,off,off+W*4);for(let xx=0;xx<W;xx++)if(data[off+xx*4+3]>32){n++;if(xx===0||yy===0||xx===W-1||yy===H-1)edge++;}}
+   for(let yy=0;yy<H;yy++){const off=((y+yy)*width+x)*4;data.copy(b,yy*W*4,off,off+W*4);for(let xx=0;xx<W;xx++)if(data[off+xx*4+3]>32){n++;left=Math.min(left,xx);top=Math.min(top,yy);right=Math.max(right,xx);bottom=Math.max(bottom,yy);if(xx===0||yy===0||xx===W-1||yy===H-1)edge++;}}
    if(n<80||edge)throw Error('V8 empty or clipped '+name+' '+f+' '+n+'/'+edge);
-   hashes.add(createHash('sha256').update(b).digest('hex'));
+   const hash=createHash('sha256').update(b).digest('hex');
+   if(!hashes.has(hash)){hashes.set(hash,unique.length);unique.push(b);}remap.push(hashes.get(hash));
   }
-  const file=name+'-rig.webp';await sharp(data,{raw:{width,height,channels:4}}).webp({lossless:true,effort:3}).toFile(path.join(dir,file));
-  manifest[name]={width:W,height:H,columns:cols,anchorX:72,anchorY:120,waterAnchorY:91,scale:c.scale,pages:[{file:'assets/hd/v8/'+file,width,height}],animations:clips};
-  report.actors[name]={clips:states.length,cells:idx,unique:hashes.size,source:heads[name]?'original head + newly articulated body':'new articulated pixel geometry'};
+  // One common crop per actor, never per pose; stable anchor, deduplicated pages.
+  left=Math.max(0,left-3);top=Math.max(0,top-3);right=Math.min(W-1,right+3);bottom=Math.min(H-1,bottom+3);
+  const fw=right-left+1,fh=bottom-top+1,columns=Math.max(1,Math.ceil(Math.sqrt(unique.length*fh/fw))),pw=columns*fw,ph=Math.ceil(unique.length/columns)*fh;
+  if(pw>4096||ph>4096)throw Error('V8 packed atlas too large '+name);
+  const packed=Buffer.alloc(pw*ph*4);
+  for(let i=0;i<unique.length;i++){const x=i%columns*fw,y=Math.floor(i/columns)*fh,b=unique[i];for(let yy=0;yy<fh;yy++){const off=((top+yy)*W+left)*4;b.copy(packed,((y+yy)*pw+x)*4,off,off+fw*4);}}
+  for(const a of Object.values(clips))a.indices=Array.from({length:a.count},(_,i)=>remap[a.start+i]);
+  const file=name+'-rig.webp';await sharp(packed,{raw:{width:pw,height:ph,channels:4}}).webp({lossless:true,effort:3}).toFile(path.join(dir,file));
+  manifest[name]={width:fw,height:fh,columns,anchorX:72-left,anchorY:120-top,waterAnchorY:91-top,scale:c.scale,pages:[{file:'assets/hd/v8/'+file,width:pw,height:ph}],animations:clips};
+  report.actors[name]={clips:states.length,cells:idx,unique:unique.length,decodedBytes:pw*ph*4,source:heads[name]?'original head + newly articulated body':'new articulated pixel geometry'};
  }
  fs.writeFileSync(path.join(dir,'actor-rig-report.json'),JSON.stringify(report,null,2));console.log('V8 character rigs '+JSON.stringify(report.actors));
  return manifest;
