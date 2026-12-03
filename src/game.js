@@ -1587,8 +1587,22 @@ function drawRiverEffects(){
   drawRiverEffect(f.kind,f.x,f.y,f.age,scale,f.dir<0,Math.min(1,(f.duration-f.age)*6));ctx.restore();
  }
 }
+function drawMountainInstallations(){
+ const floor=level.arena.floor;
+ // Decorative pylons and power cabinets have no invisible collision surfaces.
+ for(const x of [3740,4050,4520,4850]){
+  if(!visibleRect(x-30,floor-310,100,310,80))continue;
+  ctx.fillStyle='#354352';ctx.fillRect(x-9,floor-260,18,260);ctx.fillStyle='#8196a3';ctx.fillRect(x-6,floor-260,5,260);
+  for(let y=floor-255;y<floor-25;y+=32){ctx.fillStyle='#566b7c';ctx.fillRect(x-23,y,46,5);ctx.fillStyle='#a6b8bf';ctx.fillRect(x-23,y,46,2);ctx.fillStyle='#364754';ctx.fillRect(x-20,y+5,4,19);ctx.fillRect(x+16,y+5,4,19);}
+  ctx.fillStyle='#a7bbc0';ctx.fillRect(x-36,floor-261,72,5);ctx.fillRect(x-2,floor-292,4,31);ctx.fillStyle='#f48b67';ctx.fillRect(x-5,floor-299,10,7);
+  ctx.fillStyle='#3b4b59';ctx.fillRect(x+23,floor-48,36,48);ctx.fillStyle='#738795';ctx.fillRect(x+26,floor-45,30,39);ctx.fillStyle='#2a3542';ctx.fillRect(x+30,floor-41,22,13);ctx.fillStyle='#a2e1bf';ctx.fillRect(x+32,floor-39,4,3);ctx.fillStyle='#d8c67b';ctx.fillRect(x+39,floor-39,9,3);ctx.fillStyle='#344a56';ctx.fillRect(x+31,floor-20,20,9);
+ }
+ ctx.save();ctx.strokeStyle='#303e4d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(3740,floor-261);for(const [a,b] of [[3740,4050],[4050,4520],[4520,4850]])ctx.quadraticCurveTo((a+b)/2,floor-197,b,floor-261);ctx.stroke();ctx.restore();
+ const cp=level.checkpoints.at(-1);if(cp&&visibleRect(cp.x-75,cp.y-65,150,100)){ctx.fillStyle='#273d49';ctx.fillRect(cp.x-60,cp.y-42,136,20);ctx.fillStyle='#e5dd9d';ctx.font='bold 10px monospace';ctx.fillText('ESTACIÓN SEGURA →',cp.x-54,cp.y-29);}
+}
 function drawWorldDetails(){
  if(!level)return;let biome=level.index,seed=biome*7919;
+ if(biome===4)drawMountainInstallations();
  // Grass silhouettes and flowers grow along the REAL platform surface.
  // No fake playable scenery; every visual platform uses the existing collisions.
  const l=Math.max(0,cam.x-32),r=cam.x+W+32,u=cam.y-28,d=cam.y+H+40;
@@ -1712,6 +1726,7 @@ function drawPlatform(p,id){
  const pos=visualPosition(p);
  // River islands, rocks, docks and logs have custom visible shapes.
  if(p.riverStyle){drawRiverStructure({...p,x:pos.x,y:pos.y});return;}
+ if(p.radioOptional){ctx.fillStyle='#253946';ctx.fillRect(pos.x,pos.y,p.w,p.h);ctx.fillStyle='#879fa9';ctx.fillRect(pos.x,pos.y,p.w,3);ctx.fillStyle='#546d7b';ctx.fillRect(pos.x,pos.y+3,p.w,p.h-6);for(let i=8;i<p.w-5;i+=16){ctx.fillStyle='#c6d2c9';ctx.fillRect(pos.x+i,pos.y+5,3,3);ctx.fillStyle='#364754';ctx.fillRect(pos.x+i,pos.y+10,9,3);}return;}
  const start=Math.max(0,Math.floor((cam.x-32-pos.x)/512)*512),end=Math.min(p.w,cam.x+W+32-pos.x);
  for(let x=start;x<end;x+=512){const image=getTerrainStrip(p,id,x);if(image){ctx.drawImage(image,Math.round(pos.x+x),Math.round(pos.y));terrainDraws++;}}
  if(p.kind==='fragile'&&p.crack!=null){ctx.strokeStyle='#271e25';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pos.x+p.w*.5,pos.y);ctx.lineTo(pos.x+p.w*.55,pos.y+9);ctx.lineTo(pos.x+p.w*.37,pos.y+p.h-1);ctx.stroke();}
