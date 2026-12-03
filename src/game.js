@@ -98,7 +98,7 @@ function drawMountainV8(context,name,state,cx,cy,flip,alpha,clock,phase=1){
  context.save();context.globalAlpha=alpha;context.translate(Math.round(cx),Math.round(cy));if(flip)context.scale(-1,1);
  context.drawImage(imgs[Math.min(imgs.length-1,Math.max(0,phase-1))],f%m.columns*m.width,Math.floor(f/m.columns)*m.height,m.width,m.height,-m.anchorX*k,-m.anchorY*k,m.width*k,m.height*k);context.restore();return true;
 }
-let previewOriginalMotion=false;
+let previewOriginalMotion=false,previewMountainPhase=1;
 function loadMotionV6(name){
  const m=MOTION_V6[name];if(!m)return Promise.resolve(null);
  if(motionLoads.has(name))return motionLoads.get(name);
@@ -607,7 +607,7 @@ function loadRadioArt(){
 }
 const RADIO_LEGACY={bananas:'projectile_attack',gravity:'gravity_attack',vanish:'teleport_out',sound:'sound_wave',autorun:'overcharge',warn:'charge',attack:'sound_wave',phase:'phase_transition'};
 function radioFrame(state,t){const a=RADIO_ART.animations[RADIO_LEGACY[state]||state]||RADIO_ART.animations.idle,n=Math.floor(Math.max(0,t)*a.fps);return a.frames[a.loop?n%a.frames.length:Math.min(n,a.frames.length-1)];}
-function drawRadioActor(context,state,center,bottom,flip,alpha,clock,phase=1){
+function drawRadioActor(context,state,center,bottom,flip,alpha,clock,phase=previewMountainPhase){
  if(drawMountainV8(context,'radioloco',RADIO_LEGACY[state]||state,center,bottom,flip,alpha,clock,phase))return true;
  if(drawMotionV6(context,'radioloco',RADIO_LEGACY[state]||state,center,bottom,flip,alpha,clock))return true;
  if(!radioImage)return false;const m=RADIO_ART,f=radioFrame(state,clock),k=m.scale;
@@ -704,14 +704,14 @@ function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=
  context.restore();return true;
 }
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){return drawActorSheet(ctx,name,state,x,y,flip,scale,alpha,clock)}
-function renderActorSample(canvas,name,state,clock,flip=false,original=false){
- const oldPreview=previewOriginalMotion;previewOriginalMotion=!!original;
+function renderActorSample(canvas,name,state,clock,flip=false,original=false,phase=1){
+ const oldPreview=previewOriginalMotion,oldPhase=previewMountainPhase;previewOriginalMotion=!!original;previewMountainPhase=clamp(phase,1,3);
  try{
  const m=manifest[name],metric=VISUAL_METRICS[name];if(!m||!metric)return false;
  const context=canvas.getContext('2d');context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);
  if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,canvas.width/2,canvas.height/2,flip,1,clock);
  return drawActorSheet(context,name,state,canvas.width/2-m.frameWidth*metric.scale/2,canvas.height-20-m.frameHeight*metric.scale,flip,metric.scale,1,clock);
- }finally{previewOriginalMotion=oldPreview;}
+ }finally{previewOriginalMotion=oldPreview;previewMountainPhase=oldPhase;}
 }
 function animationPreviewGeometry(name,state,t,flip=false){
  const size=SIZES[name];if(!size)return null;
@@ -1006,8 +1006,8 @@ class Pipo {
   if(this.swimming){this.grounded=false;this.on=null;}
   if(this.hitTime<=0)for(let e of level.enemies){if(e.alive&&!e.aquatic&&!e.terrestrial&&!(e.warn>0)&&overlap(this.box(),enemyBody(e))){
    // Player can stomp a hostile enemy.
-   if(!this.swimming&&this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else this.hurt(1,e.x);}}
-  if(level.boss?.alive&&level.boss.type!=='radioloco'&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
+   if(!this.swimming&&this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else if(!ENEMY_COMBAT[e.type]&&e.type!=='roca')this.hurt(1,e.x);}}
+  // Boss damage is resolved in its own attack window, never as passive contact.
  }
  fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;this.buffer=0;this.coyote=0;this.hitTime=0;this.slideTime=0;this.attackFlash=0;this.attackHitDone=true;this.swimming=false;this.swimExit=0;this.swimTime=0;this.swimWater=null;this.swimTurn=0;this.wakeTimer=0;level.waterFx=[];
  cam.x=clamp(this.x-W*.39,0,Math.max(0,level.info.width-W));
@@ -1116,7 +1116,7 @@ function enemyStrikeBox(e){
  return front(kind==='stretch'?32:kind==='bite'?27:22,e.h*.60,e.h*.27);
 }
 function enemyStrikeActive(e){
- if(!e.alive||e.combatMode!=='attack'||e.strikeDone||e.combatAttack==='throw')return false;
+ if(!e.alive||!['attack','roll'].includes(e.combatMode)||e.strikeDone||e.combatAttack==='throw')return false;
  if(e.combatAttack==='drop')return e.vy>0;
  return e.combatElapsed>=.09&&e.combatTimer>.08;
 }
@@ -1144,8 +1144,18 @@ function updateRock(e,dt,dx,dy){
   e.state='attack';e.vx=0;enemyGroundStep(e,dt);
   if(enemyStrikeActive(e)&&overlap(player.box(),enemyStrikeBox(e))){e.strikeDone=true;player.hurt(1,e.x);}
   if(e.onGround||e.combatTimer<=0){spawnParticles(e.x+e.w/2,e.y+e.h,'#aaa29a',12,95);quake(3);enemyMode(e,'recover',.8);}
- }else if(e.combatMode==='recover'){e.state='idle';e.vx=0;if(e.combatTimer<=0)enemyMode(e,'grounded',0);}
- else{e.state='idle';e.vx=0;}
+ }else if(e.combatMode==='recover'){e.state='idle';e.vx=0;if(!e.onGround)enemyGroundStep(e,dt);if(e.combatTimer<=0&&e.onGround)enemyMode(e,'grounded',0);}
+ else if(e.combatMode==='grounded'){
+  e.state='idle';e.vx=0;
+  if(Math.abs(dx)<80&&dy<65&&e.cooldown<=0){e.combatAttack='roll';e.attackDir=Math.sign(dx)||1;e.strikeDone=false;e.cooldown=2.4;enemyMode(e,'rollwarn',.5);audio.fx('warning');}
+ }else if(e.combatMode==='rollwarn'){
+  e.state='warn';e.warn=e.combatTimer;
+  if(e.combatTimer<=0){enemyMode(e,'roll',.45);e.state='run';}
+ }else if(e.combatMode==='roll'){
+  e.state='run';e.vx=e.attackDir*92;enemyGroundStep(e,dt);
+  if(!e.strikeDone&&e.combatElapsed>.08&&overlap(player.box(),enemyStrikeBox(e))){e.strikeDone=true;player.hurt(1,e.x);}
+  if(e.combatTimer<=0)enemyMode(e,'recover',.8);
+ }
 }
 function updateEnemyV8(e,dt,dx,dy){
  const c=ENEMY_COMBAT[e.type];if(!c)return;
@@ -1290,9 +1300,13 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(b.type==='radioloco')
   b.y=364+Math.sin(b.clock*3)*4-(b.leap>0?Math.sin((.6-b.leap)/.6*Math.PI)*65:0);
    if(b.leap>0)b.x=clamp(b.x+b.dir*105*dt,3550,3890);
   if(b.cooldown<=0&&b.warning<=0){b.warning=.7;b.cooldown=2.1;b.attack=(b.attack+1)%3;audio.fx('warning')}
-  if(b.warning>0){b.warning-=dt;if(b.warning<=0){if(b.attack===1){for(let j=0;j<3;j++)projectiles.push({type:'egg',x:b.x+b.w*.5+b.dir*28,y:b.y+55,vx:b.dir*(145+j*34),vy:-175-j*35,life:3,own:'enemy',w:22,h:26,clock:0})}else{b.leap=.6;spawnParticles(b.x+40,b.y+84,'#f5e7c4',15,90)}b.state='attack';b.actionFx=.9;b.visualAction=b.attack===1?'eggs':b.attack===2?'jump':'attack';}}
+  if(b.warning>0){b.warning-=dt;if(b.warning<=0){if(b.attack===1){for(let j=0;j<3;j++)projectiles.push({type:'egg',x:b.x+b.w*.5+b.dir*28,y:b.y+55,vx:b.dir*(145+j*34),vy:-175-j*35,life:3,own:'enemy',w:22,h:26,clock:0})}else{b.leap=.6;b.henHit=false;spawnParticles(b.x+40,b.y+84,'#f5e7c4',15,90)}b.state='attack';b.actionFx=.9;b.visualAction=b.attack===1?'eggs':b.attack===2?'jump':'attack';}}
  }
 
+ if(b.type==='gallinagigante'&&b.warning<=0&&b.leap>0&&!b.henHit){
+  const area={x:b.dir>0?b.x+b.w-12:b.x-20,y:b.y+42,w:32,h:50};
+  if(overlap(player.box(),area)){b.henHit=true;player.hurt(1,b.x+b.w/2);}
+ }
  if(b.leap>0)b.leap=Math.max(0,b.leap-dt);
  if(b.phase===3&&b.autoTimer>0&&Math.abs(d)<230)player.vx=Math.max(90,player.vx);
  ui.boss.classList.toggle('hidden',Math.abs(player.x-b.x)>600);ui.bossLabel.textContent=b.type==='radioloco'?'EL RADIOLOCO':'LA GALLINA GIGANTE';ui.bossFill.style.width=(b.hp/b.maxHp*100)+'%';
@@ -1355,7 +1369,7 @@ function updateNPCs(dt){
   n.clock+=dt;
   const delta=player.x+24-(n.x+n.w/2+(n.walk||0));
   const close=Math.abs(delta)<145 && Math.abs(player.y-n.y)<100;
-  n.alert=close && !['gato','mama','pescador'].includes(n.type);
+  n.alert=close && !['mama','pescador'].includes(n.type);
   n.facing=Math.abs(delta)>5?(delta>0?1:-1):(n.facing||1);
   // A local NPC patrol is continuous and faces its actual movement. When
   // approached it slows smoothly instead of snapping to another position.
@@ -1761,6 +1775,11 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(e.type==='abeja'&&state==='attack')state='dive';if(e.type==='planta'&&state==='attack')state='stretch';
  let alpha=e.alive?1:Math.min(1,e.deadClock/.2);drawActor(e,e.type,state,(e.aquatic||e.terrestrial)?e.dir<0:Math.abs(e.vx)>1?e.vx<0:e.dir<0,alpha);
  if(e.warn>0){ctx.fillStyle='#fff0b9';ctx.fillRect(e.x+e.w/2-8,e.y-23,17,19);ctx.fillStyle='#cf5551';ctx.font='bold 18px monospace';ctx.fillText('!',e.x+e.w/2-4,e.y-7)}
+ if(e.combatAttack&&e.warn>0&&['monogigante','abejagigante','roca'].includes(e.type)){
+  const z=e.combatAttack==='drop'?{x:e.x,y:e.y+e.h,w:e.w,h:Math.max(1,(getSurface(level,e.x+e.w/2)||e.y+150)-e.y-e.h)}:enemyStrikeBox(e);
+  ctx.fillStyle='rgba(255,191,89,.18)';ctx.fillRect(z.x,z.y,z.w,z.h);ctx.strokeStyle='#f7bd6a';ctx.strokeRect(z.x,z.y,z.w,z.h);
+ }
+ if(enemyStrikeActive(e)&&['monogigante','abejagigante','roca'].includes(e.type)){const z=enemyStrikeBox(e);ctx.strokeStyle='#f6c781';ctx.strokeRect(z.x,z.y,z.w,z.h);}
  if(e.stolen){sprite('coin','idle',e.x+e.w/2-9,e.y-14,false,1,1,e.clock)}}
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
  let state=!b.alive?'death':b.invuln>.95?'hurt':b.phaseFx>0?'phase':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
@@ -1922,7 +1941,7 @@ window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},ge
  const stats={};for(const p of level.platforms)drawPlatform(p,level.index);
  stats.legacyMs=measure(drawPlatformLegacy);stats.cachedMs=measure(drawPlatform);stats.iterations=iterations;
  return stats;
-},get terrainStats(){return {tiles:terrainTiles,draws:terrainDraws,bytes:terrainCacheBytes}},get performance(){return {fps:perfStats.fps,p95:perfStats.p95,renderP95:perfStats.renderP95,updates:perfStats.updates,dropped:perfStats.dropped,quality:quality(),samples:perfStats.samples.length}},advanceFixed,setRenderProfile,get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,get pipoMoveArt(){return {loaded:!!pipoMoveImage,frames:PIPO_MOVE_V6.frameCount,states:Object.keys(PIPO_MOVE_V6.animations)}},animationClipDuration,animationPreviewGeometry,motionClip(name,state){const a=MOTION_V6[name]?.animations[state];return a?{times:[...a.times],frames:[...a.frames],duration:a.duration,loop:a.loop,water:a.water}:null;},get motionV6(){return Object.fromEntries(Object.entries(MOTION_V6).map(([n,m])=>[n,{loaded:motionImages.has(n),states:Object.keys(m.animations),cells:Object.values(m.animations).reduce((s,a)=>s+a.frames.length,0),pages:m.pages.length}]));},async loadAnimationLab(){for(let i=0;i<5;i++)await Promise.all(worldAssetTasks(i));return true;},get mountainV8(){return Object.fromEntries(Object.entries(MOUNTAIN_V8).map(([n,m])=>[n,{loaded:mountainImages.has(n),states:Object.keys(m.animations),phases:m.pages.length,cells:Object.values(m.animations).reduce((s,a)=>s+a.count,0)*m.pages.length}]));},get animationCatalog(){return Object.fromEntries(Object.keys(VISUAL_METRICS).filter(n=>manifest[n]).map(n=>[n,[...new Set([...Object.keys(manifest[n].animations),...Object.keys(MOUNTAIN_V8[n]?.animations||{}),...Object.keys(RIVER_ART.actors[n]?.animations||{}),...(n==='pipo'?Object.keys(PIPO_MOVE_V6.animations):[]),...(n==='radioloco'?Object.keys(RADIO_ART.animations):[])])]]));},caimanHitBox,caimanHitActive,get caimanArt(){return {loaded:!!sprites.caiman,frames:CAIMAN_ART.frameCount,states:Object.keys(CAIMAN_ART.animations)}},radioFrame,get radioArt(){return {loaded:!!radioImage,frames:RADIO_ART.frameCount,states:Object.keys(RADIO_ART.animations)}},riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo','caiman',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+},get terrainStats(){return {tiles:terrainTiles,draws:terrainDraws,bytes:terrainCacheBytes}},get performance(){return {fps:perfStats.fps,p95:perfStats.p95,renderP95:perfStats.renderP95,updates:perfStats.updates,dropped:perfStats.dropped,quality:quality(),samples:perfStats.samples.length}},advanceFixed,setRenderProfile,get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,get pipoMoveArt(){return {loaded:!!pipoMoveImage,frames:PIPO_MOVE_V6.frameCount,states:Object.keys(PIPO_MOVE_V6.animations)}},animationClipDuration,animationPreviewGeometry,motionClip(name,state){const a=MOTION_V6[name]?.animations[state];return a?{times:[...a.times],frames:[...a.frames],duration:a.duration,loop:a.loop,water:a.water}:null;},get motionV6(){return Object.fromEntries(Object.entries(MOTION_V6).map(([n,m])=>[n,{loaded:motionImages.has(n),states:Object.keys(m.animations),cells:Object.values(m.animations).reduce((s,a)=>s+a.frames.length,0),pages:m.pages.length}]));},async loadAnimationLab(){for(let i=0;i<5;i++)await Promise.all(worldAssetTasks(i));return true;},mountainClip(name,state){const a=MOUNTAIN_V8[name]?.animations[state];return a?{times:Array.from({length:a.count},(_,i)=>i/a.fps),frames:Array.from({length:a.count},(_,i)=>a.start+i),duration:a.duration,loop:a.loop,fps:a.fps}:null;},get mountainV8(){return Object.fromEntries(Object.entries(MOUNTAIN_V8).map(([n,m])=>[n,{loaded:mountainImages.has(n),states:Object.keys(m.animations),phases:m.pages.length,cells:Object.values(m.animations).reduce((s,a)=>s+a.count,0)*m.pages.length}]));},get animationCatalog(){return Object.fromEntries(Object.keys(VISUAL_METRICS).filter(n=>manifest[n]).map(n=>[n,[...new Set([...Object.keys(manifest[n].animations),...Object.keys(MOUNTAIN_V8[n]?.animations||{}),...Object.keys(RIVER_ART.actors[n]?.animations||{}),...(n==='pipo'?Object.keys(PIPO_MOVE_V6.animations):[]),...(n==='radioloco'?Object.keys(RADIO_ART.animations):[])])]]));},caimanHitBox,caimanHitActive,get caimanArt(){return {loaded:!!sprites.caiman,frames:CAIMAN_ART.frameCount,states:Object.keys(CAIMAN_ART.animations)}},radioFrame,get radioArt(){return {loaded:!!radioImage,frames:RADIO_ART.frameCount,states:Object.keys(RADIO_ART.animations)}},riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo','caiman',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();
