@@ -169,7 +169,27 @@ try{
      if(i%30===0){stall=Math.abs(p.x-prev)<2?stall+1:0;prev=p.x}
      const bossNear=b?.alive&&Math.abs(p.x-b.x)<300;
      let dir=1,wantJump=obstacle||ledge||nearbyEnemy||projectile;
-     if(bossNear){
+     if(b?.alive&&b.type==='radioloco'&&b.mode!=='inactive'){
+      // Input-only boss strategy: move to the safe side, react to visible tells,
+      // dodge projectiles and attack only during the recovery window.
+      const side=p.x+24<b.x+b.w/2?-1:1;
+      const target=side<0?b.x-65:b.x+b.w+5;
+      dir=Math.abs(p.x-target)<5?0:Math.sign(target-p.x);
+      const face=-side;
+      const danger=g.projectiles.some(o=>o.radioTag&&Math.abs(o.x+o.w/2-(p.x+24))<100&&Math.abs(o.y-(p.y+24))<80);
+      if(b.mode==='telegraph'&&b.attackName==='rain'){
+       const nearest=b.rainX.find(x=>Math.abs(x-p.x-24)<38);if(nearest!==undefined)dir=p.x+24<nearest?-1:1;
+      }else if(b.mode==='telegraph'&&b.attackName==='charge'&&b.dir===side){dir=side;wantJump=true;}
+      else if(b.mode==='telegraph'&&b.timer<.24&&['sound','shock','beam','gravity','platform','overcharge'].includes(b.attackName))wantJump=true;
+      if(danger)wantJump=true;
+      if(b.vulnerable){
+       if(Math.abs(p.x-target)<22&&p.dir!==face)dir=face;
+       if(p.attackCd<=0&&p.dir===face&&Math.abs(p.x-target)<32&&p.y+48>b.y&&p.y+9<b.y+b.h)tap('KeyZ');
+      }
+      if(p.attackCd<=0&&nearbyEnemy)tap('KeyZ');
+      if(p.x<l.arena.left+10&&dir<0)dir=1;
+      if(p.x>l.arena.right-25&&dir>0)dir=-1;
+     }else if(bossNear){
       const target=b.x-63;
       dir=p.x<target-5?1:p.x>target+5?-1:0;
       if(Math.abs(p.x-target)<16&&p.dir!==1)dir=1;
@@ -187,7 +207,7 @@ try{
      g.tick(1/60);
     }
     for(const c of [...held])key(c,false);
-    return {world:g.world,scene:g.scene,maxX:Math.round(maxX),minHp,checkpoint:g.save.checkpoints[g.world]??null,bossHp:g.level?.boss?.hp??null,completed:[...g.save.completed],position:g.player?{x:Math.round(g.player.x),y:Math.round(g.player.y),hp:g.player.hp}:null};
+    return {world:g.world,scene:g.scene,maxX:Math.round(maxX),minHp,checkpoint:g.save.checkpoints[g.world]??null,bossHp:g.level?.boss?.hp??null,bossPhase:g.level?.boss?.phase??null,bossAttacks:g.level?.boss?.history??[],completed:[...g.save.completed],position:g.player?{x:Math.round(g.player.x),y:Math.round(g.player.y),hp:g.player.hp}:null};
    });
    attempts.push(record);
    if(record.scene==='gameover'&&attempt<8){

@@ -14,7 +14,7 @@ const WORLD_INFO=[
  {name:'EL COLMADO IMPOSIBLE',short:'EL COLMADO',tag:'Las latas están volando',width:4140,height:540,bg:'#91bec5',floor:460,music:1},
  {name:'EL MONTE',short:'EL MONTE',tag:'Los monos andan sueltos',width:4510,height:540,bg:'#a9d9b0',floor:462,music:2},
  {name:'EL RÍO',short:'EL RÍO',tag:'El pescador sabe demasiado',width:4550,height:690,bg:'#93dae2',floor:464,music:3},
- {name:'LA MONTAÑA',short:'LA MONTAÑA',tag:'El secreto de la radio',width:4510,height:1630,bg:'#9bc5df',floor:1500,music:4}
+ {name:'LA MONTAÑA',short:'LA MONTAÑA',tag:'El secreto de la radio',width:5100,height:1630,bg:'#9bc5df',floor:1500,music:4}
 ];
 const VISUAL_METRICS=window.PIPO_VISUAL_METRICS||{};
 const SIZES={pipo:[48,48],gallina:[32,32],perro:[40,40],cangrejo:[24,24],motorista:[64,40],mono:[32,32],iguana:[32,24],serpiente:[32,24],abeja:[24,24],planta:[24,24],cocodrilo:[48,32],roca:[32,32],monogigante:[64,64],abejagigante:[48,48],lata:[24,24],botella:[24,32],gato:[32,32],gallinagigante:[96,96],radioloco:[100,96],mama:[40,48],dueno:[40,48],pescador:[40,48],vendedor:[32,40],vecino:[32,40],coin:[16,16],specialcoin:[20,20],cafe:[24,24],platano:[24,24],chancla:[24,24],key:[24,24],cd:[24,24],empanada:[24,24],checkpoint:[32,48],egg:[22,26],banana_projectile:[24,24],soundwave:[24,24]};
@@ -509,12 +509,26 @@ async function requireActorArt(task,name){
  if(!image&&!window.PIPO_REBUILT_NATIVE)throw Error('No se pudo validar el recurso '+name);
  return image;
 }
+const RADIO_ART={"file":"assets/hd/final-boss/radioloco-v5.webp","cell":160,"columns":8,"frameCount":35,"anchorX":80,"anchorY":150,"scale":0.91,"animations":{"idle":{"frames":[0,1,2,3],"fps":7,"loop":true},"laugh":{"frames":[12,13,14,13],"fps":10,"loop":true},"talk":{"frames":[0,12,0,13],"fps":7,"loop":true},"move":{"frames":[4,5,6,7],"fps":10,"loop":true},"turn":{"frames":[3,4,0],"fps":10,"loop":false},"charge":{"frames":[8,9,10,11,12,13,14,15],"fps":10,"loop":false},"sound_wave":{"frames":[12,13,14,15,13,12],"fps":10,"loop":false},"shockwave":{"frames":[17,18,17,16],"fps":10,"loop":false},"projectile_attack":{"frames":[8,12,14,15,13],"fps":10,"loop":false},"summon":{"frames":[19,20,19,20],"fps":10,"loop":false},"gravity_attack":{"frames":[21,22,23,24],"fps":10,"loop":false},"platform_attack":{"frames":[21,23,24,22],"fps":10,"loop":false},"teleport_in":{"frames":[24,23,22,21],"fps":10,"loop":false},"teleport_out":{"frames":[21,22,23,24],"fps":10,"loop":false},"overcharge":{"frames":[12,21,13,22,14,23,15,24],"fps":10,"loop":false},"phase_transition":{"frames":[21,22,23,24,23,21],"fps":10,"loop":false},"vulnerable":{"frames":[25,26,25,26],"fps":7,"loop":true},"recovery":{"frames":[26,25,27,0],"fps":7,"loop":false},"hurt":{"frames":[27,28,29,28],"fps":10,"loop":false},"death":{"frames":[27,28,29,30,31,32,33,34],"fps":7,"loop":false},"shutdown":{"frames":[32,33,34],"fps":7,"loop":false}}};
+let radioImage=null,radioLoad=null;
+function loadRadioArt(){
+ if(radioImage)return Promise.resolve(radioImage);if(radioLoad)return radioLoad;
+ radioLoad=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{if(im.naturalWidth!==RADIO_ART.cell*RADIO_ART.columns||im.naturalHeight!==RADIO_ART.cell*Math.ceil(RADIO_ART.frameCount/RADIO_ART.columns)){reject(Error('Dimensiones incorrectas del atlas Radioloco'));return;}radioImage=im;resolve(im);};im.onerror=()=>reject(Error('No se pudo cargar Radioloco V5'));im.src=RADIO_ART.file;}).catch(e=>{radioLoad=null;throw e});return radioLoad;
+}
+const RADIO_LEGACY={bananas:'projectile_attack',gravity:'gravity_attack',vanish:'teleport_out',sound:'sound_wave',autorun:'overcharge',warn:'charge',attack:'sound_wave',phase:'phase_transition'};
+function radioFrame(state,t){const a=RADIO_ART.animations[RADIO_LEGACY[state]||state]||RADIO_ART.animations.idle,n=Math.floor(Math.max(0,t)*a.fps);return a.frames[a.loop?n%a.frames.length:Math.min(n,a.frames.length-1)];}
+function drawRadioActor(context,state,center,bottom,flip,alpha,clock){
+ if(!radioImage)return false;const m=RADIO_ART,f=radioFrame(state,clock),k=m.scale;
+ context.save();context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));if(flip)context.scale(-1,1);
+ context.drawImage(radioImage,f%m.columns*m.cell,Math.floor(f/m.columns)*m.cell,m.cell,m.cell,-m.anchorX*k,-m.anchorY*k,m.cell*k,m.cell*k);context.restore();return true;
+}
 function worldAssetTasks(index){
  const names=[...new Set([...COMMON_SPRITES,...WORLD_SPRITES[index]])];
  const tasks=[...names.map(loadSpriteAsset),loadTileAsset(index),loadBackgroundAsset(index)];
  if(names.some(name=>NPC_AUTHORED.actors[name]))tasks.push(requireActorArt(loadNPCAuthored(),'NPC'));
  for(const m of combatDefinitions)if(names.some(name=>Object.hasOwn(m.actors,name)))tasks.push(requireActorArt(loadCombatAuthored(m),m.file));
  if(index===3)tasks.push(loadRiverArt());
+ if(index===4)tasks.push(loadRadioArt());
  // Concept art is never mixed with an actor's complete animation sheet.
  return tasks;
 }
@@ -575,6 +589,7 @@ function nativeRatio(name){return sprites[name]?.src?.includes('/animation2x/')?
 function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){
  const img=sprites[name],m=manifest[name];if(!m)return false;
  const center=x+m.frameWidth*scale*.5,bottom=y+m.frameHeight*scale;
+ if(name==='radioloco'&&drawRadioActor(context,state,center,bottom,flip,alpha,clock))return true;
  if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,center,bottom-m.frameHeight*scale*.5,flip,alpha,clock);
  if(name==='pipo'&&drawPipoAuthored(context,state,center,bottom,flip,scale,alpha,clock))return true;
  if(drawNPCAuthored(context,name,state,center,bottom,flip,scale,alpha,clock))return true;
@@ -664,7 +679,7 @@ function safeCheckpointPosition(l,requestedX){
 }
 function placeCheckpoints(l){
  for(const cp of l.checkpoints){
-  const preferred=l.index===4?(cp.requestedX===1500?1350:3300):cp.requestedX;
+  const preferred=l.index===4?(cp.requestedX===1500?1350:3652):cp.requestedX;
   const site=safeCheckpointPosition(l,preferred);
   if(!site)throw new Error('No hay terreno seguro para checkpoint '+l.index+': '+cp.requestedX);
   cp.x=site.x;cp.y=site.y;cp.spawnX=site.x;cp.spawnY=site.y;
@@ -711,34 +726,39 @@ function buildLevel(index){const info=WORLD_INFO[index],l={index,info,time:0,pla
   // Continuous solid banks and a submerged riverbed. The water is a volume, not a pit.
   platform(l,0,464,520,226);platform(l,4160,464,390,226);
   platform(l,520,628,3640,62,'ground',{submerged:true});
-  for(let x=515;x<4170;x+=130){let alt=(Math.floor(x/130)%3)*7;platform(l,x,423-alt,105,20,(Math.floor(x/130)%5===0&&x!==2075)?'moving':'wood',{axis:'x',range:13,speed:1.1});}
-  for(let x=700;x<3900;x+=470){platform(l,x,335,150,18,'ledge');}
+  const structures=[[600,445,115,'log'],[785,439,95,'rock'],[1000,435,105,'rock'],[1360,420,190,'island'],[1740,445,120,'log'],[2040,423,240,'dock'],[2480,437,120,'rock'],[2850,420,190,'island'],[3260,444,115,'log'],[3610,435,110,'rock'],[3950,445,130,'log']];
+  for(const [x,y,w,style] of structures)platform(l,x,y,w,style==='island'?35:style==='rock'?27:20,style==='log'?'moving':style==='rock'?'ledge':'wood',{riverStyle:style,axis:'x',range:style==='log'?11:0,speed:.65});
   const river={x:520,y:464,w:3640,h:164,swimmable:true};l.water.push(river);
   checkpoint(l,1420);checkpoint(l,2910);
   ['cocodrilo','abeja','cocodrilo','abeja','cocodrilo','abeja','cocodrilo','abeja'].forEach((t,i)=>{
-   const x=690+i*450;
+   const x=t==='cocodrilo'?[690,1800,2520,3650][i/2]:[1150,1910,2700,4040][(i-1)/2];
    if(t==='cocodrilo')enemy(l,t,x,river.y+9,{patrol:165,aquatic:true,waterZone:river,homeMin:Math.max(river.x+8,x-165),homeMax:Math.min(river.x+river.w-SIZES.cocodrilo[0]-8,x+165)});
    else enemy(l,t,x,320,{patrol:35});
   });
   npc(l,'pescador',2115,[['Pescador','La radio está en la montaña.'],['Pipo','¿Y cómo tú sabes?'],['Pescador','Porque yo la escuché.'],['Pipo','¿Y por qué no la apagaste?'],['Pescador','Porque yo estaba pescando.']],375);
-  special(l,'cafe',910,155);special(l,'platano',2980,175);special(l,'key',1200,220);special(l,'cd',2740,170);special(l,'empanada',3790,180);
+  pickup(l,'cafe',910,515);pickup(l,'platano',2980,372);pickup(l,'key',1200,540,{secret:true});pickup(l,'cd',2740,560,{secret:true});pickup(l,'empanada',3790,535,{secret:true});
   // Optional submerged coin trails guide the alternate swimming route.
   for(let x=885;x<4010;x+=265){for(let j=0;j<3;j++)pickup(l,'coin',x+j*27,528+((x/265|0)%2)*37,{aquatic:true});}
   l.goal={x:4380,y:395,w:90,h:67,label:'A LA MONTAÑA'};
  }else {
-  for(let i=0;i<9;i++){let x=i*520,y=1500-i*85,w=Math.min(555,info.width-x);platform(l,x,y,w,130,'ground');if(i>0)platform(l,x+26,y-90,130,18,'ledge');if(i%2===0&&i<8)platform(l,x+310,y-135,150,19,'moving',{axis:i%4===0?'y':'x',range:38,speed:.95});if(i%3===0)platform(l,x+410,y-190,92,17,'fragile');}
+  for(let i=0;i<7;i++){let x=i*520,y=1500-i*85,w=Math.min(555,info.width-x);platform(l,x,y,w,130,'ground');if(i>0)platform(l,x+26,y-90,130,18,'ledge');if(i%2===0&&i<8)platform(l,x+310,y-135,150,19,'moving',{axis:i%4===0?'y':'x',range:38,speed:.95});if(i%3===0)platform(l,x+410,y-190,92,17,'fragile');}
+  const arena={left:3780,right:5010,floor:905,minX:3900,maxX:4800};l.arena=arena;
+  platform(l,3500,948,160,100,'ground',{arenaApproach:true});
+  platform(l,3640,arena.floor,1460,130,'ground',{radioArena:true});
+  platform(l,3970,arena.floor-110,140,18,'ledge',{radioOptional:true});
+  platform(l,4630,arena.floor-110,140,18,'ledge',{radioOptional:true});
   checkpoint(l,1500);checkpoint(l,3090);
-  ['roca','monogigante','abejagigante','roca','monogigante','abejagigante','roca','abejagigante','monogigante'].forEach((t,i)=>{let x=570+i*390,y=(getSurface(l,x)||900)-(SIZES[t][1]);if(t==='roca')y-=130;if(t==='abejagigante')y-=85;enemy(l,t,x,y,{patrol:40});});
+  ['roca','monogigante','abejagigante','roca','monogigante','abejagigante','roca','abejagigante','monogigante'].forEach((t,i)=>{let x=i===8?3420:570+i*390,y=(getSurface(l,x)||900)-(SIZES[t][1]);if(t==='roca')y-=130;if(t==='abejagigante')y-=85;enemy(l,t,x,y,{patrol:40,...(i===8?{arenaGuard:true}:{})});});
   special(l,'cafe',1080,150);special(l,'chancla',2920,155);special(l,'key',780,145);special(l,'cd',2370,190);special(l,'empanada',3630,230);
   l.wind=.18;
-  l.boss={type:'radioloco',x:4250,y:726,w:100,h:96,hp:3,maxHp:3,alive:true,phase:1,cooldown:1.5,invuln:0,clock:0,state:'idle',dir:-1,warning:0,attack:0};
-  l.goal={x:4420,y:705,w:75,h:80,label:'APAGAR LA RADIO',bossGate:true};
+  l.boss={type:'radioloco',x:4350,y:arena.floor-96,w:100,h:96,hp:12,maxHp:12,alive:true,phase:1,invuln:0,clock:0,state:'idle',dir:-1,warning:0,mode:'inactive',timer:0,elapsed:0,attackIndex:0,history:[],activeTime:0,hazards:[],vulnerable:false};
+  l.goal={x:4980,y:arena.floor-80,w:75,h:80,label:'APAGAR LA RADIO',bossGate:true};
  }
  // Common coin trails, secret golden coins, and active checkpoint flags.
  const stride=index<2?82:135;
- for(let x=225;x<info.width-185;x+=stride){let support=getSurface(l,x),top=support??(index===3?423:info.floor);if(index===3&&x>510&&x<4170)top=410;if(index===4&&support===null)continue;let y=top-50-(Math.round(x/stride)%4===1?25:0);if(y>30)pickup(l,'coin',x,y);}
- [680,info.width*.49,info.width*.78].forEach((x,i)=>{let yy=getSurface(l,x)||info.floor; if(index===3&&x>510&&x<4170)yy=414;pickup(l,'specialcoin',x,yy-145-i%2*27,{secret:true})});
- if(index===4){l.goal.y=(getSurface(l,4410)||815)-80;l.boss.y=(getSurface(l,4250)||815)-100;}
+ for(let x=225;x<info.width-185;x+=stride){let support=getSurface(l,x),top=support??(index===3?423:info.floor);if(index===3&&x>520&&x<4160){const p=l.platforms.find(p=>p.riverStyle&&x>=p.x+12&&x<=p.x+p.w-12);top=p?p.y:550;}if(index===4&&support===null)continue;let y=top-50-(Math.round(x/stride)%4===1?25:0);if(y>30)pickup(l,'coin',x,y);}
+ [680,info.width*.49,info.width*.78].forEach((x,i)=>{let yy=getSurface(l,x)||info.floor; if(index===3&&x>520&&x<4160)yy=690;pickup(l,'specialcoin',x,yy-145-i%2*27,{secret:true})});
+ if(index===4){l.goal.y=l.arena.floor-80;l.boss.y=l.arena.floor-l.boss.h;}
  placeCheckpoints(l);
  return l;
 }
@@ -831,7 +851,7 @@ class Pipo {
   if(this.hitTime<=0)for(let e of level.enemies){if(e.alive&&!e.aquatic&&!(e.warn>0)&&overlap(this.box(),enemyBody(e))){
    // Player can stomp a hostile enemy.
    if(!this.swimming&&this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else this.hurt(1,e.x);}}
-  if(level.boss?.alive&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
+  if(level.boss?.alive&&level.boss.type!=='radioloco'&&overlap(this.box(),level.boss))this.hurt(1,level.boss.x);
  }
  fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;this.buffer=0;this.coyote=0;this.hitTime=0;this.slideTime=0;this.attackFlash=0;this.attackHitDone=true;this.swimming=false;this.swimExit=0;this.swimTime=0;this.swimWater=null;this.swimTurn=0;this.wakeTimer=0;level.waterFx=[];
  cam.x=clamp(this.x-W*.39,0,Math.max(0,level.info.width-W));
@@ -845,7 +865,7 @@ function lastCheckpoint(){
  return start?{x:start.x,y:start.y}:{x:100,y:level.info.floor-48};
 }
 function damageEnemy(e,d=1){if(!e.alive||e.invuln>0)return;e.hp-=d;e.invuln=.17;e.state='hurt';e.clock=0;if(e.aquatic){e.warn=0;e.attackTime=0;e.biteDone=true;e.recoverTime=.4;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#f7e8c9':'#ffd271',11,115);audio.fx('hit');quake(3);if(e.hp<=0){e.alive=false;e.state='death';e.deadClock=.95;if(e.stolen){for(let i=0;i<e.stolen;i++)pickup(level,'coin',e.x+i*13,e.y-16,{autoReturn:true});e.stolen=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#ffedc7':'#d09a69',16,115,e.type==='gallina'?'feather':'dust')}}
-function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;b.hp--;b.invuln=1.25;b.state='hurt';b.phase=4-b.hp;b.cooldown=2;b.phaseFx=1.55;b.warning=0;b.actionFx=0;b.leap=0;quake(13);audio.fx('hit');spawnParticles(b.x+b.w/2,b.y+b.h/2,'#ffda73',27,200);
+function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;if(b.type==='radioloco'){damageRadio(b);return;}b.hp--;b.invuln=1.25;b.state='hurt';b.phase=4-b.hp;b.cooldown=2;b.phaseFx=1.55;b.warning=0;b.actionFx=0;b.leap=0;quake(13);audio.fx('hit');spawnParticles(b.x+b.w/2,b.y+b.h/2,'#ffda73',27,200);
  if(b.hp<=0){b.alive=false;b.state='death';b.deadClock=2.5;ui.boss.classList.add('hidden');quake(22);showTip('¡PUM! · ¡JEFE DERROTADO!',3);audio.fx('victory');for(let k=0;k<50;k++)spawnParticles(b.x+Math.random()*b.w,b.y+Math.random()*b.h,['#ffd368','#e5f7be','#ff6e77'][k%3],2,190);for(let i=0;i<15;i++)pickup(level,'coin',b.x+Math.random()*80,b.y+Math.random()*55,{bossDrop:true});}
  else showTip('¡GOLPE '+(3-b.hp)+' DE 3!',1.35);
 }
@@ -888,6 +908,7 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
   e.clock+=dt;e.attackTime=Math.max(0,(e.attackTime||0)-dt);e.cooldown=Math.max(0,e.cooldown-dt);e.invuln=Math.max(0,(e.invuln||0)-dt);e.stealCooldown=Math.max(0,(e.stealCooldown||0)-dt);
   const px=player.x+24,ex=e.x+e.w*.5,dy=Math.abs(player.y+28-e.y-e.h*.5),dx=px-ex,near=Math.abs(dx)<260&&dy<165;
   if(e.aquatic){updateAquaticEnemy(e,dt);continue;}
+  if(e.arenaGuard&&player.x>3540){e.vx=0;e.warn=0;e.pendingThrow=false;e.attackTime=0;e.state='idle';continue;}
   const fly=['abeja','abejagigante','lata'].includes(e.type);
   if(e.type==='roca'){
     if(!e.drop&&Math.abs(dx)<60&&player.y>e.y+e.h&&Math.abs(dy)<240){e.warn=.4;e.drop=true;audio.fx('warning')}
@@ -962,7 +983,78 @@ function updateEnemies(dt){for(const e of level.enemies){if(!e.alive){e.deadCloc
  }
 }
 function showEnemyWarn(e){e.warn=Math.max(e.warn||0,.28)}
-function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock-=dt;return}
+const RADIO_PATTERNS=[['sound','shock','rain','charge'],['beam','summon','platform','gravity','sound'],['teleport','overcharge','beam','shock','rain']];
+const RADIO_NAMES={sound:'ONDA SONORA',shock:'ONDA TERRESTRE',rain:'LLUVIA ELÉCTRICA',charge:'EMBESTIDA',beam:'RAYO DE INTERFERENCIA',summon:'INVOCACIÓN',platform:'PLATAFORMAS INESTABLES',gravity:'GRAVEDAD ALTERADA',teleport:'REPOSICIONAMIENTO',overcharge:'SOBRECARGA'};
+const RADIO_CLIPS={sound:'sound_wave',shock:'shockwave',rain:'projectile_attack',charge:'move',beam:'sound_wave',summon:'summon',platform:'platform_attack',gravity:'gravity_attack',teleport:'teleport_in',overcharge:'overcharge'};
+function radioMode(b,mode,duration){b.mode=mode;b.timer=duration;b.elapsed=0;b.warning=mode==='telegraph'?duration:0;b.vulnerable=mode==='recover';b._animState=null;}
+function clearRadioThreats(b){
+ projectiles=projectiles.filter(p=>!p.radioTag);b.hazards=[];b.gravityTimer=0;b.autoTimer=0;
+ for(const p of level.platforms.filter(p=>p.radioOptional)){p.hiddenTimer=0;if(!player||!overlap(player.box(),p)){p.broken=false;p.respawnTimer=0}else p.respawnTimer=.15;}
+ for(const e of level.enemies.filter(e=>e.radioSummon)){e.alive=false;e.deadClock=.1;}
+}
+function damageRadio(b){
+ if(!b.vulnerable||b.mode!=='recover'||b.invuln>0)return;
+ b.hp--;b.invuln=.68;quake(8);audio.fx('hit');spawnParticles(b.x+50,b.y+40,'#ffda73',16,130);
+ if(b.hp<=0){b.hp=0;b.alive=false;b.deadClock=2.6;radioMode(b,'defeated',2.6);clearRadioThreats(b);audio.fx('victory');showTip('¡RADIOLOCO APAGADO! · VE A LA SALIDA',3);return;}
+ const phase=Math.min(3,1+Math.floor((b.maxHp-b.hp)/4));
+ if(phase!==b.phase){b.phase=phase;b.attackIndex=0;clearRadioThreats(b);radioMode(b,'phase',1.25);showTip('¡FASE '+phase+' · '+(phase===2?'INTERFERENCIA TOTAL':'SOBRECARGA FINAL')+'!',2);}
+}
+function radioProjectile(b,x,y,vx,vy,w,h,kind,life=3){
+ projectiles.push({type:'soundwave',radioTag:true,noGravity:true,radioKind:kind,own:'enemy',x,y,vx,vy,w,h,life,clock:0});
+}
+function radioWave(b,dir,ground=false,speed=250){
+ const y=level.arena.floor-(ground?19:43),w=ground?30:25,h=ground?19:28;
+ radioProjectile(b,b.x+50+dir*50-w/2,y,dir*speed,0,w,h,ground?'shock':'wave',3.5);
+}
+function prepareRadioAttack(b){
+ const a=level.arena,pattern=RADIO_PATTERNS[b.phase-1];
+ b.attackName=pattern[b.attackIndex++%pattern.length];b.dir=player.x+24<b.x+50?-1:1;
+ b.targetX=clamp(player.x+24,a.left+40,a.right-40);b.rainX=[-105,0,105].map(dx=>clamp(b.targetX+dx,a.left+20,a.right-20));
+ // Keep the counterattack reachable after teleporting. Announce the actual landing.
+ const away=b.targetX<a.left+(a.right-a.left)/2?1:-1;
+ b.teleportX=clamp(b.targetX+away*220-50,a.minX,a.maxX);
+ b.beamBox={x:b.dir>0?b.x+b.w:b.x-480,y:a.floor-45,w:480,h:24};b.chargeHit=false;b.extraWave=false;
+ radioMode(b,'telegraph',b.phase===3?.80:.95);audio.fx('warning');showTip('¡'+RADIO_NAMES[b.attackName]+'!',1.1);
+}
+function fireRadioAttack(b){
+ const a=level.arena,name=b.attackName;b.history.push(name);if(b.history.length>120)b.history.shift();
+ radioMode(b,'execute',name==='charge'?.56:name==='overcharge'?.70:.52);
+ audio.fx('attack');quake(name==='overcharge'?9:3);
+ switch(name){
+ case 'sound':radioWave(b,b.dir);break;
+ case 'shock':radioWave(b,-1,true,220);radioWave(b,1,true,220);break;
+ case 'rain':for(const x of b.rainX)radioProjectile(b,x-9,a.floor-260,0,245,18,24,'orb',1.15);break;
+ case 'beam':b.hazards.push({...b.beamBox,life:.32,kind:'beam',hit:false});break;
+ case 'summon':{const live=level.enemies.filter(e=>e.radioSummon&&e.alive).length;if(live<2){let x=clamp(b.x-b.dir*150,a.left+45,a.right-60);if(Math.abs(x-player.x)<130)x=clamp(b.x+b.dir*160,a.left+45,a.right-60);if(Math.abs(x-player.x)>=100)enemy(level,'gallina',x,a.floor-32,{radioSummon:true,patrol:70,dir:Math.sign(player.x-x)||1});}radioWave(b,b.dir);break;}
+ case 'gravity':b.gravityTimer=2.3;radioWave(b,b.dir);break;
+ case 'platform':{const p=level.platforms.filter(p=>p.radioOptional&&!p.broken);if(p.length)p[Math.floor(b.attackIndex/2)%p.length].hiddenTimer=2.0;radioWave(b,b.dir,true);break;}
+ case 'teleport':if(Math.abs(b.teleportX-player.x)>145){spawnParticles(b.x+50,b.y+40,'#da8aff',20,100);b.x=b.teleportX;spawnParticles(b.x+50,b.y+40,'#a6ccff',20,100);}b.dir=player.x+24<b.x+50?-1:1;radioWave(b,b.dir);break;
+ case 'overcharge':radioWave(b,b.dir,false,245);break;
+ }
+}
+function updateRadio(b,dt){
+ const a=level.arena;if(!b.alive){b.deadClock=Math.max(0,b.deadClock-dt);b.elapsed+=dt;ui.boss.classList.add('hidden');return;}
+ if(b.mode==='inactive'){if(player.x+24<a.left){ui.boss.classList.add('hidden');return;}b.dir=player.x+24<b.x+50?-1:1;radioMode(b,'intro',.95);showTip('¡RADIOLOCO! ESQUIVA Y ATACA CUANDO SE ENFRÍE',3);}
+ b.activeTime+=dt;b.clock+=dt;b.elapsed+=dt;b.timer=Math.max(0,b.timer-dt);b.invuln=Math.max(0,b.invuln-dt);b.gravityTimer=Math.max(0,(b.gravityTimer||0)-dt);b.y=a.floor-b.h;
+ if(b.mode==='intro'||b.mode==='phase'){if(b.timer<=0)radioMode(b,'move',.65);}
+ else if(b.mode==='move'){b.dir=player.x+24<b.x+50?-1:1;const d=Math.abs(player.x+24-(b.x+50));if(d>165)b.x=clamp(b.x+b.dir*(70+b.phase*10)*dt,a.minX,a.maxX);else if(d<85)b.x=clamp(b.x-b.dir*65*dt,a.minX,a.maxX);if(b.timer<=0)prepareRadioAttack(b);}
+ else if(b.mode==='telegraph'){b.warning=b.timer;if(b.timer<=0)fireRadioAttack(b);}
+ else if(b.mode==='execute'){
+  if(b.attackName==='charge'){b.x=clamp(b.x+b.dir*220*dt,a.minX,a.maxX);const hit={x:b.dir>0?b.x+b.w-9:b.x-24,y:b.y+32,w:33,h:64};if(!b.chargeHit&&overlap(player.box(),hit)){b.chargeHit=true;player.hurt(1,b.x+50);}}
+  if(b.attackName==='overcharge'&&!b.extraWave&&b.elapsed>=.34){b.extraWave=true;radioWave(b,-1,true,235);radioWave(b,1,true,235);}
+  if(b.timer<=0)radioMode(b,'recover',b.attackName==='teleport'?3.1:b.attackName==='overcharge'?2.9:2.45);
+ }else if(b.mode==='recover'&&b.timer<=0)radioMode(b,'move',b.phase===3?.38:.6);
+ for(const h of b.hazards){h.life-=dt;if(h.life>0&&!h.hit&&overlap(player.box(),h)){h.hit=true;player.hurt(1,b.x+50);}}b.hazards=b.hazards.filter(h=>h.life>0);
+ ui.boss.classList.remove('hidden');ui.bossLabel.textContent='RADIOLOCO · FASE '+b.phase+'/3'+(b.vulnerable?' · ¡ATACA!':'');ui.bossFill.style.width=(b.hp/b.maxHp*100)+'%';
+}
+function radioVisualState(b){
+ if(!b.alive)return b.elapsed>1.3?'shutdown':'death';
+ if(b.mode==='phase')return 'phase_transition';if(b.mode==='intro')return 'laugh';if(b.mode==='move')return 'move';
+ if(b.mode==='telegraph')return b.attackName==='teleport'?'teleport_out':'charge';
+ if(b.mode==='execute')return RADIO_CLIPS[b.attackName]||'sound_wave';
+ if(b.mode==='recover')return b.invuln>.42?'hurt':'vulnerable';return 'idle';
+}
+function updateBoss(dt){const b=level.boss;if(!b)return;if(b.type==='radioloco'){updateRadio(b,dt);return;}if(!b.alive){b.deadClock-=dt;return}
  b.clock+=dt;b.actionFx=Math.max(0,(b.actionFx||0)-dt);b.phaseFx=Math.max(0,(b.phaseFx||0)-dt);b.invuln=Math.max(0,b.invuln-dt);b.gravityTimer=Math.max(0,(b.gravityTimer||0)-dt);b.autoTimer=Math.max(0,(b.autoTimer||0)-dt);
  let d=player.x-b.x;
  const bossCenter=b.x+b.w*.5;
@@ -975,14 +1067,8 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(!b.alive){b.deadClock
    if(b.leap>0)b.x=clamp(b.x+b.dir*105*dt,3550,3890);
   if(b.cooldown<=0&&b.warning<=0){b.warning=.7;b.cooldown=2.1;b.attack=(b.attack+1)%3;audio.fx('warning')}
   if(b.warning>0){b.warning-=dt;if(b.warning<=0){if(b.attack===1){for(let j=0;j<3;j++)projectiles.push({type:'egg',x:b.x+b.w*.5+b.dir*28,y:b.y+55,vx:b.dir*(145+j*34),vy:-175-j*35,life:3,own:'enemy',w:22,h:26,clock:0})}else{b.leap=.6;spawnParticles(b.x+40,b.y+84,'#f5e7c4',15,90)}b.state='attack';b.actionFx=.9;b.visualAction=b.attack===1?'eggs':b.attack===2?'jump':'attack';}}
- }else{
-  if(b.cooldown<=0&&b.warning<=0){b.warning=.75;b.cooldown=2.35-(b.phase-1)*.35;b.attack=(b.attack+1)%3;audio.fx('warning')}
-  if(b.warning>0){b.warning-=dt;if(b.warning<=0){b.state='attack';b.actionFx=.95;b.visualAction=b.phase===1?(b.attack%2===0?'summon':'bananas'):b.phase===2?'gravity':(b.attack%2?'sound':'autorun');
-   if(b.phase===1){for(let j=0;j<3;j++)projectiles.push({type:'banana_projectile',x:b.x+15,y:b.y+30+j*20,vx:b.dir*(190+j*27),vy:-130+j*65,life:3,own:'enemy',w:24,h:24,clock:0});if(b.attack%2===0){const sx=b.x-110,sy=getSurface(level,sx);if(sy!=null&&Math.abs(sy-(b.y+b.h))<90)enemy(level,'gallina',sx,sy-32,{patrol:38});}}
-   if(b.phase===2){b.gravityTimer=2.4;for(let p of level.platforms.filter(p=>(p.kind==='ledge'||p.kind==='fragile')&&!level.checkpoints.some(c=>c.support===p)).slice(-5))p.hiddenTimer=1.8;showTip('¡LA RADIO CAMBIÓ LA GRAVEDAD!',1.4)}
-   if(b.phase===3){if(b.attack%2){for(let j=0;j<3;j++)projectiles.push({type:'soundwave',x:b.x+b.w*.5+b.dir*24,y:b.y+24+j*18,vx:b.dir*(220+j*30),vy:0,life:3,own:'enemy',w:24,h:24,clock:0});showTip('¡ONDAS SONORAS!',1.4)}else{b.autoTimer=2.3;showTip('¡LA RADIO TE OBLIGA A CORRER!',1.6)}}
-  }}
  }
+
  if(b.leap>0)b.leap=Math.max(0,b.leap-dt);
  if(b.phase===3&&b.autoTimer>0&&Math.abs(d)<230)player.vx=Math.max(90,player.vx);
  ui.boss.classList.toggle('hidden',Math.abs(player.x-b.x)>600);ui.bossLabel.textContent=b.type==='radioloco'?'EL RADIOLOCO':'LA GALLINA GIGANTE';ui.bossFill.style.width=(b.hp/b.maxHp*100)+'%';
@@ -992,8 +1078,9 @@ function updateProjectiles(dt){for(const p of projectiles){if(p.dead)continue;p.
     if(p.clock>.58)p.returns=true;
     if(p.returns){const dx=player.x+25-p.x,dy=player.y+24-p.y;let len=Math.max(1,Math.hypot(dx,dy));p.vx=dx/len*480;p.vy=dy/len*480;if(len<32){p.dead=true;continue}}
     else{p.vy+=360*dt;if(p.y>(getSurface(level,p.x)||level.info.floor)-30&&p.bounce<2){p.vy=-205;p.bounce++;audio.fx('bounce')}}
-  }else if(p.type!=='soundwave')p.vy+=850*dt;
+  }else if(p.type!=='soundwave'&&!p.noGravity)p.vy+=850*dt;
   p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.radioTag&&(p.x+p.w<level.arena.left-16||p.x>level.arena.right+16||p.y>level.arena.floor+8)){p.dead=true;continue;}
   if(p.type==='chancla'){
    for(let e of level.enemies){if(e.alive&&!p.hit.has(e)&&overlap(p,enemyBody(e))){p.hit.add(e);damageEnemy(e,1)}}
    if(level.boss?.alive&&!p.hit.has(level.boss)&&overlap(p,level.boss)){p.hit.add(level.boss);damageBoss(level.boss);p.returns=true;}
@@ -1012,10 +1099,11 @@ function updatePickups(){const pb=player.box();for(let c of level.pickups){if(c.
  }}
 function updateCheckpoints(){
  for(const c of level.checkpoints){
-  const near=overlap(player.box(),{x:c.x-96,y:c.y-34,w:224,h:90});
+  const near=overlap(player.box(),{x:c.x-96,y:c.y-34,w:260,h:90});
   if(c.hit||!near||!player.grounded||player.on!==c.support||c.support.broken)continue;
   if(level.water.some(w=>overlap(player.box(),w)))continue;
   c.hit=true;
+  if(worldIndex===4&&c===level.checkpoints.at(-1)){player.hp=6;player.invuln=Math.max(player.invuln,.8);projectiles=projectiles.filter(p=>p.own==='player');}
   audio.fx('checkpoint');spawnParticles(c.x+15,c.y+24,'#fbe99b',20,90);
   if(save.checkpoints[worldIndex]!=null&&save.checkpoints[worldIndex]>c.requestedX)continue;
   showTip('★ CHECKPOINT SEGURO GUARDADO · '+level.info.short,2.5);
@@ -1032,7 +1120,7 @@ function updateGoal(){
   &&player.x>=door.x+door.w-28
   &&Math.abs(feet-doorFoot)<=38;
  if(!overlap(player.box(),door)&&!landedBeyondDoor)return;
- if(door.bossGate&&level.boss?.alive){
+ if(door.bossGate&&(level.boss?.alive||(level.boss?.type==='radioloco'&&level.boss.deadClock>0))){
   if(tipTimer<.3)showTip('¡DERROTA AL JEFE ANTES DE SEGUIR!',1);
   return;
  }
@@ -1310,8 +1398,23 @@ function drawWorldDetails(){
   }
  }
 }
+function drawRiverStructure(p){
+ ctx.save();const {x,y,w,h}=p;
+ if(p.riverStyle==='rock'||p.riverStyle==='island'){
+  ctx.fillStyle='#354f53';ctx.fillRect(x,y+5,w,h-5);ctx.fillStyle='#607b77';ctx.fillRect(x+5,y,w-10,9);
+  for(let j=7;j<w-8;j+=19){ctx.fillStyle='#a2b7a2';ctx.fillRect(x+j,y+7+(j*7)%11,12,3);ctx.fillStyle='#526c68';ctx.fillRect(x+j+3,y+h-7,13,5);}
+  if(p.riverStyle==='island'){ctx.fillStyle='#916446';ctx.fillRect(x+4,y+8,w-8,h-10);ctx.fillStyle='#79b95c';ctx.fillRect(x,y,w,6);ctx.fillStyle='#abd47a';ctx.fillRect(x+4,y,w-8,2);}
+ }else{
+  ctx.fillStyle='#3c3029';ctx.fillRect(x,y+3,w,h-3);ctx.fillStyle='#b37b46';ctx.fillRect(x+3,y,w-6,h-5);ctx.fillStyle='#efbd72';ctx.fillRect(x+5,y+1,w-10,3);
+  for(let j=10;j<w-8;j+=18){ctx.fillStyle='#6c452e';ctx.fillRect(x+j,y+5,3,h-8);ctx.fillStyle='#df9e59';ctx.fillRect(x+j+5,y+7,8,2);}
+  if(p.riverStyle==='log'){ctx.fillStyle='#704a31';ctx.fillRect(x,y+4,8,h-8);ctx.fillStyle='#d49b65';ctx.fillRect(x+2,y+6,4,h-12);}
+  if(p.riverStyle==='dock'){ctx.fillStyle='#69442f';for(const px of [x+12,x+w-18])ctx.fillRect(px,y+h-2,9,65);}
+ }
+ ctx.restore();
+}
 function drawPlatform(p,id){
  if(p.broken)return;if(p.x+p.w<cam.x-40||p.x>cam.x+W+40||p.y+p.h<cam.y-90||p.y>cam.y+H+50)return;
+ if(p.riverStyle){drawRiverStructure(p);return;}
  const tile=tileSprites[['pueblo','colmado','monte','rio','montana'][id]];
  const narrow=p.kind!=='ground',upper=p.kind==='fragile'?2:p.kind==='moving'?10:narrow?3:0,lower=p.kind==='ground'?1:3;
  // Cave silhouettes immediately beneath ledges, strongly emphasizing platform depth.
@@ -1370,8 +1473,8 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
  let state=!b.alive?'death':b.invuln>.95?'hurt':b.phaseFx>0?'phase':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
  if(b.alive&&b.type==='gallinagigante'&&b.actionFx>0&&['jump','attack'].includes(state)&&b.leap<=0)state='land';
- drawActor(b,b.type,state,b.dir<0,alpha);
- if(b.warning>0){
+ if(b.type==='radioloco'&&radioImage){drawRadioActor(ctx,radioVisualState(b),b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.elapsed||0);drawRadioWarnings(b);}else drawActor(b,b.type,state,b.dir<0,alpha);
+ if(b.warning>0&&b.type!=='radioloco'){
    const pulse=.6+.4*Math.sin(frameClock*20);
    ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle='#fff0b0';ctx.font='bold 37px monospace';
    ctx.fillText('!!!',b.x+b.w/2-33,b.y-18);
@@ -1381,7 +1484,31 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
    ctx.fillStyle='#ffe09e';ctx.fillRect(b.x+b.w*.5+heading*54,b.y+34,heading*28,5);
    ctx.restore();
   }
- if(b.invuln>0){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
+ if(b.invuln>0&&b.type!=='radioloco'){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
+}
+function drawRadioProjectile(p){
+ const t=save.accessibility.reducedMotion?0:Math.floor(p.clock*12)%4,dir=p.vx<0?-1:1;
+ ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));
+ if(p.radioKind==='orb'){ctx.fillStyle='#552c8d';ctx.fillRect(2,1,p.w-4,p.h-2);ctx.fillStyle='#e292ff';ctx.fillRect(5,3,p.w-10,p.h-6);ctx.fillStyle='#fff5c6';ctx.fillRect(7,5,4,9);ctx.fillStyle='#ab7fff';ctx.fillRect(0,-7-t*3,p.w,4);}
+ else{for(let i=0;i<3;i++){const x=dir>0?4+i*7:p.w-5-i*7;ctx.strokeStyle=i===0?'#fff6bb':i===1?'#ffb55c':'#e867ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-3*dir,1+t%2);ctx.lineTo(x+2*dir,p.h*.25);ctx.lineTo(x+2*dir,p.h*.75);ctx.lineTo(x-3*dir,p.h-1);ctx.stroke();}}
+ ctx.restore();
+}
+function drawRadioWarnings(b){
+ if(!b.alive)return;const a=level.arena;
+ if(b.mode==='telegraph'){
+  ctx.save();ctx.fillStyle='#ffe5a3';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('! '+RADIO_NAMES[b.attackName],b.x+50,b.y-28);
+  ctx.strokeStyle='#ffbf70';ctx.lineWidth=2;ctx.strokeRect(b.x-4,b.y-4,b.w+8,b.h+8);
+  const mark=(x,y,w,h)=>{ctx.fillStyle='rgba(255,177,74,.19)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#ffce84';ctx.strokeRect(x,y,w,h);};
+  if(b.attackName==='rain')for(const x of b.rainX)mark(x-12,a.floor-230,24,230);
+  if(b.attackName==='beam')mark(b.beamBox.x,b.beamBox.y,b.beamBox.w,b.beamBox.h);
+  if(b.attackName==='charge')mark(b.dir>0?b.x+b.w:b.x-135,b.y+32,135,64);
+  if(b.attackName==='teleport')mark(b.teleportX,b.y,100,96);
+  if(['shock','overcharge'].includes(b.attackName))mark(a.left,a.floor-19,a.right-a.left,19);
+  if(b.attackName==='platform')for(const p of level.platforms.filter(p=>p.radioOptional&&!p.broken))mark(p.x,p.y,p.w,p.h);
+  ctx.restore();
+ }
+ if(b.vulnerable){ctx.save();ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillStyle='#b4f6bb';ctx.fillText('¡ATACA!',b.x+50,b.y-20);ctx.restore();}
+ for(const h of b.hazards){ctx.fillStyle='#a94bfc';ctx.fillRect(h.x,h.y,h.w,h.h);ctx.fillStyle='#ffe9ff';ctx.fillRect(h.x,h.y+7,h.w,8);}
 }
 function drawObjects(){for(let c of level.pickups){if(c.taken||c.x<cam.x-35||c.x>cam.x+W+35)continue;let yy=c.y+Math.sin(level.time*4+c.clock)*3;sprite(c.type,'idle',c.x,yy,false,1,1,level.time+c.clock);if(c.type==='specialcoin'||['cafe','platano','chancla'].includes(c.type)){drawMagicArc(c.x+c.w/2,yy+c.h/2,17+Math.sin(frameClock*3+c.clock)*2,frameClock*.09,'#ffdf91',.55)}if(c.secret){ctx.fillStyle='#ffedb2';ctx.fillRect(c.x-3,yy+2,2,2);ctx.fillRect(c.x+c.w+3,yy+10,2,2)}}
  for(const cp of level.checkpoints){
@@ -1409,7 +1536,7 @@ function drawObjects(){for(let c of level.pickups){if(c.taken||c.x<cam.x-35||c.x
    ctx.fillStyle=level.boss?.alive?'#d96684':'#d8c774';ctx.fillRect(g.x+g.w/2-13,g.y+20,26,5);
    ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillStyle='#ffefbf';ctx.fillText(g.label,g.x+g.w/2,g.y-10);ctx.textAlign='left';
   }
- for(let p of projectiles){if(p.x<cam.x-40||p.x>cam.x+W+40)continue;sprite(p.type,'idle',p.x,p.y,false,1,1,p.clock*2)}
+ for(let p of projectiles){if(p.x<cam.x-40||p.x>cam.x+W+40)continue;if(p.radioTag)drawRadioProjectile(p);else sprite(p.type,'idle',p.x,p.y,false,1,1,p.clock*2)}
 }
 // Magic arcs are made of discrete pixel lights rather than blurry CSS circles.
 function drawMagicArc(cx,cy,r,progress,color='#fce88a',alpha=.95){
@@ -1462,7 +1589,7 @@ function drawDebugGeometry(){
  for(const e of level.enemies)if(e.alive&&e.x+e.w>=cam.x&&e.x<=cam.x+W)outline(enemyBody(e),'#fda4af',e.type);
  for(const e of level.enemies)if(e.aquatic&&aquaticBiteActive(e))outline(aquaticBiteBox(e),'#fb923c','mordida');
  for(const c of level.checkpoints)outline({x:c.x-96,y:c.y-34,w:224,h:90},'#fde047','checkpoint');
- if(level.boss?.alive)outline(level.boss,'#fda4af',level.boss.type);
+ if(level.boss?.alive){outline(level.boss,'#fda4af',level.boss.type);if(level.boss.type==='radioloco')for(const h of level.boss.hazards)outline(h,'#fb923c',h.kind);}
  outline(player.box(),'#67e8f9','Pipo');
  if(player.attackFlash>0)outline(playerAttackBox(player),'#fb923c','ataque');
  ctx.restore();
@@ -1477,7 +1604,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=0,acc=0;function loop(now){const dt=Math.min(.09,(now-last)/1000||0);last=now;acc+=dt;let i=0;while(acc>=FIX&&i<5){tick(FIX);acc-=FIX;i++}if(i===5)acc=0;render();requestAnimationFrame(loop)}
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},get collisionGeometry(){return {player:player?.box(),attack:player?playerAttackBox(player):null,enemies:level?.enemies.map(e=>({type:e.type,body:enemyBody(e)}))||[]}},get loadedBiomes(){return Object.keys(sceneBackgrounds)},get hdActors(){return []},get animationSource(){return 'complete-sheets'},renderActorSample,radioFrame,get radioArt(){return {loaded:!!radioImage,frames:RADIO_ART.frameCount,states:Object.keys(RADIO_ART.animations)}},riverFrame,aquaticBiteBox,aquaticBiteActive,aquaticPlayerState,addRiverFx,get riverArt(){return {source:RIVER_ART.file,loaded:!!riverImage,frameCount:RIVER_ART.frameCount,actors:Object.fromEntries(Object.entries(RIVER_ART.actors).map(([n,a])=>[n,Object.keys(a.animations)])),effects:Object.keys(RIVER_ART.effects)}},get authoredActors(){return ['pipo',...Object.keys(NPC_AUTHORED.actors),...combatDefinitions.flatMap(m=>Object.keys(m.actors))]},combatFrame,get combatArt(){return combatDefinitions.map(m=>({source:m.file,loaded:combatImages.has(m.file),actors:Object.keys(m.actors),poses:m.frameCount,states:Object.values(m.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}))},get npcArt(){return npcAuthored&&save.graphicsMode==='hd'?{source:NPC_AUTHORED.file,actors:Object.keys(NPC_AUTHORED.actors),poses:NPC_AUTHORED.frameCount,states:Object.values(NPC_AUTHORED.actors).reduce((n,a)=>n+Object.keys(a.animations).length,0)}:null},npcFrame,get pipoArt(){return pipoAuthored&&save.graphicsMode==='hd'?{source:PIPO_AUTHORED.file,animations:Object.keys(PIPO_AUTHORED.animations).length,frames:Object.values(PIPO_AUTHORED.animations).reduce((n,a)=>n+a.frames,0)}:null},authoredFrameIndex,animationTime,get artCoverage(){return Object.fromEntries(Object.keys(SIZES).filter(name=>VISUAL_METRICS[name]).map(name=>[name,{frame:SIZES[name],targetHeight:VISUAL_METRICS[name].targetVisibleHeight,scale:VISUAL_METRICS[name].scale,states:Object.keys(manifest[name]?.animations||{}),hdIdle:false}]))},resolveAnimation,get hdFallbacks(){return [...HD_UNSAFE_ACTORS]},get hdAtlas(){return hdSource},get hdMode(){return hdSource?'fullcolor':Object.keys(hdSprites).length?'compact':'original'},startLevel,launchLevel,completeLevel,tick,damageBoss,damageEnemy,showMenu,toggleAccessibility,showOptions};
 loadSave();applyAccessibility();setMute(save.volume);
 // JSON manifest is duplicated as an inline JS data file, allowing double-click play via file://.
 (async()=>{try{await loadArt();showMenu()}catch(err){console.error(err);panel(`<h1 class="main-title" style="font-size:50px">ERROR DE CARGA</h1><p>${String(err.message||err).replace(/[<>]/g,'')}</p><p>Abre el archivo <b>index.html</b> junto a las carpetas <b>assets</b> y <b>src</b>. Si tu navegador bloquea archivos locales, ejecuta <code>python -m http.server 8000</code>.</p>`)}})();

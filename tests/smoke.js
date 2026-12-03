@@ -11,7 +11,7 @@ const touchButtons=Object.fromEntries(['left','right','jump','attack'].map(act=>
 const document={body:node('body'),querySelector:node,querySelectorAll:selector=>selector==='[data-act]'?Object.values(touchButtons):[],createElement:tag=>node("created:"+tag)};
 class ImageMock{
  set src(v){this._src=v;
-  const m={'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120],'river-art-v4.webp':[1344,1792]};
+  const m={'pipo-authored-v3.webp':[1232,3168],'npc-authored-v3.webp':[1280,1276],'enemies-authored-v3.webp':[1280,1152],'bosses-authored-v3.webp':[1792,3520],'extra-enemies-authored-v3.webp':[2240,1120],'river-art-v4.webp':[1344,1792],'radioloco-v5.webp':[1280,800]};
   const dim=m[v.split('/').at(-1)]||[512,512];this.naturalWidth=dim[0];this.naturalHeight=dim[1];queueMicrotask(()=>this.onload?.());
  }
  get src(){return this._src}
@@ -190,6 +190,8 @@ setTimeout(()=>{
  // Swimming is a separate physics mode, not a damage/respawn trigger.
  delete g.save.checkpoints[3];g.startLevel(3);
  const water=g.level.water.find(w=>w.swimmable);assert(water,'river water is traversable');
+ assert.equal(g.level.platforms.filter(p=>p.riverStyle).length,11);assert.equal(g.level.platforms.length,14,'eleven rest structures plus banks and bed');
+ assert(g.level.platforms.some(p=>p.riverStyle==='dock'&&g.level.npcs.some(n=>n.type==='pescador'&&n.x>=p.x&&n.x+n.w<=p.x+p.w&&n.y+n.h===p.y)),'fisherman aligned to dock');
  const withinWater=e=>e.x>=water.x&&e.x+e.w<=water.x+water.w&&e.y>=water.y&&e.y+e.h<=water.y+water.h;
  const crocs=g.level.enemies.filter(e=>e.type==='cocodrilo');
  assert.equal(crocs.length,4);assert(crocs.every(e=>e.aquatic&&withinWater(e)),'all four crocodiles start submerged');
@@ -345,7 +347,30 @@ setTimeout(()=>{
  g.player.x=radio.x-120;g.player.y=radio.y;g.tick(1/60);
  assert.equal(radio.dir,-1,'final boss should face Pipo on the left');
  console.log('PASS: responsive NPCs, boss activation and directional attacks');
- g.startLevel(4);assert(g.level.boss.alive);g.damageBoss(g.level.boss);g.level.boss.invuln=0;g.damageBoss(g.level.boss);g.level.boss.invuln=0;g.damageBoss(g.level.boss);assert(!g.level.boss.alive);console.log('PASS: boss phase progression and defeat');
+ // Isolated simulation of attack scheduling and phase transitions, not a campaign victory.
+ g.startLevel(4);const final=g.level.boss,a=g.level.arena;
+ assert.equal(final.hp,12);assert.equal(final.mode,'inactive');
+ g.damageBoss(final);assert.equal(final.hp,12,'inactive boss cannot be damaged');
+ g.player.x=4100;g.player.y=a.floor-47;g.player.invuln=1000;
+ const seen=new Set();
+ for(let phase=1;phase<=3;phase++){
+  assert.equal(final.phase,phase);
+  const target=phase===1?4:5;final.history.length=0;
+  for(let i=0;i<3000&&final.history.length<target;i++){g.tick(1/60);assert(final.x>=a.minX&&final.x<=a.maxX);assert(final.hazards.length<=1);}
+  assert(final.history.length>=target,'phase '+phase+' executes all its scheduled attacks');
+  for(const attack of final.history)seen.add(attack);
+  assert(g.level.enemies.filter(e=>e.radioSummon&&e.alive).length<=2);
+  for(let i=0;i<4;i++){
+   for(let j=0;j<600&&(!final.vulnerable||final.invuln>0);j++)g.tick(1/60);
+   assert(final.vulnerable,'recovery is reachable');g.damageBoss(final);
+  }
+ }
+ assert.equal(seen.size,10,'all ten attacks exercised');
+ assert(!final.alive&&final.hp===0);
+ assert.equal(final.hazards.length,0);assert(!g.projectiles.some(p=>p.radioTag));assert.equal(final.gravityTimer,0);
+ assert(!g.level.enemies.some(e=>e.radioSummon&&e.alive));
+ assert.equal(g.radioArt.frames,35);assert.equal(g.radioArt.states.length,21);
+ console.log('PASS: final boss attack cycles, three phases, vulnerability, death cleanup and atlas metadata');
  g.completeLevel();assert.equal(g.save.unlocked,5);console.log('PASS: progress saved');
  }catch(e){console.error('FAIL',e);process.exitCode=1}
 },50);
