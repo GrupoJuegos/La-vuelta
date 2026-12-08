@@ -58,13 +58,13 @@ function observe(page,network=true){
  page.on('pageerror',e=>report.errors.push(e.message));
  if(network)page.on('response',r=>{if(r.status()>=400)report.network.push(r.status()+' '+r.url())});
 }
-async function sample(page,actor,state,expectR12,phase=1,clock=.13){
- const result=await page.evaluate(({actor,state,phase,clock})=>{
+async function sample(page,actor,state,expectR12,phase=1,clock=.13,enemyPhase=null){
+ const result=await page.evaluate(({actor,state,phase,clock,enemyPhase})=>{
   const g=window.__PIPO_DEBUG,r=window.PIPO_R12,c=document.createElement('canvas');
   c.width=420;c.height=300;const ctx=c.getContext('2d',{willReadFrequently:true});
   const before=r.stats().hits[actor]||0,frames=[];
   for(const flip of [false,true]){
-   const ok=g.renderActorSample(c,actor,state,clock,flip,false,phase);
+   const ok=g.renderActorSample(c,actor,state,clock,flip,false,phase,enemyPhase);
    const pixels=ctx.getImageData(0,0,c.width,c.height).data;
    let n=0,edge=0;
    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(pixels[(y*c.width+x)*4+3]>40){
@@ -73,7 +73,7 @@ async function sample(page,actor,state,expectR12,phase=1,clock=.13){
    frames.push({ok,n,edge});
   }
   return {actor,state,phase,clock,frames,hits:(r.stats().hits[actor]||0)-before};
- },{actor,state,phase,clock});
+ },{actor,state,phase,clock,enemyPhase});
  assert(result.frames.every(f=>f.ok&&f.n>8&&!f.edge),JSON.stringify(result));
  assert.equal(result.hits,expectR12?2:0,actor+'/'+state+' renderer selection');
  return result;
@@ -91,6 +91,7 @@ try{
  report.fallbacks.push(await sample(classic,'pipo','idle',false));
  assert.equal(requests.length,0,'V8 default must not request R1.2');
  const geometry=await classic.evaluate(()=>['idle','run','attack_chancla'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry('pipo',s,.23)));
+ const enemyGeometry=await classic.evaluate(()=>['gallina','perro','cangrejo','motorista','iguana','serpiente','abeja','lata','botella','monogigante','abejagigante'].map(id=>['warn','attack','recover'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry(id,s,.13))));
  const baseline=[];
  for(let i=0;i<worlds.length;i++){
   if(i!==0)await enterWorld(classic,i);
@@ -154,6 +155,39 @@ try{
  await enterWorld(combat,4);
  for(let phase=1;phase<=3;phase++)report.combat.push(await sample(combat,'radioloco','idle',false,phase));
  await combat.close();
+
+ // The enemy opt-in uses phase progress, not an independent damage clock.
+ const enemies=await browser.newPage({viewport:{width:1280,height:800}});
+ observe(enemies);await menu(enemies,'?art=r12&combat=r12&enemies=r12');
+ assert(await enemies.evaluate(()=>window.PIPO_R12.enemiesEnabled));
+ const pack=JSON.parse(fs.readFileSync(path.join(root,'assets/r12/manifest.json'),'utf8'));
+ const attacks=[
+  ['gallina','attack','peck'],['perro','attack','bite'],['cangrejo','attack','claw'],
+  ['motorista','attack','charge'],['iguana','tail','tail'],['serpiente','attack','strike'],
+  ['abeja','dive','dive'],['lata','attack','attack'],['botella','attack','charge'],
+  ['monogigante','attack','attack'],['monogigante','ground_slam','ground_slam'],['abejagigante','dive','dive']
+ ];
+ report.enemies=[];
+ // Load all tested actors explicitly, independently of world placement.
+ await enterWorld(enemies,0);
+ await enemies.evaluate(async ids=>window.PIPO_R12.prepare(ids,0),attacks.map(a=>a[0]));
+ for(const [actor,state,clip] of attacks){
+  const a=pack.entities[actor].animations[clip],on=a.events.find(e=>e.type==='hitbox_on').frame,off=a.events.find(e=>e.type==='hitbox_off').frame;
+  for(const [progress,expected] of [[0,0],[.30,on],[.78,off-1],[1,a.frames.length-1]]){
+   const value=await enemies.evaluate(({actor,state,progress})=>window.PIPO_R12.enemySample(actor,state,'attack',progress),{actor,state,progress});
+   assert.equal(value?.clip,clip);assert.equal(value.frame,expected,actor+' '+state+' '+progress);
+  }
+  for(const [mode,visual] of [['warn','warn'],['attack',state],['recover','recover']]){
+   const progress=.5;
+   report.enemies.push(await sample(enemies,actor,visual,true,1,.13,{mode,progress}));
+  }
+ }
+ const unchanged=await enemies.evaluate(()=>['gallina','perro','cangrejo','motorista','iguana','serpiente','abeja','lata','botella','monogigante','abejagigante'].map(id=>['warn','attack','recover'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry(id,s,.13))));
+ assert.deepEqual(unchanged,enemyGeometry,'enemy collision geometry unchanged');
+ assert(await enemies.evaluate(()=>['mono','planta','roca','caiman','cocodrilo','radioloco'].every(id=>window.PIPO_R12.enemySample(id,'attack','attack',.5)===null)));
+ assert(await enemies.evaluate(()=>window.PIPO_R12.enemySample('monogigante','throw','attack',.5)===null));
+ assert(await enemies.evaluate(()=>window.PIPO_R12.enemySample('gallina','hurt','recover',.5)===null));
+ await enemies.close();
 
  // A missing background layer must never replace the complete V8 backdrop.
  const degraded=await browser.newPage();observe(degraded,false);
