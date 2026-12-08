@@ -3,6 +3,7 @@
  const params=new URLSearchParams(location.search);
  const enabled=params.get('art')==='r12',combatEnabled=enabled&&params.get('combat')==='r12';
  const enemiesEnabled=combatEnabled&&params.get('enemies')==='r12';
+ const specialsEnabled=enemiesEnabled&&params.get('specials')==='r12';
  const base='assets/r12/', biomes=['pueblo','colmado','monte','rio','montana'];
  const images=new Map(),timings=new WeakMap(),scales=new Map(),hits={};
  let manifest=null, manifestTask=null, errors=[], generation=0;
@@ -17,14 +18,21 @@
   abeja:{dive:'dive'},lata:{attack:'attack'},botella:{attack:'charge'},
   monogigante:{attack:'attack',ground_slam:'ground_slam'},abejagigante:{dive:'dive'}
  };
+ const specialClips={mono:{steal:'steal'},planta:{stretch:'snap'},monogigante:{throw:'throw'}};
+ function enemyAliases(id){
+  const normal=Object.hasOwn(enemyClips,id)?enemyClips[id]:null;
+  const special=specialsEnabled&&Object.hasOwn(specialClips,id)?specialClips[id]:null;
+  return special?{...normal,...special}:normal;
+ }
  function enemyClip(id,state,mode){
-  if(!enemiesEnabled||!Object.hasOwn(enemyClips,id))return null;
+  const aliases=enemyAliases(id);
+  if(!enemiesEnabled||!aliases)return null;
   if(mode==='warn'&&state==='warn')return 'warn';
-  if(mode==='attack'&&Object.hasOwn(enemyClips[id],state))return enemyClips[id][state];
+  if(mode==='attack'&&Object.hasOwn(aliases,state))return aliases[state];
   if(mode==='recover'&&['idle','recover','brake'].includes(state))return 'recovery';
   return null;
  }
- function enemyPreload(id,state){return enemiesEnabled&&Object.hasOwn(enemyClips,id)&&(['warn','recovery'].includes(state)||Object.values(enemyClips[id]).includes(state));}
+ function enemyPreload(id,state){const aliases=enemyAliases(id);return enemiesEnabled&&!!aliases&&(['warn','recovery'].includes(state)||Object.values(aliases).includes(state));}
  const bgLayers=['fondo','medio','cercano'];
  const fx={dust:'vfx:dust_run',spark:'vfx:sparks',leaf_fx:'vfx:leaf_drift',explosion:'vfx:explosion'};
  function loadManifest(){if(!manifestTask)manifestTask=fetch(base+'manifest.json').then(r=>{if(!r.ok)throw Error('R1.2 manifest '+r.status);return r.json()}).then(p=>manifest=p).catch(e=>{manifestTask=null;throw e});return manifestTask;}
@@ -84,6 +92,16 @@
   let ms=p*t.total;
   if(mode==='attack'){
    const get=type=>{const events=(clip.events||[]).filter(e=>e.type===type);return events.length===1&&Number.isInteger(events[0].frame)?events[0].frame:-1;};
+   // Theft can occur on contact from .30; giant monkey launches on entry to attack.
+   // These cues are visual only; do not dispatch any atlas events.
+   const cue=id==='mono'&&name==='steal'?'steal_coin':id==='monogigante'&&name==='throw'?'projectile_release':null;
+   if(cue){
+    const frame=get(cue);if(frame<=0||frame>=clip.frames.length)return null;
+    const at=t.ends[frame-1];if(!(at>0&&at<t.total))return null;
+    const start=cue==='steal_coin'?.30:0;
+    ms=p<start?Math.min(at-1e-7,at*p/start):at+(t.total-at)*(p-start)/(1-start);
+    return {clip:name,frame:frameIndex(clip,ms),atlasMs:ms};
+   }
    const on=get('hitbox_on'),off=get('hitbox_off');
    if(on<=0||off<=on||off>=clip.frames.length)return null;
    const a=t.ends[on-1],b=t.ends[off-1];
@@ -132,5 +150,5 @@
   ctx.restore();return true;
  }
  function particle(ctx,p,alpha){const id=fx[p.kind];if(!id)return false;return draw(ctx,id,'play',p.x,p.y,false,alpha,Math.max(0,1-p.life/p.maxLife)*.5,Math.max(8,p.size*3),Math.max(8,p.size*3));}
- window.PIPO_R12=Object.freeze({enabled,combatEnabled,enemiesEnabled,combatSample,enemySample,enemyActor,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,enemiesEnabled,ready:!!manifest,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
+ window.PIPO_R12=Object.freeze({enabled,combatEnabled,enemiesEnabled,specialsEnabled,combatSample,enemySample,enemyActor,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,enemiesEnabled,specialsEnabled,ready:!!manifest,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
 })();

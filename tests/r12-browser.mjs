@@ -189,6 +189,33 @@ try{
  assert(await enemies.evaluate(()=>window.PIPO_R12.enemySample('gallina','hurt','recover',.5)===null));
  await enemies.close();
 
+ // Special attacks use their own event semantics. Existing opt-ins are unchanged.
+ const specials=await browser.newPage({viewport:{width:1280,height:800}});
+ observe(specials);await menu(specials,'?art=r12&combat=r12&enemies=r12&specials=r12');
+ assert(await specials.evaluate(()=>window.PIPO_R12.specialsEnabled));
+ await enterWorld(specials,2);
+ await specials.evaluate(async()=>window.PIPO_R12.prepare(['mono','planta','monogigante'],2));
+ const specialCases=[
+  ['mono','steal','steal',[[0,0],[.299,3],[.30,4],[1,7]]],
+  ['planta','stretch','snap',[[0,0],[.299,3],[.30,4],[.78,7],[.781,8],[1,11]]],
+  ['monogigante','throw','throw',[[0,4],[1,11]]]
+ ];
+ report.specials=[];
+ for(const [actor,state,clip,cases] of specialCases){
+  for(const [progress,frame] of cases){
+   const mapped=await specials.evaluate(({actor,state,progress})=>window.PIPO_R12.enemySample(actor,state,'attack',progress),{actor,state,progress});
+   assert.equal(mapped?.clip,clip);assert.equal(mapped.frame,frame,actor+' '+state+' '+progress);
+   report.specials.push(await sample(specials,actor,state,true,1,.13,{mode:'attack',progress}));
+  }
+  for(const [mode,visual] of [['warn','warn'],['recover','recover']])
+   report.specials.push(await sample(specials,actor,visual,true,1,.13,{mode,progress:.5}));
+ }
+ assert(await specials.evaluate(()=>['roca','caiman','cocodrilo','radioloco','gallinagigante'].every(id=>window.PIPO_R12.enemySample(id,'attack','attack',.5)===null)));
+ assert(await specials.evaluate(()=>window.PIPO_R12.enemySample('mono','steal','attack',NaN)===null&&window.PIPO_R12.enemySample('mono','hurt','recover',.5)===null));
+ const earlier=await specials.evaluate(()=>window.PIPO_R12.enemySample('monogigante','attack','attack',.30));
+ assert.equal(earlier?.frame,4,'giant monkey punch unchanged');
+ await specials.close();
+
  // A missing background layer must never replace the complete V8 backdrop.
  const degraded=await browser.newPage();observe(degraded,false);
  await degraded.route('**/assets/r12/arte/pueblo/medio.png',route=>route.abort());
