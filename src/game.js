@@ -144,7 +144,11 @@ function loadSave(){
   for(const key of Object.keys(save.secrets))if(!Array.isArray(save.secrets[key]))delete save.secrets[key];
  }catch{save=initialSave()}
 }
-function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{}}
+function writeSave(){
+  let ok=true;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch{ok=false}
+  const warning=$('#save-warning');if(warning)warning.hidden=ok;
+  return ok;
+ }
 const ACCESS_LABELS={highContrast:'ALTO CONTRASTE',largeText:'TEXTOS GRANDES',reducedMotion:'REDUCIR MOVIMIENTO',assistJump:'SALTO ASISTIDO',leftHanded:'CONTROLES ZURDOS',subtitles:'SUBTÍTULOS'};
 let previousAnnouncement='';
 function announce(message){const target=$('#game-announcement');if(target&&previousAnnouncement!==message){target.textContent=message;previousAnnouncement=message}}
@@ -237,7 +241,7 @@ ui.panel.addEventListener('click',e=>{const b=e.target.closest('button[data-do]'
  if(a==='render-profile'){setRenderProfile(PROFILES[(PROFILES.indexOf(save.renderProfile)+1)%PROFILES.length]);showOptions();return}
  if(a==='fps'){save.showFps=!save.showFps;writeSave();updateFpsOverlay();showOptions();return}
  if(a==='graphics'){save.graphicsMode=save.graphicsMode==='hd'?'classic':'hd';writeSave();// Graphics preference changes only the resolution, never the actor design.
- void reloadActorResolution();showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world')void launchLevel(+b.dataset.world);});
+ void reloadActorResolution();showOptions()};if(a==='mute')setMute(!save.volume),showOptions();if(a==='shake'){save.reduceShake=!save.reduceShake;writeSave();showOptions()};if(a==='world'){const target=Number(b.dataset.world);if(Number.isInteger(target)&&target>=0&&target<save.unlocked)void launchLevel(target);}});
 
 class Sound {
  constructor(){this.ctx=null;this.muted=false;this.step=0;this.bpm=0;}
@@ -248,7 +252,7 @@ class Sound {
 }
 const audio=new Sound();
 function setMute(on){save.volume=on;writeSave();$('#mute').textContent=on?'♫':'🔇';if(on)audio.unlock();}
-function panel(html){ui.panel.innerHTML=html;ui.panel.scrollTop=0;ui.overlay.classList.remove('hidden');document.body.classList.add('panel-open');ui.hud.classList.add('hidden');ui.boss.classList.add('hidden');ui.dialogue.classList.add('hidden');ui.panel.querySelector?.('button:not(:disabled)')?.focus?.({preventScroll:true})}
+function panel(html){clearInputs();ui.panel.innerHTML=html;ui.panel.scrollTop=0;ui.overlay.classList.remove('hidden');document.body.classList.add('panel-open');ui.hud.classList.add('hidden');ui.boss.classList.add('hidden');ui.dialogue.classList.add('hidden');ui.panel.querySelector?.('button:not(:disabled)')?.focus?.({preventScroll:true})}
 function hidePanel(){ui.overlay.classList.add('hidden');document.body.classList.remove('panel-open');ui.hud.classList.remove('hidden');canvas.focus?.({preventScroll:true})}
 function btn(text,act,cl='',extra=''){return `<button class="big-btn ${cl}" data-do="${act}" ${extra}>${text}</button>`}
 function showMenu(){
@@ -621,14 +625,16 @@ function worldAssetTasks(index){
  const tasks=[...names.map(loadSpriteAsset),...names.filter(n=>MOTION_V6[n]).map(loadMotionV6),...names.filter(n=>MOUNTAIN_V8[n]).map(loadMountainV8),loadTileAsset(index),loadBackgroundAsset(index)];
  if(names.some(name=>NPC_AUTHORED.actors[name]))tasks.push(requireActorArt(loadNPCAuthored(),'NPC'));
  for(const m of combatDefinitions)if(names.some(name=>Object.hasOwn(m.actors,name)))tasks.push(requireActorArt(loadCombatAuthored(m),m.file));
- if(index===3)tasks.push(loadRiverArt());
+ if(window.PIPO_R12?.enabled)tasks.push(window.PIPO_R12.prepare(names,index));
+  if(index===3)tasks.push(loadRiverArt());
  if(index===4)tasks.push(loadRadioArt());
  // Concept art is never mixed with an actor's complete animation sheet.
  return tasks;
 }
 async function launchLevel(index){
  if(scene===SCENE.LOADING)return;
- const target=clamp(index,0,4);scene=SCENE.LOADING;
+ if(!Number.isInteger(index)||index<0||index>=WORLD_INFO.length)return;
+ const target=index;scene=SCENE.LOADING;
  panel(`<div class="eyebrow">PREPARANDO ${WORLD_INFO[target].short}</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>`);
  const tasks=worldAssetTasks(target),total=tasks.length;let done=0;
  try{
@@ -644,6 +650,7 @@ async function launchLevel(index){
 // bosses and the full-color atlas load after the player chooses a world.
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest={...mf,caiman:{frameWidth:62,frameHeight:32,animations:CAIMAN_ART.animations}};
+ if(window.PIPO_R12?.enabled)await window.PIPO_R12.prepare(['pipo','gallina'],0);
  await Promise.all([loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMountainV8('pipo'),loadMountainV8('gallina'),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
 }
 const ANIM_ALIASES={swim_idle:['jump_loop'],swim_move:['jump_loop'],swim_up:['jump_start'],swim_down:['fall'],warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
@@ -687,6 +694,7 @@ function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=
  const img=sprites[name],m=manifest[name];if(!m)return false;
  const center=x+m.frameWidth*scale*.5,bottom=y+m.frameHeight*scale;
  const resolved=resolveAnimation(name,state);
+ if(!RIVER_ART.actors[name]?.animations[state]&&window.PIPO_R12?.actor(context,name,state,center,bottom,flip,alpha,clock,VISUAL_METRICS[name],m,scale))return true;
  if(name!=='radioloco'&&!RIVER_ART.actors[name]?.animations[state]&&drawMountainV8(context,name,state,center,bottom,flip,alpha,clock))return true;
  if(name!=='radioloco'&&!RIVER_ART.actors[name]?.animations[state]&&drawMotionV6(context,name,resolved,center,bottom,flip,alpha,clock,scale/(VISUAL_METRICS[name]?.scale||1)))return true;
  if(name==='caiman'){if(!img)return false;const a=CAIMAN_ART.animations[state]||CAIMAN_ART.animations.idle,step=Math.floor(Math.max(0,clock)*a.fps),f=a.start+(a.loop?step%a.frames:Math.min(step,a.frames-1)),k=CAIMAN_ART.scale;context.save();context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));if(flip)context.scale(-1,1);context.drawImage(img,f%CAIMAN_ART.columns*96,Math.floor(f/CAIMAN_ART.columns)*56,96,56,-48*k,-50*k,96*k,56*k);context.restore();return true;}
@@ -804,7 +812,7 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
 }
 function scaleInfo(name){return VISUAL_METRICS[name]||null;}
 
-function spawnParticles(x,y,color,n=8,speed=90,kind=''){const profile=quality();n=Math.max(1,Math.round(n*(profile==='performance'?.45:profile==='balanced'?.78:1)));for(let i=0;i<n;i++){let a=(i/n)*Math.PI*2+Math.random()*.6,sp=speed*(.3+Math.random()*.9);let life=.25+Math.random()*.45;particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,life,maxLife:life,size:2+Math.random()*4,color,kind:kind||(color.includes('fff')||color.includes('ffed')?'spark':color.includes('bee')||color.includes('bfe')?'splash':'dust')});}const max=profile==='performance'?55:profile==='balanced'?110:160;if(particles.length>max)particles.splice(0,particles.length-max)}
+function spawnParticles(x,y,color,n=8,speed=90,kind=''){if(level&&!visibleRect(x,y,1,1,160))return;const profile=quality();n=Math.max(1,Math.round(n*(profile==='performance'?.45:profile==='balanced'?.78:1)));if(save.accessibility.reducedMotion)n=Math.min(n,3);for(let i=0;i<n;i++){let a=(i/n)*Math.PI*2+Math.random()*.6,sp=speed*(.3+Math.random()*.9);let life=.25+Math.random()*.45;particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,life,maxLife:life,size:2+Math.random()*4,color,kind:kind||(color.includes('fff')||color.includes('ffed')?'spark':color.includes('bee')||color.includes('bfe')?'splash':'dust')});}const max=profile==='performance'?55:profile==='balanced'?110:160;if(particles.length>max)particles.splice(0,particles.length-max)}
 function quake(amount){if(!save.reduceShake&&!save.accessibility.reducedMotion)screenShake=Math.max(screenShake,amount)}
 
 function platform(l,x,y,w,h,kind='ground',attrs={}){let p={x,y,w,h,kind,oneway:kind!=='ground',x0:x,y0:y,dx:0,dy:0,age:0,broken:false,...attrs};l.platforms.push(p);return p;}
@@ -929,7 +937,7 @@ class Pipo {
  box(){return {x:this.x+11,y:this.y+9,w:26,h:38}}
  center(){return {x:this.x+24,y:this.y+26}}
  setPower(type){this.powerType=type;this.powerTime=({cafe:8,platano:10,chancla:15})[type]||8;audio.fx('power');showTip(({cafe:'☕ CAFÉ TURBO · ¡A CORRER!',platano:'🍌 PLÁTANO SALTARÍN · DOBLE SALTO',chancla:'🩴 CHANCLA SUPREMA · BUMERÁN'})[type],3);spawnParticles(this.x+22,this.y+25,'#ffda6c',18,130)}
- hurt(dmg=1,sourceX=null){if(this.invuln>0||scene!==SCENE.PLAY)return;this.hp-=dmg;this.invuln=1;this.hitTime=.3;this.attackFlash=0;this.attackHitDone=true;this.vy=-225;this.vx=(sourceX===null? -this.dir:Math.sign(this.x-sourceX)||1)*195;spawnParticles(this.x+24,this.y+22,'#ffeded',14,110);audio.fx('damage');quake(8);if(this.hp<=0){gameOver();}}
+ hurt(dmg=1,sourceX=null){if(this.invuln>0||scene!==SCENE.PLAY)return;this.hp=Math.max(0,this.hp-dmg);this.invuln=1;this.hitTime=.3;this.attackFlash=0;this.attackHitDone=true;this.vy=-225;this.vx=(sourceX===null? -this.dir:Math.sign(this.x-sourceX)||1)*195;spawnParticles(this.x+24,this.y+22,'#ffeded',14,110);audio.fx('damage');quake(8);if(this.hp<=0){gameOver();}}
  attack(){
   if(this.attackCd>0||this.hitTime>0||this.hp<=0)return;
   this.attackCd=.64;this.attackFlash=.64;this.attackHitDone=false;this.attackDir=this.dir;this.attackMode=this.powerType==='chancla'&&this.powerTime>0?'throw_chancla':'attack_chancla';
@@ -1012,7 +1020,7 @@ class Pipo {
    if(!this.swimming&&this.vy>130&&this.y+45<=e.y+Math.min(19,e.h*.43)){damageEnemy(e,1);this.vy=-260;this.grounded=false;audio.fx('bounce');}else if(!ENEMY_COMBAT[e.type]&&e.type!=='roca')this.hurt(1,e.x);}}
   // Boss damage is resolved in its own attack window, never as passive contact.
  }
- fall(){this.hp-=1;audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;this.buffer=0;this.coyote=0;this.hitTime=0;this.slideTime=0;this.attackFlash=0;this.attackHitDone=true;this.swimming=false;this.swimExit=0;this.swimTime=0;this.swimWater=null;this.swimTurn=0;this.wakeTimer=0;level.waterFx=[];
+ fall(){this.hp=Math.max(0,this.hp-1);audio.fx('damage');quake(8);if(this.hp<=0){gameOver();return;}const cp=lastCheckpoint();this.x=cp.x;this.y=cp.y;this.vx=0;this.vy=0;this.grounded=false;this.on=null;this.invuln=1.8;this.buffer=0;this.coyote=0;this.hitTime=0;this.slideTime=0;this.attackFlash=0;this.attackHitDone=true;this.swimming=false;this.swimExit=0;this.swimTime=0;this.swimWater=null;this.swimTurn=0;this.wakeTimer=0;level.waterFx=[];
  cam.x=clamp(this.x-W*.39,0,Math.max(0,level.info.width-W));
  cam.y=clamp(this.y-H*.64,0,Math.max(0,level.info.height-H));
  showTip('¡CUIDADO! VUELVE AL CHECKPOINT',1.5)}
@@ -1314,7 +1322,7 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(b.type==='radioloco')
  if(b.phase===3&&b.autoTimer>0&&Math.abs(d)<230)player.vx=Math.max(90,player.vx);
  ui.boss.classList.toggle('hidden',Math.abs(player.x-b.x)>600);ui.bossLabel.textContent=b.type==='radioloco'?'EL RADIOLOCO':'LA GALLINA GIGANTE';ui.bossFill.style.width=(b.hp/b.maxHp*100)+'%';
 }
-function updateProjectiles(dt){for(const p of projectiles){if(p.dead)continue;p.clock+=dt;p.life-=dt;if(p.life<=0){p.dead=true;continue}
+function updateProjectiles(dt){for(const p of projectiles){if(scene!==SCENE.PLAY)break;if(p.dead)continue;p.clock+=dt;p.life-=dt;if(p.life<=0){p.dead=true;continue}
   if(p.type==='chancla'){
     if(p.clock>.58)p.returns=true;
     if(p.returns){const dx=player.x+25-p.x,dy=player.y+24-p.y;let len=Math.max(1,Math.hypot(dx,dy));p.vx=dx/len*480;p.vy=dy/len*480;if(len<32){p.dead=true;continue}}
@@ -1347,9 +1355,8 @@ function updateCheckpoints(){
   if(worldIndex===4&&c===level.checkpoints.at(-1)){player.hp=6;player.invuln=Math.max(player.invuln,.8);projectiles=projectiles.filter(p=>p.own==='player');}
   audio.fx('checkpoint');spawnParticles(c.x+15,c.y+24,'#fbe99b',20,90);
   if(save.checkpoints[worldIndex]!=null&&save.checkpoints[worldIndex]>c.requestedX)continue;
-  showTip('★ CHECKPOINT SEGURO GUARDADO · '+level.info.short,2.5);
   save.checkpoints[worldIndex]=c.requestedX;save.lastWorld=worldIndex;
-  writeSave();
+  const stored=writeSave();showTip((stored?'★ CHECKPOINT SEGURO GUARDADO · ':'★ CHECKPOINT ACTIVO SOLO EN ESTA SESIÓN · ')+level.info.short,2.5);
  }
 }
 function updateGoal(){
@@ -1412,6 +1419,7 @@ function paintPortrait(character,state,cv,clock=0){
  if(!cv)return;
  const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
  const meta=manifest[character],im=sprites[character];if(!meta)return;
+ if(window.PIPO_R12?.actor(pc,character,state,32,62,false,1,clock,VISUAL_METRICS[character],meta,Math.min(VISUAL_METRICS[character]?.scale||1,60/meta.frameHeight)))return;
  if(character==='pipo'&&drawPipoAuthored(pc,state,32,62,false,(VISUAL_METRICS.pipo?.scale||1)*.83,1,clock))return;
  if(drawNPCAuthored(pc,character,state,32,62,false,VISUAL_METRICS[character]?.scale||1,1,clock,true))return;
  {
@@ -1464,7 +1472,7 @@ function tick(dt){captureRenderPositions();if(scene!==SCENE.PAUSE)frameClock+=dt
  level.time+=dt;tipTimer-=dt;if(tipTimer<=0&&tipTimer+dt>0)ui.tip.classList.add('hidden');
  updatePlatforms(dt);player.update(dt);if(scene!==SCENE.PLAY)return;
  updateEnemies(dt);if(scene!==SCENE.PLAY)return;
- updateBoss(dt);updateProjectiles(dt);if(scene!==SCENE.PLAY)return;
+ updateBoss(dt);if(scene!==SCENE.PLAY)return;updateProjectiles(dt);if(scene!==SCENE.PLAY)return;
  updatePickups();updateCheckpoints();updateNPCs(dt);if(scene!==SCENE.PLAY)return;
  updateGoal();updateParticles(dt);updateRiverEffects(dt);audio.music(dt);
  const tx=clamp(player.x-W*.39,0,Math.max(0,level.info.width-W));const ty=clamp(player.y-H*.64+(worldIndex===3?45:0),0,Math.max(0,level.info.height-H));cam.x=lerp(cam.x,tx,Math.min(1,dt*6));cam.y=lerp(cam.y,ty,Math.min(1,dt*6));
@@ -1512,6 +1520,7 @@ function drawMountain(x,y,s=1,color='#7ea7a1'){ctx.fillStyle=color;ctx.beginPath
    World-space prop art is deterministic and camera-culled; physics and enemy hitboxes unchanged. */
 function drawBG(){ctx.fillStyle=['#133c42','#281f33','#0c302a','#164b57','#252f4d'][level?.index||0];ctx.fillRect(0,0,W,H)}
 function drawReferenceBackdrop(id){
+ if(window.PIPO_R12?.background(ctx,W,H,cam.x))return;
  const image=sceneBackgrounds[['pueblo','colmado','monte','rio','montana'][id]];
  if(!image||!image.complete)return;
  const drift=((cam.x*.065)%W+W)%W;
@@ -1917,7 +1926,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  drawRiverWater(false);
  for(let p of level.platforms)drawPlatform(p,level.index);
  drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();drawRiverWater(true);drawRiverEffects();drawDebugGeometry();
- for(let p of particles){if(p.x<cam.x-25||p.x>cam.x+W+25)continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
+ for(let p of particles){if(!visibleRect(p.x,p.y,1,1,25))continue;const alpha=Math.min(1,p.life*3);if(window.PIPO_R12?.particle(ctx,p,alpha))continue;sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=null,acc=0;
 function loop(now){

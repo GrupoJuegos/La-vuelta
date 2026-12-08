@@ -16,15 +16,22 @@ class ImageMock{
  }
  get src(){return this._src}
 }
-const storage={},windowHandlers={};
+const storage={},windowHandlers={};let storageBlocked=false;
 const window={addEventListener(name,fn){(windowHandlers[name]??=[]).push(fn)},requestAnimationFrame(){},AudioContext:null,webkitAudioContext:null};
 function key(name,code){for(const fn of windowHandlers[name]||[])fn({code,repeat:false,target:null,preventDefault(){}})}
-const sandbox={document,window,Image:ImageMock,matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>{storage[k]=v}},requestAnimationFrame(){},setTimeout,Math,console,Promise,fetch(){throw Error('Unexpected fetch')},performance:{now:()=>0}};
+const sandbox={document,window,Image:ImageMock,matchMedia:()=>({matches:false}),localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>{if(storageBlocked)throw Error('storage blocked');storage[k]=v}},requestAnimationFrame(){},setTimeout,Math,console,Promise,fetch(){throw Error('Unexpected fetch')},performance:{now:()=>0}};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/manifest.js'),'utf8'),sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/visual_metrics.js'),'utf8'),sandbox);vm.runInContext(fs.readFileSync(path.join(base,'src/game.js'),'utf8'),sandbox);
 setTimeout(()=>{
  const g=window.__PIPO_DEBUG;
  try{
  assert.equal(g.scene,'menu');console.log('PASS: menu, art manifest and startup');
+ // R1.2: actual save-write failure, invalid world requests and input release.
+ storageBlocked=true;g.toggleAccessibility('largeText');assert.equal(node('#save-warning').hidden,false,'persistent save warning');
+ storageBlocked=false;g.toggleAccessibility('largeText');assert.equal(node('#save-warning').hidden,true,'warning clears on successful write');
+ void g.launchLevel(-1);void g.launchLevel(NaN);assert.equal(g.scene,'menu','invalid level index ignored');
+ key('keydown','ArrowRight');assert(g.controls.right);g.showOptions();assert(!g.controls.right,'panel releases input');g.showMenu();
+ g.startLevel(1);g.player.hurt(99);assert.equal(g.player.hp,0,'health clamps to zero');assert.equal(g.scene,'gameover');g.showMenu();
+ console.log('PASS: R1.2 save warning, invalid level, panel input and fatal health regressions');
  // Actual production scheduler: equal simulation duration at different display frequencies.
  for(const hz of [30,60,90,120,144]){
   let rest=0,count=0,dropped=0;

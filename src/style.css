@@ -283,3 +283,7 @@ body.panel-open #touch{display:none!important}
 
 /* Use the inspected first Pipo frame, never the old mixed character atlas. */
 .menu-portrait span{aspect-ratio:176/144;background-image:url('../assets/hd/pipo-authored-v3.webp');background-size:700% 2200%;background-position:0 0;width:98%}
+
+/* Aviso de persistencia independiente del HUD. */
+#save-warning{margin:4px auto;padding:7px 12px;max-width:96%;background:#402a22;color:#fff1c5;border:1px solid #f4b76a;border-radius:4px;font-size:clamp(11px,2vw,14px);text-align:center}
+#save-warning[hidden]{display:none!important}
