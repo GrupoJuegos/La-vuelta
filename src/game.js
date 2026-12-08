@@ -625,7 +625,8 @@ function worldAssetTasks(index){
  const tasks=[...names.map(loadSpriteAsset),...names.filter(n=>MOTION_V6[n]).map(loadMotionV6),...names.filter(n=>MOUNTAIN_V8[n]).map(loadMountainV8),loadTileAsset(index),loadBackgroundAsset(index)];
  if(names.some(name=>NPC_AUTHORED.actors[name]))tasks.push(requireActorArt(loadNPCAuthored(),'NPC'));
  for(const m of combatDefinitions)if(names.some(name=>Object.hasOwn(m.actors,name)))tasks.push(requireActorArt(loadCombatAuthored(m),m.file));
- if(index===3)tasks.push(loadRiverArt());
+ if(window.PIPO_R12?.enabled)tasks.push(window.PIPO_R12.prepare(names,index));
+  if(index===3)tasks.push(loadRiverArt());
  if(index===4)tasks.push(loadRadioArt());
  // Concept art is never mixed with an actor's complete animation sheet.
  return tasks;
@@ -649,6 +650,7 @@ async function launchLevel(index){
 // bosses and the full-color atlas load after the player chooses a world.
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest={...mf,caiman:{frameWidth:62,frameHeight:32,animations:CAIMAN_ART.animations}};
+ if(window.PIPO_R12?.enabled)await window.PIPO_R12.prepare(['pipo','gallina'],0);
  await Promise.all([loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMountainV8('pipo'),loadMountainV8('gallina'),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
 }
 const ANIM_ALIASES={swim_idle:['jump_loop'],swim_move:['jump_loop'],swim_up:['jump_start'],swim_down:['fall'],warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
@@ -692,6 +694,7 @@ function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=
  const img=sprites[name],m=manifest[name];if(!m)return false;
  const center=x+m.frameWidth*scale*.5,bottom=y+m.frameHeight*scale;
  const resolved=resolveAnimation(name,state);
+ if(!RIVER_ART.actors[name]?.animations[state]&&window.PIPO_R12?.actor(context,name,state,center,bottom,flip,alpha,clock,VISUAL_METRICS[name],m,scale))return true;
  if(name!=='radioloco'&&!RIVER_ART.actors[name]?.animations[state]&&drawMountainV8(context,name,state,center,bottom,flip,alpha,clock))return true;
  if(name!=='radioloco'&&!RIVER_ART.actors[name]?.animations[state]&&drawMotionV6(context,name,resolved,center,bottom,flip,alpha,clock,scale/(VISUAL_METRICS[name]?.scale||1)))return true;
  if(name==='caiman'){if(!img)return false;const a=CAIMAN_ART.animations[state]||CAIMAN_ART.animations.idle,step=Math.floor(Math.max(0,clock)*a.fps),f=a.start+(a.loop?step%a.frames:Math.min(step,a.frames-1)),k=CAIMAN_ART.scale;context.save();context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));if(flip)context.scale(-1,1);context.drawImage(img,f%CAIMAN_ART.columns*96,Math.floor(f/CAIMAN_ART.columns)*56,96,56,-48*k,-50*k,96*k,56*k);context.restore();return true;}
@@ -1416,6 +1419,7 @@ function paintPortrait(character,state,cv,clock=0){
  if(!cv)return;
  const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
  const meta=manifest[character],im=sprites[character];if(!meta)return;
+ if(window.PIPO_R12?.actor(pc,character,state,32,62,false,1,clock,VISUAL_METRICS[character],meta,Math.min(VISUAL_METRICS[character]?.scale||1,60/meta.frameHeight)))return;
  if(character==='pipo'&&drawPipoAuthored(pc,state,32,62,false,(VISUAL_METRICS.pipo?.scale||1)*.83,1,clock))return;
  if(drawNPCAuthored(pc,character,state,32,62,false,VISUAL_METRICS[character]?.scale||1,1,clock,true))return;
  {
@@ -1516,6 +1520,7 @@ function drawMountain(x,y,s=1,color='#7ea7a1'){ctx.fillStyle=color;ctx.beginPath
    World-space prop art is deterministic and camera-culled; physics and enemy hitboxes unchanged. */
 function drawBG(){ctx.fillStyle=['#133c42','#281f33','#0c302a','#164b57','#252f4d'][level?.index||0];ctx.fillRect(0,0,W,H)}
 function drawReferenceBackdrop(id){
+ if(window.PIPO_R12?.background(ctx,W,H,cam.x))return;
  const image=sceneBackgrounds[['pueblo','colmado','monte','rio','montana'][id]];
  if(!image||!image.complete)return;
  const drift=((cam.x*.065)%W+W)%W;
@@ -1921,7 +1926,7 @@ function render(){ctx.save();ctx.imageSmoothingEnabled=false;
  drawRiverWater(false);
  for(let p of level.platforms)drawPlatform(p,level.index);
  drawWorldDetails();drawObjects();drawDecorActors();drawPlayer();drawRiverWater(true);drawRiverEffects();drawDebugGeometry();
- for(let p of particles){if(!visibleRect(p.x,p.y,1,1,25))continue;const alpha=Math.min(1,p.life*3);sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
+ for(let p of particles){if(!visibleRect(p.x,p.y,1,1,25))continue;const alpha=Math.min(1,p.life*3);if(window.PIPO_R12?.particle(ctx,p,alpha))continue;sprite(p.kind||'dust','idle',p.x-8,p.y-8,false,.6,alpha,(1-p.life/p.maxLife)*.55)}ctx.globalAlpha=1;
  ctx.restore();if(scene===SCENE.ENDING)drawEndingCutscene();}
 let last=null,acc=0;
 function loop(now){
