@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {chromium} from 'playwright';
+
+const root=path.resolve('dist'),qa=path.resolve('qa-artifacts/r12');
+fs.mkdirSync(qa,{recursive:true});
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
+const server=createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost');
+ const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return;}
+ res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(fs.readFileSync(file));
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const url='http://127.0.0.1:'+server.address().port;
+let browser;
+const report={worlds:[],fallbacks:[],errors:[],network:[]};
+const worlds=[['gallina','mama','perro'],['dueno','gallinagigante','botella'],['mono','vecino','planta'],['pescador','abeja'],['roca','monogigante','abejagigante']];
+const biome=['pueblo','colmado','monte','rio','montana'];
+async function menu(page,query=''){
+ await page.goto(url+'/'+query,{waitUntil:'load'});
+ await page.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu',null,{timeout:60000});
+}
+function observe(page,network=true){
+ page.on('pageerror',e=>report.errors.push(e.message));
+ if(network)page.on('response',r=>{if(r.status()>=400)report.network.push(r.status()+' '+r.url())});
+}
+async function sample(page,actor,state,expectR12,phase=1){
+ const result=await page.evaluate(({actor,state,phase})=>{
+  const g=window.__PIPO_DEBUG,r=window.PIPO_R12,c=document.createElement('canvas');
+  c.width=420;c.height=300;const ctx=c.getContext('2d',{willReadFrequently:true});
+  const before=r.stats().hits[actor]||0,frames=[];
+  for(const flip of [false,true]){
+   const ok=g.renderActorSample(c,actor,state,.13,flip,false,phase);
+   const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+   let n=0,edge=0;
+   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(pixels[(y*c.width+x)*4+3]>40){
+    n++;if(!x||!y||x===c.width-1||y===c.height-1)edge++;
+   }
+   frames.push({ok,n,edge});
+  }
+  return {actor,state,phase,frames,hits:(r.stats().hits[actor]||0)-before};
+ },{actor,state,phase});
+ assert(result.frames.every(f=>f.ok&&f.n>8&&!f.edge),JSON.stringify(result));
+ assert.equal(result.hits,expectR12?2:0,actor+'/'+state+' renderer selection');
+ return result;
+}
+try{
+ const audit=JSON.parse(fs.readFileSync(path.join(root,'assets/r12/audit.json'),'utf8'));
+ assert.equal(audit.pages,37);assert.equal(audit.frames,4669);assert.equal(audit.clips,470);report.build=audit;
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const classic=await browser.newPage({viewport:{width:1280,height:800}});
+ observe(classic);const requests=[];
+ classic.on('request',r=>{if(r.url().includes('/assets/r12/'))requests.push(r.url())});
+ await menu(classic);
+ assert.equal(await classic.evaluate(()=>window.PIPO_R12.enabled),false);
+ await classic.evaluate(()=>window.__PIPO_DEBUG.launchLevel(0));
+ report.fallbacks.push(await sample(classic,'pipo','idle',false));
+ assert.equal(requests.length,0,'V8 default must not request R1.2');
+ const geometry=await classic.evaluate(()=>['idle','run','attack_chancla'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry('pipo',s,.23)));
+ await classic.close();
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
+ observe(page);await menu(page,'?art=r12');
+ assert(await page.evaluate(()=>window.PIPO_R12.enabled&&window.PIPO_R12.stats().ready));
+ for(let i=0;i<worlds.length;i++){
+  const data=await page.evaluate(async i=>{
+   const g=window.__PIPO_DEBUG;await g.launchLevel(i);
+   const c=document.createElement('canvas');c.width=960;c.height=540;
+   return {scene:g.scene,world:g.world,geometry:g.mapInspection(i),stats:window.PIPO_R12.stats(),background:window.PIPO_R12.background(c.getContext('2d'),960,540,123)};
+  },i);
+  assert.equal(data.scene,'play');assert.equal(data.world,i);assert(!data.geometry.checks.length,JSON.stringify(data.geometry.checks));
+  assert(data.background,'all R1.2 background layers render in '+biome[i]);assert(!data.stats.errors.length,JSON.stringify(data.stats.errors));
+  assert(['fondo','medio','cercano'].every(l=>data.stats.pages.includes('bg:'+l)));
+  const samples=[];
+  for(const state of ['idle','walk','run','brake'])samples.push(await sample(page,'pipo',state,true));
+  for(const actor of worlds[i])samples.push(await sample(page,actor,'idle',true));
+  const fallback=await sample(page,'pipo','attack_chancla',false);report.fallbacks.push(fallback);
+  if(i===3)report.fallbacks.push(await sample(page,'pipo','swim_forward',false));
+  if(i===4)for(let phase=1;phase<=3;phase++)report.fallbacks.push(await sample(page,'radioloco','idle',false,phase));
+  const g=await page.evaluate(()=>['idle','run','attack_chancla'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry('pipo',s,.23)));
+  assert.deepEqual(g,geometry,'R1.2 does not alter Pipo collision preview geometry');
+  await page.screenshot({path:path.join(qa,biome[i]+'.png')});
+  report.worlds.push({world:i,biome:biome[i],pages:data.stats.pages,samples});
+ }
+ await page.close();
+
+ // A missing background layer must never replace the complete V8 backdrop.
+ const degraded=await browser.newPage();observe(degraded,false);
+ await degraded.route('**/assets/r12/arte/pueblo/medio.png',route=>route.abort());
+ await menu(degraded,'?art=r12');
+ const partial=await degraded.evaluate(()=>{
+  const c=document.createElement('canvas');c.width=96;c.height=54;
+  const cx=c.getContext('2d'),r=window.PIPO_R12;
+  return {stats:r.stats(),rendered:r.background(cx,96,54,10),modified:cx.getImageData(0,0,96,54).data.some(x=>x!==0)};
+ });
+ assert(partial.stats.pages.includes('bg:fondo')&&!partial.stats.pages.includes('bg:medio'));
+ assert(partial.stats.errors.length>0);assert(!partial.rendered&&!partial.modified,'partial backgrounds must fall back atomically');
+ await degraded.evaluate(()=>window.__PIPO_DEBUG.launchLevel(1));
+ assert(await degraded.evaluate(()=>window.__PIPO_DEBUG.scene==='play'),'next world still playable');
+ report.fallbacks.push({partialBackground:partial});await degraded.close();
+
+ // A failed optional manifest is not allowed to block V8.
+ const missing=await browser.newPage();observe(missing,false);
+ await missing.route('**/assets/r12/manifest.json',route=>route.fulfill({status:503,body:'intentional QA failure'}));
+ await menu(missing,'?art=r12');
+ await missing.evaluate(()=>window.__PIPO_DEBUG.launchLevel(0));
+ assert(await missing.evaluate(()=>window.__PIPO_DEBUG.scene==='play'&&!window.PIPO_R12.stats().ready&&window.PIPO_R12.stats().errors.length>0));
+ report.fallbacks.push(await sample(missing,'pipo','idle',false));
+ await missing.close();
+ assert(!report.errors.length,report.errors.join('\n'));assert(!report.network.length,report.network.join('\n'));
+ console.log('PASS: R1.2 five-world renderer, V8 defaults, combat/water fallback and optional asset failures');
+}finally{
+ fs.writeFileSync(path.join(qa,'report.json'),JSON.stringify(report,null,2));
+ if(browser)await browser.close();
+ await new Promise(resolve=>server.close(resolve));
+}

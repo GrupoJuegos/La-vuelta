@@ -5,7 +5,7 @@ function validate(pack,images){
  let clips=0,frames=0;const pages=Object.entries(pack.pages);
  for(const [id,p] of pages){if(!images[p.url]?.startsWith("data:image/png;base64,")||p.width<=0||p.height<=0)throw Error("Missing atlas "+id);}
  for(const [id,e] of Object.entries(pack.entities)){if(!Number.isFinite(e.pivot?.x)||!Number.isFinite(e.pivot?.y))throw Error("Invalid pivot "+id);
- for(const [state,a] of Object.entries(e.animations)){clips++;if(!a.frames.length||!(a.fps>0))throw Error("Empty clip "+id+"/"+state);for(const f of a.frames){frames++;const p=pack.pages[f.page];if(!p||![f.x,f.y,f.w,f.h,f.ox,f.oy].every(Number.isFinite)||f.x<0||f.y<0||f.w<=0||f.h<=0||f.x+f.w>p.width||f.y+f.h>p.height)throw Error("Invalid frame "+id+"/"+state);}}}
+ for(const [state,a] of Object.entries(e.animations)){clips++;if(!a.frames.length||!Number.isFinite(a.fps)||!(a.fps>0))throw Error("Empty clip "+id+"/"+state);for(const f of a.frames){frames++;const p=pack.pages[f.page];if((f.durationMs!=null&&(!Number.isFinite(f.durationMs)||f.durationMs<=0))||!p||![f.x,f.y,f.w,f.h,f.ox,f.oy].every(Number.isFinite)||f.x<0||f.y<0||f.w<=0||f.h<=0||f.x+f.w>p.width||f.y+f.h>p.height)throw Error("Invalid frame "+id+"/"+state);}}}
  return {pages:pages.length,entities:Object.keys(pack.entities).length,clips,frames};
 }
 export function buildR12(root, output) {

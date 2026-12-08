@@ -5,6 +5,8 @@
  const images=new Map(),timings=new WeakMap(),scales=new Map(),hits={};
  let manifest=null, manifestTask=null, errors=[], generation=0;
  const safeStates=new Set(['idle','blink','walk','run','run_rice','start_run','brake','turn','jump_start','jump_loop','fall','land','crouch','slide','climb','interact','talk','listen','look','breathe','call_out','arms_crossed','scold','surprised','frozen','restock','panic','cast','line_tension','reel','shrug','laugh','scared','flee','celebrate','hurt','death','knockback']);
+ const isSafe=state=>safeStates.has(state)||state==='play';
+ const bgLayers=['fondo','medio','cercano'];
  const fx={dust:'vfx:dust_run',spark:'vfx:sparks',leaf_fx:'vfx:leaf_drift',explosion:'vfx:explosion'};
  function loadManifest(){if(!manifestTask)manifestTask=fetch(base+'manifest.json').then(r=>{if(!r.ok)throw Error('R1.2 manifest '+r.status);return r.json()}).then(p=>manifest=p).catch(e=>{manifestTask=null;throw e});return manifestTask;}
  async function load(file,w,h){const im=new Image();im.src=base+file;await im.decode();if(w&& (im.naturalWidth!==w||im.naturalHeight!==h))throw Error('R1.2 dimensions '+file);return im;}
@@ -13,8 +15,8 @@
   const token=++generation;
   try{
    const p=await loadManifest(), wanted=new Map();
-   for(const id of [...names,...Object.values(fx)]){const e=p.entities[id];if(!e||id==='radioloco')continue;for(const a of Object.values(e.animations))for(const f of a.frames){const pg=p.pages[f.page];wanted.set(f.page,pg);}}
-   for(const layer of ['fondo','medio','cercano'])wanted.set('bg:'+layer,{url:'arte/'+biomes[index]+'/'+layer+'.png',width:480,height:270});
+   for(const id of [...names,...Object.values(fx)]){const e=p.entities[id];if(!e||id==='radioloco')continue;for(const [state,a] of Object.entries(e.animations))if(isSafe(state))for(const f of a.frames){const pg=p.pages[f.page];wanted.set(f.page,pg);}}
+   for(const layer of bgLayers)wanted.set('bg:'+layer,{url:'arte/'+biomes[index]+'/'+layer+'.png',width:480,height:270});
    const next=new Map();const jobs=[...wanted];let cursor=0;
    await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(cursor<jobs.length){const [id,pg]=jobs[cursor++];try{const im=id.startsWith('bg:')?null:images.get(id);next.set(id,im||await load(pg.url,pg.width,pg.height));}catch(e){errors.push(String(e.message||e));}}}));
    if(token!==generation)return;images.clear();for(const [id,im] of next)images.set(id,im);
@@ -24,7 +26,7 @@
  function draw(context,id,state,x,y,flip,alpha,clock,targetHeight,targetWidth,ratio=1){
   if(!enabled||!manifest||id==='radioloco'||!Number.isFinite(clock))return false;
   const e=manifest.entities[id],a=e?.animations[state];
-  if(!a||(!safeStates.has(state)&&state!=='play'))return false;
+  if(!a||!isSafe(state))return false;
   const f=frameAt(a,clock),im=images.get(f.page);if(!im)return false;
   const idle=e.animations.idle||a;
   let size=scales.get(id);if(!size){const fs=idle.frames;const hs=fs.map(v=>v.h).sort((a,b)=>a-b),ws=fs.map(v=>v.w).sort((a,b)=>a-b);size={h:hs[Math.floor(hs.length/2)],w:ws[Math.floor(ws.length/2)]};scales.set(id,size);}
@@ -44,7 +46,7 @@
   return draw(context,id,state,x,y,flip,alpha,clock,metric.targetVisibleHeight,meta.frameWidth*metric.scale*1.4,scale/metric.scale);
  }
  function background(ctx,w,h,cameraX){
-  if(!enabled||!images.has('bg:fondo'))return false;
+  if(!enabled||!bgLayers.every(layer=>images.has('bg:'+layer)))return false;
   ctx.save();ctx.imageSmoothingEnabled=false;
   for(const [layer,rate] of [['fondo',.025],['medio',.065],['cercano',.11]]){const im=images.get('bg:'+layer);if(!im)continue;const drift=((cameraX*rate)%w+w)%w;ctx.drawImage(im,-Math.round(drift),0,w,h);if(drift)ctx.drawImage(im,w-Math.round(drift),0,w,h);}
   ctx.restore();return true;
