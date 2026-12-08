@@ -714,13 +714,19 @@ function drawActorSheet(context,name,state,x,y,flip=false,scale=1,alpha=1,clock=
  context.restore();return true;
 }
 function sprite(name,state,x,y,flip=false,scale=1,alpha=1,clock=frameClock){return drawActorSheet(ctx,name,state,x,y,flip,scale,alpha,clock)}
-function renderActorSample(canvas,name,state,clock,flip=false,original=false,phase=1){
+function drawEnemyR12(context,name,state,x,y,flip,scale,alpha,mode,progress){
+ const m=manifest[name];if(!m)return false;
+ return !!window.PIPO_R12?.enemyActor(context,name,state,mode,progress,x+m.frameWidth*scale*.5,y+m.frameHeight*scale,flip,alpha,VISUAL_METRICS[name],m,scale);
+}
+function renderActorSample(canvas,name,state,clock,flip=false,original=false,phase=1,enemyPhase=null){
  const oldPreview=previewOriginalMotion,oldV7=previewV7Motion,oldPhase=previewMountainPhase;previewOriginalMotion=original===true;previewV7Motion=original==='v7';previewMountainPhase=clamp(phase,1,3);
  try{
  const m=manifest[name],metric=VISUAL_METRICS[name];if(!m||!metric)return false;
  const context=canvas.getContext('2d');context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);
  if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,canvas.width/2,canvas.height/2,flip,1,clock);
- return drawActorSheet(context,name,state,canvas.width/2-m.frameWidth*metric.scale/2,canvas.height-20-m.frameHeight*metric.scale,flip,metric.scale,1,clock);
+ const x=canvas.width/2-m.frameWidth*metric.scale/2,y=canvas.height-20-m.frameHeight*metric.scale;
+ if(enemyPhase&&drawEnemyR12(context,name,state,x,y,flip,metric.scale,1,enemyPhase.mode,enemyPhase.progress))return true;
+ return drawActorSheet(context,name,state,x,y,flip,metric.scale,1,clock);
  }finally{previewOriginalMotion=oldPreview;previewV7Motion=oldV7;previewMountainPhase=oldPhase;}
 }
 function animationPreviewGeometry(name,state,t,flip=false){
@@ -783,6 +789,7 @@ function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  // Land attacks retain their original synchronized animation clock.
  const combatClip=MOUNTAIN_V8[name]?.animations[state],combatProgress=(entity.combatElapsed||0)/Math.max(.001,(entity.combatElapsed||0)+(entity.combatTimer||0));
  const time=['attack','warn','roll','rollwarn'].includes(entity.combatMode)?combatClip?combatProgress*combatClip.duration:entity.combatElapsed||0:name==='pipo'&&state==='brake'?Math.max(0,.50-entity.brakeTime):name==='caiman'&&entity.landMode==='attack'?Math.max(0,.60-entity.landTimer):name==='caiman'&&entity.landMode==='warn'?Math.max(0,.50-entity.landTimer):name==='pipo'&&['attack_chancla','throw_chancla'].includes(state)&&entity.attackFlash>0?Math.max(0,.64-entity.attackFlash):entity.alive===false&&Number.isFinite(entity.deadClock)?Math.max(0,(entity===level?.boss?2.5:.95)-entity.deadClock):elapsed;
+ if(entity.alive&&!(entity.invuln>0)&&drawEnemyR12(ctx,name,state,x,y,flip,scale,alpha,entity.combatMode,combatProgress))return;
  sprite(name,state,x,y,flip,scale,alpha,time);
 }
 // Unified visual scale: 1 world unit = 1 logical canvas pixel. The PNG is
