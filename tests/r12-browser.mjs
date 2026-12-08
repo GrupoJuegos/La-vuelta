@@ -58,13 +58,13 @@ function observe(page,network=true){
  page.on('pageerror',e=>report.errors.push(e.message));
  if(network)page.on('response',r=>{if(r.status()>=400)report.network.push(r.status()+' '+r.url())});
 }
-async function sample(page,actor,state,expectR12,phase=1){
- const result=await page.evaluate(({actor,state,phase})=>{
+async function sample(page,actor,state,expectR12,phase=1,clock=.13){
+ const result=await page.evaluate(({actor,state,phase,clock})=>{
   const g=window.__PIPO_DEBUG,r=window.PIPO_R12,c=document.createElement('canvas');
   c.width=420;c.height=300;const ctx=c.getContext('2d',{willReadFrequently:true});
   const before=r.stats().hits[actor]||0,frames=[];
   for(const flip of [false,true]){
-   const ok=g.renderActorSample(c,actor,state,.13,flip,false,phase);
+   const ok=g.renderActorSample(c,actor,state,clock,flip,false,phase);
    const pixels=ctx.getImageData(0,0,c.width,c.height).data;
    let n=0,edge=0;
    for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(pixels[(y*c.width+x)*4+3]>40){
@@ -72,8 +72,8 @@ async function sample(page,actor,state,expectR12,phase=1){
    }
    frames.push({ok,n,edge});
   }
-  return {actor,state,phase,frames,hits:(r.stats().hits[actor]||0)-before};
- },{actor,state,phase});
+  return {actor,state,phase,clock,frames,hits:(r.stats().hits[actor]||0)-before};
+ },{actor,state,phase,clock});
  assert(result.frames.every(f=>f.ok&&f.n>8&&!f.edge),JSON.stringify(result));
  assert.equal(result.hits,expectR12?2:0,actor+'/'+state+' renderer selection');
  return result;
@@ -134,6 +134,26 @@ try{
   }
  }
  await page.close();
+
+ // Explicit experimental opt-in: only Pipo's two land attacks are replaced.
+ const combat=await browser.newPage({viewport:{width:1280,height:800}});
+ observe(combat);await menu(combat,'?art=r12&combat=r12');await enterWorld(combat,0);
+ assert(await combat.evaluate(()=>window.PIPO_R12.combatEnabled));
+ const cases=[['attack_chancla',0,0],['attack_chancla',.219,3],['attack_chancla',.22,4],['attack_chancla',.259,6],['attack_chancla',.26,7],['attack_chancla',.64,9],['throw_chancla',.219,4],['throw_chancla',.22,5],['throw_chancla',.64,9]];
+ report.combat=[];
+ for(const [state,clock,frame] of cases){
+  const mapped=await combat.evaluate(({state,clock})=>window.PIPO_R12.combatSample(state,clock),{state,clock});
+  assert.equal(mapped?.frame,frame,state+' event alignment at '+clock);
+  const rendered=await sample(combat,'pipo',state,true,1,clock);
+  report.combat.push({state,clock,mapped,rendered});
+ }
+ const combatGeometry=await combat.evaluate(()=>['idle','run','attack_chancla'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry('pipo',s,.23)));
+ assert.deepEqual(combatGeometry,geometry,'combat art preserves V8 collision geometry');
+ report.combat.push(await sample(combat,'gallina','attack',false));
+ await enterWorld(combat,3);report.combat.push(await sample(combat,'pipo','swim_forward',false));
+ await enterWorld(combat,4);
+ for(let phase=1;phase<=3;phase++)report.combat.push(await sample(combat,'radioloco','idle',false,phase));
+ await combat.close();
 
  // A missing background layer must never replace the complete V8 backdrop.
  const degraded=await browser.newPage();observe(degraded,false);
