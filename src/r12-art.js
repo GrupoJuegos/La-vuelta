@@ -2,6 +2,7 @@
 (() => {
  const params=new URLSearchParams(location.search);
  const enabled=params.get('art')==='r12',combatEnabled=enabled&&params.get('combat')==='r12';
+ const enemiesEnabled=combatEnabled&&params.get('enemies')==='r12';
  const base='assets/r12/', biomes=['pueblo','colmado','monte','rio','montana'];
  const images=new Map(),timings=new WeakMap(),scales=new Map(),hits={};
  let manifest=null, manifestTask=null, errors=[], generation=0;
@@ -9,6 +10,21 @@
  const pipoCombatStates=new Set(['attack_chancla','throw_chancla']);
  const isCombat=(id,state)=>combatEnabled&&id==='pipo'&&pipoCombatStates.has(state);
  const isSafe=(id,state)=>safeStates.has(state)||state==='play'||isCombat(id,state);
+ // R1.2 clip aliases are explicit; unverified attacks stay on their existing renderer.
+ const enemyClips={
+  gallina:{attack:'peck'},perro:{attack:'bite'},cangrejo:{attack:'claw'},
+  motorista:{attack:'charge'},iguana:{tail:'tail'},serpiente:{attack:'strike'},
+  abeja:{dive:'dive'},lata:{attack:'attack'},botella:{attack:'charge'},
+  monogigante:{attack:'attack',ground_slam:'ground_slam'},abejagigante:{dive:'dive'}
+ };
+ function enemyClip(id,state,mode){
+  if(!enemiesEnabled||!Object.hasOwn(enemyClips,id))return null;
+  if(mode==='warn'&&state==='warn')return 'warn';
+  if(mode==='attack'&&Object.hasOwn(enemyClips[id],state))return enemyClips[id][state];
+  if(mode==='recover'&&['idle','recover','brake'].includes(state))return 'recovery';
+  return null;
+ }
+ function enemyPreload(id,state){return enemiesEnabled&&Object.hasOwn(enemyClips,id)&&(['warn','recovery'].includes(state)||Object.values(enemyClips[id]).includes(state));}
  const bgLayers=['fondo','medio','cercano'];
  const fx={dust:'vfx:dust_run',spark:'vfx:sparks',leaf_fx:'vfx:leaf_drift',explosion:'vfx:explosion'};
  function loadManifest(){if(!manifestTask)manifestTask=fetch(base+'manifest.json').then(r=>{if(!r.ok)throw Error('R1.2 manifest '+r.status);return r.json()}).then(p=>manifest=p).catch(e=>{manifestTask=null;throw e});return manifestTask;}
@@ -18,7 +34,7 @@
   const token=++generation;
   try{
    const p=await loadManifest(), wanted=new Map();
-   for(const id of [...names,...Object.values(fx)]){const e=p.entities[id];if(!e||id==='radioloco')continue;for(const [state,a] of Object.entries(e.animations))if(isSafe(id,state))for(const f of a.frames){const pg=p.pages[f.page];wanted.set(f.page,pg);}}
+   for(const id of [...names,...Object.values(fx)]){const e=p.entities[id];if(!e||id==='radioloco')continue;for(const [state,a] of Object.entries(e.animations))if(isSafe(id,state)||enemyPreload(id,state))for(const f of a.frames){const pg=p.pages[f.page];wanted.set(f.page,pg);}}
    for(const layer of bgLayers)wanted.set('bg:'+layer,{url:'arte/'+biomes[index]+'/'+layer+'.png',width:480,height:270});
    const next=new Map();const jobs=[...wanted];let cursor=0;
    await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(cursor<jobs.length){const [id,pg]=jobs[cursor++];try{const im=id.startsWith('bg:')?null:images.get(id);next.set(id,im||await load(pg.url,pg.width,pg.height));}catch(e){errors.push(String(e.message||e));}}}));
@@ -55,13 +71,43 @@
   for(let i=1;i<plan.length;i++)if(s<=plan[i].s){const a=plan[i-1],b=plan[i];ms=s===b.s?b.ms:a.ms+(b.ms-a.ms)*(s-a.s)/(b.s-a.s);break;}
   return {frame:frameIndex(clip,ms),atlasMs:ms};
  }
- function draw(context,id,state,x,y,flip,alpha,clock,targetHeight,targetWidth,ratio=1){
+ // V8 contact is enabled from 30% through 78% of the active phase.
+ // Atlas events only select a visual frame; they never deal damage.
+ function enemySample(id,state,mode,progress){
+  const name=enemyClip(id,state,mode);
+  if(!name||!Number.isFinite(progress))return null;
+  const clip=manifest?.entities[id]?.animations[name];
+  if(!clip||clip.loop||!clip.frames.length)return null;
+  const t=clipTiming(clip);
+  if(!Number.isFinite(t.total)||t.total<=0)return null;
+  const p=Math.max(0,Math.min(1,progress));
+  let ms=p*t.total;
+  if(mode==='attack'){
+   const get=type=>{const events=(clip.events||[]).filter(e=>e.type===type);return events.length===1&&Number.isInteger(events[0].frame)?events[0].frame:-1;};
+   const on=get('hitbox_on'),off=get('hitbox_off');
+   if(on<=0||off<=on||off>=clip.frames.length)return null;
+   const a=t.ends[on-1],b=t.ends[off-1];
+   if(!(a>0&&b>a&&t.total>b))return null;
+   if(p<.30)ms=Math.min(a-1e-7,a*p/.30);
+   else if(p<=.78)ms=Math.min(b-1e-7,a+(b-a)*(p-.30)/.48);
+   else ms=b+(t.total-b)*(p-.78)/.22;
+  }
+  return {clip:name,frame:frameIndex(clip,ms),atlasMs:ms};
+ }
+ function enemyActor(context,id,state,mode,progress,x,y,flip,alpha,metric,meta,scale){
+  if(!metric||!meta)return false;
+  const sampled=enemySample(id,state,mode,progress);if(!sampled)return false;
+  const clip=manifest.entities[id].animations[sampled.clip];
+  if(!clip.frames.every(f=>images.has(f.page)))return false;
+  return draw(context,id,sampled.clip,x,y,flip,alpha,0,metric.targetVisibleHeight,meta.frameWidth*metric.scale*1.4,scale/metric.scale,sampled.frame);
+ }
+ function draw(context,id,state,x,y,flip,alpha,clock,targetHeight,targetWidth,ratio=1,sampledFrame=null){
   if(!enabled||!manifest||id==='radioloco'||!Number.isFinite(clock))return false;
   const e=manifest.entities[id],a=e?.animations[state];
-  if(!a||!isSafe(id,state))return false;
+  if(!a||(sampledFrame===null&&!isSafe(id,state)))return false;
   const combat=isCombat(id,state)?combatSample(state,clock):null;
   if(isCombat(id,state)&&!combat)return false;
-  const f=a.frames[combat?combat.frame:frameIndex(a,Math.max(0,clock)*1000)],im=images.get(f.page);if(!im)return false;
+  const f=a.frames[sampledFrame??(combat?combat.frame:frameIndex(a,Math.max(0,clock)*1000))],im=f&&images.get(f.page);if(!im)return false;
   const idle=e.animations.idle||a;
   let size=scales.get(id);if(!size){const fs=idle.frames;const hs=fs.map(v=>v.h).sort((a,b)=>a-b),ws=fs.map(v=>v.w).sort((a,b)=>a-b);size={h:hs[Math.floor(hs.length/2)],w:ws[Math.floor(ws.length/2)]};scales.set(id,size);}
   const k=Math.min(targetHeight/size.h,targetWidth/size.w)*ratio;
@@ -86,5 +132,5 @@
   ctx.restore();return true;
  }
  function particle(ctx,p,alpha){const id=fx[p.kind];if(!id)return false;return draw(ctx,id,'play',p.x,p.y,false,alpha,Math.max(0,1-p.life/p.maxLife)*.5,Math.max(8,p.size*3),Math.max(8,p.size*3));}
- window.PIPO_R12=Object.freeze({enabled,combatEnabled,combatSample,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,ready:!!manifest,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
+ window.PIPO_R12=Object.freeze({enabled,combatEnabled,enemiesEnabled,combatSample,enemySample,enemyActor,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,enemiesEnabled,ready:!!manifest,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
 })();
