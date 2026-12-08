@@ -16,12 +16,43 @@ const server=createServer((req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 let browser;
-const report={worlds:[],fallbacks:[],errors:[],network:[]};
+const report={worlds:[],fallbacks:[],errors:[],network:[],performance:[],inputs:[]};
 const worlds=[['gallina','mama','perro'],['dueno','gallinagigante','botella'],['mono','vecino','planta'],['pescador','abeja'],['roca','monogigante','abejagigante']];
 const biome=['pueblo','colmado','monte','rio','montana'];
 async function menu(page,query=''){
  await page.goto(url+'/'+query,{waitUntil:'load'});
  await page.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu',null,{timeout:60000});
+}
+// A new save legitimately opens Mamá's dialogue in world 0.
+async function enterWorld(page,index){
+ await page.evaluate(async i=>{await window.__PIPO_DEBUG.launchLevel(i)},index);
+ await page.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene),null,{timeout:60000});
+ for(let n=0;n<25&&await page.evaluate(()=>window.__PIPO_DEBUG.scene==='dialogue');n++){
+  await page.keyboard.press('KeyE');await page.waitForTimeout(35);
+ }
+ await page.waitForFunction(()=>window.__PIPO_DEBUG.scene==='play',null,{timeout:10000});
+ assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.world),index,'correct world entered');
+}
+async function measure(page){
+ return page.evaluate(async()=>{
+  const g=window.__PIPO_DEBUG;g.setRenderProfile('balanced');
+  const intervals=await new Promise((resolve,reject)=>{
+   let last=null;const samples=[];
+   const deadline=setTimeout(()=>reject(new Error('Insufficient animation frames')),15000);
+   function frame(now){
+    if(last!==null)samples.push(now-last);last=now;
+    if(samples.length===120){clearTimeout(deadline);resolve(samples);}else requestAnimationFrame(frame);
+   }
+   requestAnimationFrame(frame);
+  });
+  const elapsed=intervals.reduce((a,b)=>a+b,0);
+  const sorted=[...intervals].sort((a,b)=>a-b);
+  return {frames:intervals.length,elapsedMs:elapsed,fps:1000*intervals.length/elapsed,p95FrameMs:sorted[Math.ceil(sorted.length*.95)-1],engine:g.performance};
+ });
+}
+function assertMeasurement(m){
+ assert.equal(m.frames,120);
+ for(const value of [m.elapsedMs,m.fps,m.p95FrameMs])assert(Number.isFinite(value)&&value>0,'valid measured frame cadence');
 }
 function observe(page,network=true){
  page.on('pageerror',e=>report.errors.push(e.message));
@@ -56,17 +87,23 @@ try{
  classic.on('request',r=>{if(r.url().includes('/assets/r12/'))requests.push(r.url())});
  await menu(classic);
  assert.equal(await classic.evaluate(()=>window.PIPO_R12.enabled),false);
- await classic.evaluate(()=>window.__PIPO_DEBUG.launchLevel(0));
+ await enterWorld(classic,0);
  report.fallbacks.push(await sample(classic,'pipo','idle',false));
  assert.equal(requests.length,0,'V8 default must not request R1.2');
  const geometry=await classic.evaluate(()=>['idle','run','attack_chancla'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry('pipo',s,.23)));
+ const baseline=[];
+ for(let i=0;i<worlds.length;i++){
+  if(i!==0)await enterWorld(classic,i);
+  const measured=await measure(classic);assertMeasurement(measured);baseline.push(measured);
+ }
  await classic.close();
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  observe(page);await menu(page,'?art=r12');
  assert(await page.evaluate(()=>window.PIPO_R12.enabled&&window.PIPO_R12.stats().ready));
  for(let i=0;i<worlds.length;i++){
-  const data=await page.evaluate(async i=>{
-   const g=window.__PIPO_DEBUG;await g.launchLevel(i);
+  await enterWorld(page,i);
+  const data=await page.evaluate(i=>{
+   const g=window.__PIPO_DEBUG;
    const c=document.createElement('canvas');c.width=960;c.height=540;
    return {scene:g.scene,world:g.world,geometry:g.mapInspection(i),stats:window.PIPO_R12.stats(),background:window.PIPO_R12.background(c.getContext('2d'),960,540,123)};
   },i);
@@ -82,7 +119,19 @@ try{
   const g=await page.evaluate(()=>['idle','run','attack_chancla'].map(s=>window.__PIPO_DEBUG.animationPreviewGeometry('pipo',s,.23)));
   assert.deepEqual(g,geometry,'R1.2 does not alter Pipo collision preview geometry');
   await page.screenshot({path:path.join(qa,biome[i]+'.png')});
+  const measured=await measure(page);assertMeasurement(measured);
+  report.performance.push({world:i,biome:biome[i],v8:baseline[i],r12:measured,fpsRatio:measured.fps/baseline[i].fps});
   report.worlds.push({world:i,biome:biome[i],pages:data.stats.pages,samples});
+  if(i===0){
+   const start=await page.evaluate(()=>window.__PIPO_DEBUG.player.x);
+   await page.keyboard.down('ArrowRight');await page.waitForTimeout(400);await page.keyboard.up('ArrowRight');
+   assert((await page.evaluate(()=>window.__PIPO_DEBUG.player.x))>start+15,'R1.2 real keyboard movement');
+   await page.keyboard.down('Space');await page.waitForTimeout(120);
+   assert(await page.evaluate(()=>window.__PIPO_DEBUG.player.vy<0),'R1.2 real keyboard jump');
+   await page.keyboard.up('Space');await page.keyboard.press('KeyZ');await page.waitForTimeout(60);
+   assert(await page.evaluate(()=>window.__PIPO_DEBUG.player.attackFlash>0),'R1.2 real attack input');
+   report.inputs.push({world:i,movement:true,jump:true,attack:true});
+  }
  }
  await page.close();
 
@@ -97,7 +146,7 @@ try{
  });
  assert(partial.stats.pages.includes('bg:fondo')&&!partial.stats.pages.includes('bg:medio'));
  assert(partial.stats.errors.length>0);assert(!partial.rendered&&!partial.modified,'partial backgrounds must fall back atomically');
- await degraded.evaluate(()=>window.__PIPO_DEBUG.launchLevel(1));
+ await enterWorld(degraded,1);
  assert(await degraded.evaluate(()=>window.__PIPO_DEBUG.scene==='play'),'next world still playable');
  report.fallbacks.push({partialBackground:partial});await degraded.close();
 
@@ -105,12 +154,13 @@ try{
  const missing=await browser.newPage();observe(missing,false);
  await missing.route('**/assets/r12/manifest.json',route=>route.fulfill({status:503,body:'intentional QA failure'}));
  await menu(missing,'?art=r12');
- await missing.evaluate(()=>window.__PIPO_DEBUG.launchLevel(0));
+ await enterWorld(missing,0);
  assert(await missing.evaluate(()=>window.__PIPO_DEBUG.scene==='play'&&!window.PIPO_R12.stats().ready&&window.PIPO_R12.stats().errors.length>0));
  report.fallbacks.push(await sample(missing,'pipo','idle',false));
  await missing.close();
  assert(!report.errors.length,report.errors.join('\n'));assert(!report.network.length,report.network.join('\n'));
- console.log('PASS: R1.2 five-world renderer, V8 defaults, combat/water fallback and optional asset failures');
+ console.log('R1.2 measured V8 comparison '+JSON.stringify(report.performance));
+ console.log('PASS: R1.2 five-world renderer, real inputs, measured cadence, V8 defaults, combat/water fallback and optional asset failures');
 }finally{
  fs.writeFileSync(path.join(qa,'report.json'),JSON.stringify(report,null,2));
  if(browser)await browser.close();
