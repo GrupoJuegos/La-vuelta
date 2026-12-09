@@ -9,6 +9,7 @@
     "check": "node scripts/check.mjs",
     "dev": "node scripts/dev.mjs",
     "test": "npm run check && node tests/smoke.js && npm run build",
+    "test:r2": "node tests/r2-defeat.mjs",
     "test:browser": "node tests/browser-qa.mjs && npm run test:r12",
     "test:r12": "node tests/r12-assets.mjs && node tests/r12-browser.mjs"
   },

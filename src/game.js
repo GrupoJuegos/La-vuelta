@@ -845,7 +845,7 @@ function animated(entity,name,state,x,y,flip=false,scale=1,alpha=1){
  const elapsed=animationTime(entity,name,state);
  // Land attacks retain their original synchronized animation clock.
  const combatClip=MOUNTAIN_V8[name]?.animations[state],combatProgress=(entity.combatElapsed||0)/Math.max(.001,(entity.combatElapsed||0)+(entity.combatTimer||0));
- const time=['attack','warn','roll','rollwarn'].includes(entity.combatMode)?combatClip?combatProgress*combatClip.duration:entity.combatElapsed||0:name==='pipo'&&state==='brake'?Math.max(0,.50-entity.brakeTime):name==='caiman'&&entity.landMode==='attack'?Math.max(0,.60-entity.landTimer):name==='caiman'&&entity.landMode==='warn'?Math.max(0,.50-entity.landTimer):name==='pipo'&&['attack_chancla','throw_chancla'].includes(state)&&entity.attackFlash>0?Math.max(0,.64-entity.attackFlash):entity.alive===false&&Number.isFinite(entity.deadClock)?Math.max(0,(entity===level?.boss?2.5:.95)-entity.deadClock):elapsed;
+ const time=entity.alive===false&&Number.isFinite(entity.deadClock)?deathPlayback(entity,name,state):['attack','warn','roll','rollwarn'].includes(entity.combatMode)?combatClip?combatProgress*combatClip.duration:entity.combatElapsed||0:name==='pipo'&&state==='brake'?Math.max(0,.50-entity.brakeTime):name==='caiman'&&entity.landMode==='attack'?Math.max(0,.60-entity.landTimer):name==='caiman'&&entity.landMode==='warn'?Math.max(0,.50-entity.landTimer):name==='pipo'&&['attack_chancla','throw_chancla'].includes(state)&&entity.attackFlash>0?Math.max(0,.64-entity.attackFlash):entity.alive===false&&Number.isFinite(entity.deadClock)?Math.max(0,(entity===level?.boss?2.5:.95)-entity.deadClock):elapsed;
  if(entity.alive&&!(entity.invuln>0)&&drawEnemyR12(ctx,name,state,x,y,flip,scale,alpha,entity.combatMode,combatProgress))return;
  sprite(name,state,x,y,flip,scale,alpha,time);
 }
@@ -864,7 +864,7 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
   ctx.save();ctx.fillStyle='rgba(9,16,25,.28)';ctx.fillRect(Math.round(center-entity.w*.32),Math.round(bottom-2),Math.round(entity.w*.64),3);ctx.restore();
  }
  if(window.PIPO_R12?.completeEnabled){
-  const elapsed=animationTime(entity,name,state),visual=completeVisual(entity,name,state,elapsed);
+  const elapsed=entity.alive===false?deathPlayback(entity,name,state):animationTime(entity,name,state),visual=completeVisual(entity,name,state,elapsed);
   if(visual&&drawCompleteR12(ctx,name,visual.state,center,bottom,flip,scale,alpha,visual.clock,visual.progress))return;
  }
  if(RIVER_ART.actors[name]?.animations[state]){
@@ -873,7 +873,7 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
   if(state==='water_warn')elapsed=.42-entity.warn;
   if(state==='water_charge')elapsed=.64-entity.attackTime;
   if(state==='water_bite')elapsed=Math.max(0,.64-entity.attackTime-.17)*1.7;
-  if(state==='water_death')elapsed=Math.max(0,.95-entity.deadClock);
+  if(state==='water_death')elapsed=deathPlayback(entity,name,state);
   drawRiverActor(ctx,name,state,center,pos.y+entity.h*.5,flip,alpha,elapsed);return;
  }
  animated(entity,name,state,x,y,flip,scale,alpha);
@@ -1100,9 +1100,12 @@ function lastCheckpoint(){
  const start=safeCheckpointPosition(level,100);
  return start?{x:start.x,y:start.y}:{x:100,y:level.info.floor-48};
 }
-function damageEnemy(e,d=1){if(!e.alive||e.invuln>0)return;e.hp-=d;e.invuln=.17;e.state='hurt';e.clock=0;if(ENEMY_COMBAT[e.type]||e.type==='roca'){if(e.type==='roca'&&e.combatMode==='patrol'){}else enemyMode(e,'recover',.6);e.strikeDone=true;e.vx=0;}if(e.aquatic){e.warn=0;e.attackTime=0;e.biteDone=true;e.recoverTime=.4;}if(e.terrestrial){e.warn=0;e.attackTime=0;e.biteDone=true;e.landMode='recover';e.landTimer=.55;e.vx=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#f7e8c9':'#ffd271',11,115);audio.fx('hit');quake(3);if(e.hp<=0){e.alive=false;e.state='death';e.deadClock=.95;if(e.stolen){for(let i=0;i<e.stolen;i++)pickup(level,'coin',e.x+i*13,e.y-16,{autoReturn:true});e.stolen=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#ffedc7':'#d09a69',16,115,e.type==='gallina'?'feather':'dust')}}
+function defeatDuration(e){return e.type==='radioloco'?2.6:e.type==='gallinagigante'?2.5:1.55;}
+function deathPlayback(e,name,state){const duration=animationClipDuration(name,state)||1.0;return Math.min(duration,Math.max(0,(1-(e.deadClock||0)/(e.deathDuration||defeatDuration(e)))*duration));}
+function enemyRenderState(e){if(!e.alive)return e.aquatic?'water_death':'death';if(e.invuln>0)return e.aquatic?'water_hurt':'hurt';if(e.warn>0)return e.aquatic?'water_warn':'warn';if(e.type==='monogigante'&&e.combatMode==='attack'&&e.combatAttack==='throw')return 'throw';if(e.combatMode==='recover'&&MOUNTAIN_V8[e.type]?.animations.recover)return 'recover';if(e.aquatic)return e.state.startsWith('water_')?e.state:'water_idle';return e.type==='abeja'&&e.state==='attack'?'dive':e.type==='planta'&&e.state==='attack'?'stretch':e.state;}
+function damageEnemy(e,d=1){if(!e.alive||e.invuln>0)return;e.hp-=d;e.invuln=.17;e.state='hurt';e.clock=0;if(ENEMY_COMBAT[e.type]||e.type==='roca'){if(e.type==='roca'&&e.combatMode==='patrol'){}else enemyMode(e,'recover',.6);e.strikeDone=true;e.vx=0;}if(e.aquatic){e.warn=0;e.attackTime=0;e.biteDone=true;e.recoverTime=.4;}if(e.terrestrial){e.warn=0;e.attackTime=0;e.biteDone=true;e.landMode='recover';e.landTimer=.55;e.vx=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#f7e8c9':'#ffd271',11,115);audio.fx('hit');quake(3);if(e.hp<=0){e.alive=false;e.hp=0;e.state=e.aquatic?'water_death':'death';e.deathDuration=defeatDuration(e);e.deadClock=e.deathDuration;e.combatMode='death';e.combatTimer=0;e.combatElapsed=0;e.warn=0;e.attackTime=0;e.strikeDone=true;e.biteDone=true;e.vx=0;e.vy=0;if(e.terrestrial){e.landMode='death';e.landTimer=0;}e._animState=null;if(e.stolen){for(let i=0;i<e.stolen;i++)pickup(level,'coin',e.x+i*13,e.y-16,{autoReturn:true});e.stolen=0;}spawnParticles(e.x+e.w/2,e.y+e.h/2,e.type==='gallina'?'#ffedc7':'#d09a69',16,115,e.type==='gallina'?'feather':'dust')}}
 function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;if(b.type==='radioloco'){damageRadio(b);return;}b.hp--;b.invuln=1.25;b.state='hurt';b.phase=4-b.hp;b.cooldown=2;b.phaseFx=1.55;b.warning=0;b.actionFx=0;b.leap=0;quake(13);audio.fx('hit');spawnParticles(b.x+b.w/2,b.y+b.h/2,'#ffda73',27,200);
- if(b.hp<=0){b.alive=false;b.state='death';b.deadClock=2.5;ui.boss.classList.add('hidden');quake(22);showTip('¡PUM! · ¡JEFE DERROTADO!',3);audio.fx('victory');for(let k=0;k<50;k++)spawnParticles(b.x+Math.random()*b.w,b.y+Math.random()*b.h,['#ffd368','#e5f7be','#ff6e77'][k%3],2,190);for(let i=0;i<15;i++)pickup(level,'coin',b.x+Math.random()*80,b.y+Math.random()*55,{bossDrop:true});}
+ if(b.hp<=0){b.hp=0;b.alive=false;b.state='death';b.deathDuration=defeatDuration(b);b.deadClock=b.deathDuration;b.warning=0;b.leap=0;b.actionFx=0;b.phaseFx=0;ui.boss.classList.add('hidden');quake(22);showTip('¡PUM! · ¡JEFE DERROTADO!',3);audio.fx('victory');for(let k=0;k<50;k++)spawnParticles(b.x+Math.random()*b.w,b.y+Math.random()*b.h,['#ffd368','#e5f7be','#ff6e77'][k%3],2,190);for(let i=0;i<15;i++)pickup(level,'coin',b.x+Math.random()*80,b.y+Math.random()*55,{bossDrop:true});}
  else showTip('¡GOLPE '+(3-b.hp)+' DE 3!',1.35);
 }
 // The bite is a separate front-facing region, never the entire body or tail.
@@ -1190,6 +1193,7 @@ function enemyStrikeBox(e){
  if(kind==='slam')return {x:e.x-38,y:e.y+e.h-15,w:e.w+76,h:16};
  if(kind==='tail')return {x:dir>0?e.x-22:e.x+e.w-7,y:e.y+e.h*.47,w:29,h:e.h*.45};
  if(kind==='drop')return {x:e.x+3,y:e.y+e.h-13,w:e.w-6,h:17};
+ if(kind==='roll')return enemyBody(e);
  if(kind==='dive')return front(e.type==='abejagigante'?30:20,e.h*.65,e.h*.25);
  if(kind==='charge')return front(30,e.h*.8,e.h*.15);
  if(kind==='punch')return front(42,32,18);
@@ -1198,6 +1202,7 @@ function enemyStrikeBox(e){
 function enemyStrikeActive(e){
  if(!e.alive||!['attack','roll'].includes(e.combatMode)||e.strikeDone||e.combatAttack==='throw')return false;
  if(e.combatAttack==='drop')return e.vy>0;
+ if(e.combatAttack==='roll')return e.combatElapsed>.08;
  const progress=e.combatElapsed/Math.max(.001,e.combatElapsed+e.combatTimer);return progress>=.30&&progress<=.78;
 }
 function enemyGroundStep(e,dt){
@@ -1233,7 +1238,7 @@ function updateRock(e,dt,dx,dy){
   if(e.combatTimer<=0){enemyMode(e,'roll',.45);e.state='run';}
  }else if(e.combatMode==='roll'){
   e.state='run';e.vx=e.attackDir*92;enemyGroundStep(e,dt);
-  if(!e.strikeDone&&e.combatElapsed>.08&&overlap(playerDamageBox(player),enemyStrikeBox(e))){e.strikeDone=true;player.hurt(1,e.x);}
+  if(enemyStrikeActive(e)&&overlap(playerDamageBox(player),enemyStrikeBox(e))){e.strikeDone=true;player.hurt(1,e.x);}
   if(e.combatTimer<=0)enemyMode(e,'recover',.8);
  }
 }
@@ -1309,7 +1314,7 @@ function clearRadioThreats(b){
 function damageRadio(b){
  if(!b.vulnerable||b.mode!=='recover'||b.invuln>0)return;
  b.hp--;b.invuln=.68;quake(8);audio.fx('hit');spawnParticles(b.x+50,b.y+40,'#ffda73',16,130);
- if(b.hp<=0){b.hp=0;b.alive=false;b.deadClock=2.6;radioMode(b,'defeated',2.6);clearRadioThreats(b);audio.fx('victory');showTip('¡RADIOLOCO APAGADO! · VE A LA SALIDA',3);return;}
+ if(b.hp<=0){b.hp=0;b.alive=false;b.deathDuration=defeatDuration(b);b.deadClock=b.deathDuration;radioMode(b,'defeated',2.6);clearRadioThreats(b);audio.fx('victory');showTip('¡RADIOLOCO APAGADO! · VE A LA SALIDA',3);return;}
  const phase=Math.min(3,1+Math.floor((b.maxHp-b.hp)/4));
  if(phase!==b.phase){b.phase=phase;b.attackIndex=0;clearRadioThreats(b);radioMode(b,'phase',1.25);showTip('¡FASE '+phase+' · '+(phase===2?'INTERFERENCIA TOTAL':'SOBRECARGA FINAL')+'!',2);}
 }
@@ -1368,7 +1373,7 @@ function radioVisualState(b){
  if(b.mode==='execute')return RADIO_CLIPS[b.attackName]||'sound_wave';
  if(b.mode==='recover')return b.invuln>.42?'hurt':'vulnerable';return 'idle';
 }
-function updateBoss(dt){const b=level.boss;if(!b)return;if(b.type==='radioloco'){updateRadio(b,dt);return;}if(!b.alive){b.deadClock-=dt;return}
+function updateBoss(dt){const b=level.boss;if(!b)return;if(b.type==='radioloco'){updateRadio(b,dt);return;}if(!b.alive){b.deadClock=Math.max(0,b.deadClock-dt);return}
  b.clock+=dt;b.actionFx=Math.max(0,(b.actionFx||0)-dt);b.phaseFx=Math.max(0,(b.phaseFx||0)-dt);b.invuln=Math.max(0,b.invuln-dt);b.gravityTimer=Math.max(0,(b.gravityTimer||0)-dt);b.autoTimer=Math.max(0,(b.autoTimer||0)-dt);
  let d=player.x-b.x;
  const bossCenter=b.x+b.w*.5;
@@ -1850,13 +1855,10 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  drawActor(n,n.type,state,n.facing<0,.98,n.walk||0);
  if(Math.abs(player.x-n.x)<84&&scene===SCENE.PLAY){ctx.fillStyle='#fff1c1';ctx.fillRect(n.x+n.w*.5-14,n.y-29,28,23);ctx.fillStyle='#19374c';ctx.font='bold 16px monospace';ctx.fillText('E',n.x+n.w*.5-5,n.y-12)}}
  for(let e of level.enemies){if(e.x<cam.x-120||e.x>cam.x+W+120)continue;if(!e.alive&&e.deadClock<=0)continue;
- let state=e.aquatic?(!e.alive?'water_death':e.invuln>0?'water_hurt':e.warn>0?'water_warn':e.state.startsWith('water_')?e.state:'water_idle'):e.alive?(e.invuln>0?'hurt':e.warn>0?'warn':e.type==='mono'&&e.stealCooldown>3?'steal':e.type==='mono'&&e.flee>0?'flee':e.state):'death';
- if(e.type==='monogigante'&&e.combatMode==='attack'&&e.combatAttack==='throw')state='throw';
- if(e.combatMode==='recover'&&MOUNTAIN_V8[e.type]?.animations.recover)state='recover';
- if(e.type==='abeja'&&state==='attack')state='dive';if(e.type==='planta'&&state==='attack')state='stretch';
- let alpha=e.alive?1:Math.min(1,e.deadClock/.2);drawActor(e,e.type,state,enemyFacing(e)<0,alpha);
- if(e.warn>0){ctx.fillStyle='#fff0b9';ctx.fillRect(e.x+e.w/2-8,e.y-23,17,19);ctx.fillStyle='#cf5551';ctx.font='bold 18px monospace';ctx.fillText('!',e.x+e.w/2-4,e.y-7)}
- if(e.combatAttack&&e.warn>0&&['monogigante','abejagigante','roca'].includes(e.type)){
+ const state=enemyRenderState(e);
+ let alpha=e.alive?1:Math.min(1,e.deadClock/.16);drawActor(e,e.type,state,enemyFacing(e)<0,alpha);
+ if(e.alive&&e.warn>0){ctx.fillStyle='#fff0b9';ctx.fillRect(e.x+e.w/2-8,e.y-23,17,19);ctx.fillStyle='#cf5551';ctx.font='bold 18px monospace';ctx.fillText('!',e.x+e.w/2-4,e.y-7)}
+ if(e.alive&&e.combatAttack&&e.warn>0&&['monogigante','abejagigante','roca'].includes(e.type)){
   const z=e.combatAttack==='drop'?{x:e.x,y:e.y+e.h,w:e.w,h:Math.max(1,(getSurface(level,e.x+e.w/2)||e.y+150)-e.y-e.h)}:enemyStrikeBox(e);
   ctx.fillStyle='rgba(255,191,89,.18)';ctx.fillRect(z.x,z.y,z.w,z.h);ctx.strokeStyle='#f7bd6a';ctx.strokeRect(z.x,z.y,z.w,z.h);
  }
@@ -1867,7 +1869,7 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(b.alive&&b.type==='gallinagigante'&&b.actionFx>0&&['jump','attack'].includes(state)&&b.leap<=0)state='land';
  if(b.type==='radioloco'&&radioImage){
   const radioState=radioVisualState(b),visual=completeVisual(b,b.type,radioState,b.elapsed||0);
-  if(!visual||!drawCompleteR12(ctx,b.type,visual.state,b.x+b.w*.5,b.y+b.h,b.dir<0,VISUAL_METRICS[b.type]?.scale||1,alpha,visual.clock,visual.progress))drawRadioActor(ctx,radioState,b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.elapsed||0,b.phase);
+  if(!visual||!drawCompleteR12(ctx,b.type,visual.state,b.x+b.w*.5,b.y+b.h,b.dir<0,VISUAL_METRICS[b.type]?.scale||1,alpha,visual.clock,visual.progress))drawRadioActor(ctx,radioState,b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.alive?b.elapsed||0:Math.max(0,(b.elapsed||0)-(radioState==='shutdown'?1.3:0)),b.phase);
   drawRadioWarnings(b);
  }else drawActor(b,b.type,state,b.dir<0,alpha);
  if(b.warning>0&&b.type!=='radioloco'){
@@ -2016,7 +2018,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 window.addEventListener('visibilitychange',()=>{last=null;acc=0;previousCamera=null;clearInputs();});
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
+window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
  if(!level)throw Error('Load a world first');
  iterations=clamp(Math.floor(iterations),20,180);
  // Diagnostic only: compare old and cached drawing at identical camera coordinates.

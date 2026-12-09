@@ -5,6 +5,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { buildActorRigsV8 } from './build_actor_rigs_v8.mjs';
 import {createHash} from 'node:crypto';
+import {defeatArt} from '../assets/r2/defeat-art.mjs';
 const R=(x,y,w,h,c)=>'<rect x="'+Math.round(x)+'" y="'+Math.round(y)+'" width="'+Math.max(1,Math.round(w))+'" height="'+Math.max(1,Math.round(h))+'" fill="'+c+'"/>';
 const P=(v,c)=>'<polygon points="'+v.map(([x,y])=>Math.round(x)+','+Math.round(y)).join(' ')+'" fill="'+c+'"/>';
 const dark='#202631';
@@ -85,8 +86,8 @@ function radio(s,t,phase){
  for(const x of [41,75]){v+=block(x,y+25,17,23,'#2d3744','#6e8390','#171f2c');for(let j=0;j<4;j++)v+=R(x+4,y+29+j*4,9,2,dead?'#394652':phaseColor);}
  v+=block(59,y+25,14,19,'#383c45','#73828a','#222b36')+R(62,y+28,3,5,dead?'#56616a':'#fff2b7')+R(68,y+28,3,5,dead?'#56616a':'#fff2b7')+R(63,y+38,8,s==='laugh'?4+3*pulse:3,'#151c29');
  v+=R(40,y+51,46,2,phaseColor);
- if(phase>=2)v+=P([[89,y+7],[83,y+18],[91,y+23],[84,y+37],[88,y+23],[80,y+19]],'#23313f');
- if(phase===3)v+=P([[36,y+16],[46,y+21],[41,y+31],[50,y+37],[41,y+34],[39,y+27]],'#19242e')+R(51,y+49,10,3,'#f88a4b');
+ if(phase>=2)v+=block(27,y+17,9,18,'#596d80','#c1aaff','#283745')+block(94,y+17,9,18,'#596d80','#c1aaff','#283745')+P([[89,y+7],[83,y+18],[91,y+23],[84,y+37],[88,y+23],[80,y+19]],'#23313f');
+ if(phase===3)v+=P([[34,y+3],[26,y-3],[26,y+15],[34,y+20]],'#a75443')+P([[96,y+3],[104,y-3],[104,y+15],[96,y+20]],'#a75443')+R(28,y+2,4,8,'#f2b174')+R(98,y+2,4,8,'#f2b174')+P([[36,y+16],[46,y+21],[41,y+31],[50,y+37],[41,y+34],[39,y+27]],'#19242e')+R(51,y+49,10,3,'#f88a4b');
  if(dead)v+=R(44,y+9,42,8,'#283744');return v;
 }
 const configs={
@@ -103,12 +104,12 @@ export async function buildMountainV8(root,output){
   for(let phase=1;phase<=phases;phase++){
    const cells=[];let idx=0;
    for(const state of c.states){
-    const count=state==='death'||state==='phase_transition'?16:attackState(state)?12:8;
-    const fps=attackState(state)?20:state==='warn'?16:12,loop=['idle','run','move','laugh','talk'].includes(state);
+    const count=state==='death'||state==='shutdown'?20:state==='phase_transition'?16:state==='run'||state==='move'?12:attackState(state)?12:8;
+    const fps=state==='death'||state==='shutdown'?20/(name==='radioloco'?1.3:1.35):attackState(state)?20:state==='warn'?16:12,loop=['idle','run','move','laugh','talk'].includes(state);
     if(phase===1)clips[state]={start:idx,count,fps,loop,duration:count/fps};
     for(let i=0;i<count;i++,idx++){
      const t=loop?i/count:i/(count-1);
-     cells.push('<g transform="translate('+(idx%columns*w)+' '+(Math.floor(idx/columns)*h+28)+')">'+(name==='radioloco'?radio(state,t,phase):c.draw(state,t,i,count))+'</g>');
+     cells.push('<g transform="translate('+(idx%columns*w)+' '+(Math.floor(idx/columns)*h+28)+')">'+defeatArt(name,state,t,name==='radioloco'?radio(state,t,phase):c.draw(state,t,i,count))+'</g>');
     }
    }
    // radio uses phase as fourth argument in its drawing routine.
