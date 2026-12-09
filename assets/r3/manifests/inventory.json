@@ -1,0 +1,582 @@
+{
+  "version": "R3.0",
+  "scope": "native manifest + river + caiman; other backgrounds/tiles/cinematics must be inventoried separately",
+  "entries": [
+    {
+      "name": "pipo",
+      "category": "actor",
+      "states": [
+        "idle",
+        "blink",
+        "walk",
+        "run",
+        "jump_start",
+        "jump_loop",
+        "fall",
+        "land",
+        "attack_chancla",
+        "throw_chancla",
+        "hurt",
+        "knockback",
+        "death",
+        "interact",
+        "talk",
+        "crouch",
+        "slide",
+        "celebrate",
+        "scared",
+        "frozen",
+        "run_rice",
+        "climb",
+        "swim_enter",
+        "swim_idle",
+        "swim_forward",
+        "swim_fast",
+        "swim_up",
+        "swim_down",
+        "swim_surface",
+        "swim_turn",
+        "swim_exit",
+        "swim_jump",
+        "swim_attack",
+        "swim_hurt",
+        "swim_death"
+      ],
+      "status": "candidate PNG, structural validation only"
+    },
+    {
+      "name": "gallina",
+      "category": "actor",
+      "states": [
+        "idle",
+        "walk",
+        "run",
+        "warn",
+        "attack",
+        "flee",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "perro",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "accelerate",
+        "jump",
+        "attack",
+        "crash",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "cangrejo",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "hide",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "motorista",
+      "category": "actor",
+      "states": [
+        "idle",
+        "accelerate",
+        "run",
+        "attack",
+        "brake",
+        "crash",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "mono",
+      "category": "actor",
+      "states": [
+        "idle",
+        "walk",
+        "run",
+        "jump",
+        "steal",
+        "flee",
+        "hurt",
+        "drop",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "iguana",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "tail",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "serpiente",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "warn",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "abeja",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "dive",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "planta",
+      "category": "actor",
+      "states": [
+        "idle",
+        "stretch",
+        "run",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "cocodrilo",
+      "category": "actor",
+      "states": [
+        "idle",
+        "breathe",
+        "awaken",
+        "run",
+        "attack",
+        "hurt",
+        "death",
+        "water_idle",
+        "water_patrol",
+        "water_swim",
+        "water_turn",
+        "water_submerge",
+        "water_emerge",
+        "water_detect",
+        "water_warn",
+        "water_charge",
+        "water_bite",
+        "water_recover",
+        "water_hurt",
+        "water_death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "roca",
+      "category": "actor",
+      "states": [
+        "idle",
+        "warn",
+        "run",
+        "attack",
+        "death",
+        "hurt"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "monogigante",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "ground_slam",
+        "jump",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "abejagigante",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "warn",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "lata",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "attack",
+        "fall",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "botella",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "jump",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "gato",
+      "category": "actor",
+      "states": [
+        "idle",
+        "awaken",
+        "look",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "gallinagigante",
+      "category": "actor",
+      "states": [
+        "idle",
+        "run",
+        "warn",
+        "attack",
+        "jump",
+        "land",
+        "eggs",
+        "hurt",
+        "phase",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "radioloco",
+      "category": "actor",
+      "states": [
+        "idle",
+        "laugh",
+        "talk",
+        "bananas",
+        "summon",
+        "gravity",
+        "vanish",
+        "sound",
+        "autorun",
+        "warn",
+        "attack",
+        "hurt",
+        "phase",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "mama",
+      "category": "actor",
+      "states": [
+        "idle",
+        "breathe",
+        "talk",
+        "point",
+        "call_out",
+        "arms_crossed",
+        "scold",
+        "surprised",
+        "frozen"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "dueno",
+      "category": "actor",
+      "states": [
+        "idle",
+        "restock",
+        "run",
+        "slip",
+        "talk",
+        "interact",
+        "panic",
+        "recover"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "pescador",
+      "category": "actor",
+      "states": [
+        "idle",
+        "cast",
+        "line_tension",
+        "reel",
+        "talk",
+        "interact",
+        "shrug",
+        "laugh"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "vendedor",
+      "category": "actor",
+      "states": [
+        "idle",
+        "walk",
+        "talk",
+        "scared",
+        "run",
+        "flee"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "vecino",
+      "category": "actor",
+      "states": [
+        "idle",
+        "walk",
+        "talk",
+        "scared",
+        "run",
+        "celebrate"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "coin",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "specialcoin",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "cafe",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "platano",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "chancla",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "key",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "cd",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "empanada",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "checkpoint",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "egg",
+      "category": "object/effect",
+      "states": [
+        "idle",
+        "fall",
+        "death"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "banana_projectile",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "soundwave",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "heart",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "dust",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "spark",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "feather",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "splash",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "leaf_fx",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "confetti",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "explosion",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "water_animation",
+      "category": "object/effect",
+      "states": [
+        "idle"
+      ],
+      "status": "pending"
+    },
+    {
+      "name": "caiman",
+      "category": "actor",
+      "states": [
+        "idle",
+        "breathe",
+        "walk",
+        "run",
+        "turn",
+        "detect",
+        "crouch",
+        "warn",
+        "charge",
+        "bite",
+        "tail_attack",
+        "recover",
+        "hurt",
+        "knockback",
+        "death"
+      ],
+      "status": "pending"
+    }
+  ]
+}
