@@ -1016,7 +1016,7 @@ class Pipo {
   const dir=this.attackDir||this.dir;const px=this.x+24+dir*24,py=this.y+22;
   spawnParticles(px,py,'#ffe3ac',5,75);
   if(this.attackMode==='throw_chancla'){
-   projectiles.push({type:'chancla',own:'player',x:px,y:py,vx:dir*390,vy:-100,life:1.5,returns:false,bounce:0,hit:new Set(),w:23,h:23,clock:0});return;
+   projectiles.push({type:'chancla',own:'player',x:px-11.5,y:py,vx:dir*390,vy:-100,life:1.5,returns:false,bounce:0,hit:new Set(),w:23,h:23,clock:0});return;
   }
   const hit=playerAttackBox(this);
   for(const e of level.enemies)if(e.alive&&overlap(hit,enemyBody(e)))damageEnemy(e,1);
@@ -1083,9 +1083,9 @@ class Pipo {
   if(this.y>level.info.height+75||level.water.some(a=>!a.swimmable&&overlap(this.box(),a))){this.fall();return}
   this.setSwimming(this.swimExit>0?null:swimmingWater(this));
   if(this.swimming){this.grounded=false;this.on=null;}
-  if(this.hitTime<=0)for(const e of level.enemies){if(!e.alive||e.aquatic||e.terrestrial||e.warn>0)continue;
+  if(this.hitTime<=0)for(const e of level.enemies){if(!e.alive||e.aquatic||e.terrestrial||(e.type==='roca'&&e.warn>0))continue;
    if(stompCrosses(this,e,oldBottom)){damageEnemy(e,1);this.vy=-260;this.grounded=false;this.on=null;audio.fx('bounce');break;}
-   if(overlap(playerDamageBox(this),enemyBody(e))&&!ENEMY_COMBAT[e.type]&&e.type!=='roca')this.hurt(1,e.x);
+   if(overlap(playerDamageBox(this),enemyBody(e))&&!(e.warn>0)&&!ENEMY_COMBAT[e.type]&&e.type!=='roca')this.hurt(1,e.x);
   }
   // Boss damage is resolved in its own attack window, never as passive contact.
  }
