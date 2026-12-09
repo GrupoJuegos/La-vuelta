@@ -36,7 +36,7 @@ try{
  observe(page);await menu(page);
  assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Preview.enabled),true,'R4 default without query');
  assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Roster.loaded),true,'R4 roster loaded by default');
- const rosterQA=await page.evaluate(()=>{const g=window.__PIPO_DEBUG,c=document.createElement('canvas');c.width=280;c.height=240;const cx=c.getContext('2d'),bad=[];let samples=0;for(const [name,a] of Object.entries(g.r4Roster.actors))for(const state of Object.keys(a.animations))for(const flip of [false,true]){const ok=g.renderR4ActorSample(c,name,state,.3,flip,2),d=cx.getImageData(0,0,c.width,c.height).data;let n=0;for(let j=3;j<d.length;j+=4)if(d[j])n++;samples++;if(!ok||n<10)bad.push(name+'/'+state);}return {actors:Object.keys(g.r4Roster.actors).length,samples,bad};});assert.equal(rosterQA.actors,24);assert.deepEqual(rosterQA.bad,[]);assert((await page.evaluate(()=>window.__PIPO_DEBUG.r4Roster.smoothCells))>0,'restored enemy cells rendered through pixel filter');report.r4Roster=rosterQA;
+ const rosterQA=await page.evaluate(()=>{const g=window.__PIPO_DEBUG,c=document.createElement('canvas');c.width=280;c.height=240;const cx=c.getContext('2d'),bad=[];let samples=0;for(const [name,a] of Object.entries(g.r4Roster.actors))for(const state of Object.keys(a.animations))for(const flip of [false,true]){const ok=g.renderR4ActorSample(c,name,state,.3,flip,2),d=cx.getImageData(0,0,c.width,c.height).data;let n=0;for(let j=3;j<d.length;j+=4)if(d[j])n++;samples++;if(!ok||n<10)bad.push(name+'/'+state);}return {actors:Object.keys(g.r4Roster.actors).length,samples,bad};});assert.equal(rosterQA.actors,24);assert.deepEqual(rosterQA.bad,[]);assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Roster.smoothCells),138,'every enemy source cell preprocessed');assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Roster.smoothActors.length),18);assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.hitboxesVisible),false);report.r4Roster=rosterQA;
  const r4=await browser.newPage({viewport:{width:1280,height:800}});observe(r4);
  await r4.goto(url,{waitUntil:'load'});
  await r4.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu'&&window.__PIPO_DEBUG.r4Preview.loaded,{timeout:30000});
@@ -58,6 +58,7 @@ await r4.screenshot({path:path.join(qa,'r41-pipo-jump.png')});
 await r4.keyboard.press('KeyZ');await r4.waitForFunction(()=>window.__PIPO_DEBUG.r4Preview.state==='attack_chancla');
 await r4.screenshot({path:path.join(qa,'r41-pipo-attack.png')});await r4.close();
 const legacy=await browser.newPage();await legacy.goto(url+'/?art=v8',{waitUntil:'load'});await legacy.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu');assert.equal(await legacy.evaluate(()=>window.__PIPO_DEBUG.r4Preview.enabled),false);await legacy.close();
+ const debugUrl=await browser.newPage();await debugUrl.goto(url+'/?hitboxes=1',{waitUntil:'load'});await debugUrl.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu');assert.equal(await debugUrl.evaluate(()=>window.__PIPO_DEBUG.hitboxesVisible),false,'URL cannot show hitboxes');await debugUrl.close();
  await page.screenshot({path:path.join(qa,'01-menu.png')});
  await page.locator('[data-do=play]').first().click();
  await page.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));

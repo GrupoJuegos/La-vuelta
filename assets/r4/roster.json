@@ -1,7 +1,7 @@
 {
-  "version": "R4.6",
+  "version": "R4.7",
   "default": true,
-  "description": "Original R4.2 enemy artwork and R4.4 land caiman; only the 17 restored enemies receive a conservative 2x pixel-edge filter. R4.5 combat logic retained.",
+  "description": "Original R4 enemy designs, cached 4x selective pixel-edge polish, no attack rectangles in normal gameplay.",
   "pages": [
     {
       "file": "assets/r4/actors-0.png",
@@ -1957,7 +1957,8 @@
           "loop": false
         }
       },
-      "source": "R4.4 original raster pixel art: separate jaw/tail and articulated feet"
+      "source": "R4.4 original raster pixel art: separate jaw/tail and articulated feet",
+      "smoothEdges": true
     },
     "roca": {
       "page": 2,

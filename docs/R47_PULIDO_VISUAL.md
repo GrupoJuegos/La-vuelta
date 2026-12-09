@@ -1,0 +1,5 @@
+# R4.7 — pulido de enemigos y eliminación de recuadros
+
+Se conservan los diseños PNG originales de R4.6, incluido el caimán R4.4. Se aplica Scale2x y un segundo paso selectivo 2x (4x total), con mezcla local del 14 % solo entre tonos próximos, y esquinas exteriores ligeramente suavizadas sin extender la huella alfa. Se preparan y cachean 138 celdas de 18 enemigos/jefes una vez al cargar el atlas; las dimensiones en el mundo y anclajes no cambian. Pipo y NPC no se filtran. No es redibujo de los sprites.
+
+Se eliminan los marcos de ataque activos y de aviso en enemigos, gallina gigante y Radio Loco, el rectángulo de daño del jefe y el marco decorativo del checkpoint. Se conservan avisos de exclamación, texto, flechas/segmentos abiertos de peligro y efectos de peligros activos. El parámetro hitboxes=1 ya no activa el diagnóstico; solo la función interna setHitboxes lo habilita explícitamente. No se cambia la lógica de IA, daño, temporizadores ni cajas internas. El caimán conserva su selección especial de poses. QA añade cobertura de todas las celdas, opt-in de diagnóstico y conservación de silueta. Pendiente revisión visual en navegador.
