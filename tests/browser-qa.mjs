@@ -35,6 +35,8 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  observe(page);await menu(page);
  assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Preview.enabled),true,'R4 default without query');
+ assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Roster.loaded),true,'R4 roster loaded by default');
+ const rosterQA=await page.evaluate(()=>{const g=window.__PIPO_DEBUG,c=document.createElement('canvas');c.width=280;c.height=240;const cx=c.getContext('2d'),bad=[];let samples=0;for(const [name,a] of Object.entries(g.r4Roster.actors))for(const state of Object.keys(a.animations))for(const flip of [false,true]){const ok=g.renderR4ActorSample(c,name,state,.3,flip,2),d=cx.getImageData(0,0,c.width,c.height).data;let n=0;for(let j=3;j<d.length;j+=4)if(d[j])n++;samples++;if(!ok||n<10)bad.push(name+'/'+state);}return {actors:Object.keys(g.r4Roster.actors).length,samples,bad};});assert.equal(rosterQA.actors,24);assert.deepEqual(rosterQA.bad,[]);report.r4Roster=rosterQA;
  const r4=await browser.newPage({viewport:{width:1280,height:800}});observe(r4);
  await r4.goto(url,{waitUntil:'load'});
  await r4.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu'&&window.__PIPO_DEBUG.r4Preview.loaded,{timeout:30000});
@@ -60,6 +62,7 @@ const legacy=await browser.newPage();await legacy.goto(url+'/?art=v8',{waitUntil
  await page.locator('[data-do=play]').first().click();
  await page.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));
  await dismissDialogue(page);assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.scene),'play');
+ await page.waitForFunction(()=>Object.keys(window.__PIPO_DEBUG.r4Roster.hits).length>0);await page.screenshot({path:path.join(qa,'r42-roster-gameplay.png')});
  const start=await page.evaluate(()=>window.__PIPO_DEBUG.player.x);
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(400);await page.keyboard.up('ArrowRight');
  assert((await page.evaluate(()=>window.__PIPO_DEBUG.player.x))>start+15,'real keyboard moves Pipo');

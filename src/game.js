@@ -42,6 +42,38 @@ function drawR4Pipo(entity,state,center,bottom,flip,alpha){
  if(!paintR4Pipo(ctx,state,center,bottom,flip,alpha,elapsed))return false;
  r4PreviewHits++;r4PreviewState=state;return true;
 }
+// R4.2 roster: candidate PNGs from the same artwork as Pipo. No physics mutation.
+let r4Roster=null,r4RosterImages=null,r4RosterError=null;
+const r4ActorHits=Object.create(null),r4ActorFallbacks=new Set();
+const r4RosterLoad=r4PreviewEnabled?fetch('assets/r4/roster.json').then(r=>{if(!r.ok)throw Error('R4 roster');return r.json()}).then(async m=>{
+ const images=await Promise.all(m.pages.map(p=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>im.naturalWidth===p.width&&im.naturalHeight===p.height?resolve(im):reject(Error('R4 dimensiones '+p.file));im.onerror=()=>reject(Error('R4 recurso '+p.file));im.src=p.file})));
+ if(Object.keys(m.actors).length!==24)throw Error('R4 roster incomplete');
+ r4Roster=m;r4RosterImages=images;return true;
+}).catch(e=>{r4RosterError=String(e.message||e);return false}):Promise.resolve(false);
+function r4ActorFrame(name,state,clock,phase=1,progress=null){
+ const actor=r4Roster?.actors[name];if(!actor)return null;
+ const isRadio=name==='radioloco';
+ const key=isRadio&&state!=='death'&&state!=='shutdown'?'phase_'+Math.max(1,Math.min(3,Math.floor(phase)||1)):state;
+ const clip=actor.animations[key]||actor.animations.idle;
+ if(!actor.animations[key])r4ActorFallbacks.add(name+'/'+state);
+ const n=clip.frames.length,t=Math.max(0,Number.isFinite(clock)?clock:0),f=progress!==null?Math.min(n-1,Math.max(0,Math.floor(progress*n))):clip.loop?Math.floor(t*clip.fps)%n:Math.min(n-1,Math.floor(t*clip.fps));
+ return {actor,index:clip.frames[f],clip};
+}
+function paintR4Actor(context,name,state,center,bottom,flip,alpha,clock,phase=1,progress=null,size=null){
+ if(!r4PreviewEnabled||!r4RosterImages)return false;
+ const sample=r4ActorFrame(name,state,clock,phase,progress);if(!sample)return false;
+ const {actor,index}=sample,p=r4Roster.pages[actor.page],s=size??actor.size,k=s/p.cell;
+ context.save();context.imageSmoothingEnabled=false;context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));if(flip)context.scale(-1,1);
+ context.drawImage(r4RosterImages[actor.page],index%p.columns*p.cell,Math.floor(index/p.columns)*p.cell,p.cell,p.cell,-s/2,-(p.cell-2)*k,s,s);
+ context.restore();return true;
+}
+function drawR4Actor(entity,name,state,center,bottom,flip,alpha){
+ if(!r4Roster?.actors[name])return false;
+ const elapsed=entity.alive===false?deathPlayback(entity,name,state):animationTime(entity,name,state);
+ const progress=entity.alive!==false&&['attack','roll'].includes(entity.combatMode)?(entity.combatElapsed||0)/Math.max(.001,(entity.combatElapsed||0)+(entity.combatTimer||0)):null;
+ if(!paintR4Actor(ctx,name,state,center,bottom,flip,alpha,elapsed,entity.phase||1,progress))return false;
+ r4ActorHits[name]=(r4ActorHits[name]||0)+1;return true;
+}
 const ui={overlay:$('#overlay'),panel:$('#panel-content'),hud:$('#hud'),hearts:$('#hearts'),coins:$('#coins'),name:$('#world-name'),power:$('#power'),boss:$('#boss-bar'),bossFill:$('#boss-fill'),bossLabel:$('#boss-label'),dialogue:$('#dialogue'),speaker:$('#speaker'),text:$('#dialogue-text'),portrait:$('#portrait'),tip:$('#tip'),touch:$('#touch')};
 const WORLD_INFO=[
  {name:'EL PUEBLO ALBOROTADO',short:'EL PUEBLO',tag:'El barrio se volvió loco',width:4350,height:540,bg:'#8bd6de',floor:460,music:0},
@@ -705,7 +737,7 @@ async function launchLevel(index){
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest={...mf,caiman:{frameWidth:62,frameHeight:32,animations:CAIMAN_ART.animations}};
  if(window.PIPO_R12?.enabled)await window.PIPO_R12.prepare(['pipo','gallina'],0);
- await Promise.all([r4Load,loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMountainV8('pipo'),loadMountainV8('gallina'),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
+ await Promise.all([r4Load,r4RosterLoad,loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMountainV8('pipo'),loadMountainV8('gallina'),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
 }
 const ANIM_ALIASES={swim_idle:['jump_loop'],swim_move:['jump_loop'],swim_up:['jump_start'],swim_down:['fall'],warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
 function resolveAnimation(name,state){
@@ -898,6 +930,7 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
   ctx.save();ctx.fillStyle='rgba(9,16,25,.28)';ctx.fillRect(Math.round(center-entity.w*.32),Math.round(bottom-2),Math.round(entity.w*.64),3);ctx.restore();
  }
  if(name==='pipo'&&drawR4Pipo(entity,state,center,bottom,flip,alpha))return;
+ if(name!=='pipo'&&drawR4Actor(entity,name,state,center,bottom,flip,alpha))return;
  if(window.PIPO_R12?.completeEnabled){
   const elapsed=entity.alive===false?deathPlayback(entity,name,state):animationTime(entity,name,state),visual=completeVisual(entity,name,state,elapsed);
   if(visual&&drawCompleteR12(ctx,name,visual.state,center,bottom,flip,scale,alpha,visual.clock,visual.progress))return;
@@ -1528,6 +1561,8 @@ function paintPortrait(character,state,cv,clock=0){
  if(!cv)return;
  const pc=cv.getContext('2d');if(!pc)return;pc.imageSmoothingEnabled=false;pc.clearRect(0,0,64,64);
  const meta=manifest[character],im=sprites[character];if(!meta)return;
+ if(character==='pipo'&&paintR4Pipo(pc,state,32,62,false,1,clock,60))return;
+ if(paintR4Actor(pc,character,state,32,62,false,1,clock,1,null,60))return;
  if(window.PIPO_R12?.actor(pc,character,state,32,62,false,1,clock,VISUAL_METRICS[character],meta,Math.min(VISUAL_METRICS[character]?.scale||1,60/meta.frameHeight)))return;
  if(character==='pipo'&&drawPipoAuthored(pc,state,32,62,false,(VISUAL_METRICS.pipo?.scale||1)*.83,1,clock))return;
  if(drawNPCAuthored(pc,character,state,32,62,false,VISUAL_METRICS[character]?.scale||1,1,clock,true))return;
@@ -1904,7 +1939,8 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(b.alive&&b.type==='gallinagigante'&&b.actionFx>0&&['jump','attack'].includes(state)&&b.leap<=0)state='land';
  if(b.type==='radioloco'&&radioImage){
   const radioState=radioVisualState(b),visual=completeVisual(b,b.type,radioState,b.elapsed||0);
-  if(!visual||!drawCompleteR12(ctx,b.type,visual.state,b.x+b.w*.5,b.y+b.h,b.dir<0,VISUAL_METRICS[b.type]?.scale||1,alpha,visual.clock,visual.progress))drawRadioActor(ctx,radioState,b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.alive?b.elapsed||0:Math.max(0,(b.elapsed||0)-(radioState==='shutdown'?1.3:0)),b.phase);
+  if(paintR4Actor(ctx,b.type,radioState,b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.elapsed||0,b.phase)){r4ActorHits[b.type]=(r4ActorHits[b.type]||0)+1;}
+  else if(!visual||!drawCompleteR12(ctx,b.type,visual.state,b.x+b.w*.5,b.y+b.h,b.dir<0,VISUAL_METRICS[b.type]?.scale||1,alpha,visual.clock,visual.progress))drawRadioActor(ctx,radioState,b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.alive?b.elapsed||0:Math.max(0,(b.elapsed||0)-(radioState==='shutdown'?1.3:0)),b.phase);
   drawRadioWarnings(b);
  }else drawActor(b,b.type,state,b.dir<0,alpha);
  if(b.warning>0&&b.type!=='radioloco'){
@@ -2008,7 +2044,7 @@ function drawEndingCutscene(){
  cv.fillStyle='#769f8b';cv.fillRect(0,88,520,16);
  cv.fillStyle='#72564b';cv.fillRect(0,103,520,22);
  const mom=sprites.mama,mm=manifest.mama,boy=sprites.pipo,pm=manifest.pipo;
- if(!drawMountainV8(cv,'mama','scold',90,103,false,1,frameClock-endingStarted)&&!drawNPCAuthored(cv,'mama','scold',90,103,false,VISUAL_METRICS.mama.scale*1.25,1,frameClock-endingStarted)&&mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;const r=nativeRatio('mama');cv.drawImage(mom,i*mm.frameWidth*r,a.row*mm.frameHeight*r,mm.frameWidth*r,mm.frameHeight*r,63,28,55,75);}
+ if(!paintR4Actor(cv,'mama','scold',90,103,false,1,frameClock-endingStarted,1,null,74)&&!drawMountainV8(cv,'mama','scold',90,103,false,1,frameClock-endingStarted)&&!drawNPCAuthored(cv,'mama','scold',90,103,false,VISUAL_METRICS.mama.scale*1.25,1,frameClock-endingStarted)&&mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;const r=nativeRatio('mama');cv.drawImage(mom,i*mm.frameWidth*r,a.row*mm.frameHeight*r,mm.frameWidth*r,mm.frameHeight*r,63,28,55,75);}
  const endX=160+(Math.max(0,frameClock-endingStarted)*162)%430;
  if(paintR4Pipo(cv,'run_rice',endX+33,103,false,1,frameClock-endingStarted,66)||drawMountainV8(cv,'pipo','run_rice',endX+33,103,false,1,frameClock-endingStarted)||drawPipoAuthored(cv,'run_rice',endX+33,103,false,1.4,1,frameClock-endingStarted))return;
  if(boy&&pm){let a=pm.animations.run_rice||pm.animations.run;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;let x=160+(Math.max(0,frameClock-endingStarted)*162)%430;const r=nativeRatio('pipo');cv.drawImage(boy,i*pm.frameWidth*r,a.row*pm.frameHeight*r,pm.frameWidth*r,pm.frameHeight*r,x,32,67,71);}
@@ -2031,7 +2067,7 @@ function drawDebugGeometry(){
  ctx.restore();
 }
 function render(){ctx.save();ctx.imageSmoothingEnabled=false;
- if(!level){ctx.fillStyle='#90d3e7';ctx.fillRect(0,0,W,H);drawReferenceBackdrop(0);ctx.fillStyle='#14251f';ctx.fillRect(0,463,W,77);ctx.fillStyle='#5a9b51';ctx.fillRect(0,460,W,5);if(!paintR4Pipo(ctx,'run',444,460,false,1,frameClock,65))sprite('pipo','run',420,382,false,VISUAL_METRICS.pipo.scale*1.2,1,frameClock);sprite('gallina','run',650,418,false,VISUAL_METRICS.gallina.scale,1,frameClock);ctx.restore();return}
+ if(!level){ctx.fillStyle='#90d3e7';ctx.fillRect(0,0,W,H);drawReferenceBackdrop(0);ctx.fillStyle='#14251f';ctx.fillRect(0,463,W,77);ctx.fillStyle='#5a9b51';ctx.fillRect(0,460,W,5);if(!paintR4Pipo(ctx,'run',444,460,false,1,frameClock,65))sprite('pipo','run',420,382,false,VISUAL_METRICS.pipo.scale*1.2,1,frameClock);if(!paintR4Actor(ctx,'gallina','run',670,460,false,1,frameClock))sprite('gallina','run',650,418,false,VISUAL_METRICS.gallina.scale,1,frameClock);ctx.restore();return}
  drawBG();drawReferenceBackdrop(level.index);ctx.translate(-Math.floor(cam.x),-Math.floor(cam.y));
  if(screenShake>0&&!save.reduceShake&&!save.accessibility.reducedMotion)ctx.translate((Math.random()-.5)*screenShake,(Math.random()-.5)*screenShake);
  drawRiverWater(false);
@@ -2053,7 +2089,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 window.addEventListener('visibilitychange',()=>{last=null;acc=0;previousCamera=null;clearInputs();});
-window.__PIPO_DEBUG={get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4Images,renderHits:r4PreviewHits,state:r4PreviewState,states:Object.keys(R4_PIPO),missing:[...r4MissingStates],error:r4LoadError}},renderR4Sample(c,state,clock,flip=false){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Pipo(context,state,c.width/2,c.height-20,flip,1,clock);},r4Frame,get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
+window.__PIPO_DEBUG={get r4Roster(){return {loaded:!!r4RosterImages,error:r4RosterError,actors:r4Roster?.actors||{},hits:{...r4ActorHits},fallbacks:[...r4ActorFallbacks]}},renderR4ActorSample(c,name,state,clock,flip=false,phase=1){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Actor(context,name,state,c.width/2,c.height-20,flip,1,clock,phase);},get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4Images,renderHits:r4PreviewHits,state:r4PreviewState,states:Object.keys(R4_PIPO),missing:[...r4MissingStates],error:r4LoadError}},renderR4Sample(c,state,clock,flip=false){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Pipo(context,state,c.width/2,c.height-20,flip,1,clock);},r4Frame,get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
  if(!level)throw Error('Load a world first');
  iterations=clamp(Math.floor(iterations),20,180);
  // Diagnostic only: compare old and cached drawing at identical camera coordinates.

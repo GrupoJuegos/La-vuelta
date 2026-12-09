@@ -31,3 +31,10 @@ const native=JSON.parse(fs.readFileSync('assets/sprites/manifest.json','utf8')),
 for(const state of [...Object.keys(native.pipo.animations),...Object.keys(river.actors.pipo.animations),'brake'])assert(full.animations[state],state+' missing');
 for(const [name,a] of Object.entries(full.animations)){assert(a.frames.length>0&&a.fps>0);assert(a.frames.every(i=>Number.isInteger(i)&&i>=0&&i<full.pages[a.page].count),name+' invalid frame');}
 console.log('PASS R4.1: 46 real source poses; '+Object.keys(full.animations).length+' mapped states; all native and river Pipo states covered. Shared key poses are not fully authored cycles.');
+
+const roster=JSON.parse(fs.readFileSync('assets/r4/roster.json','utf8'));assert.equal(Object.keys(roster.actors).length,24);let total=0;
+for(const p of roster.pages){const png=fs.readFileSync(p.file);assert.equal(createHash('sha1').update('blob '+png.length+'\0').update(png).digest('hex'),p.sha);const d=await sharp(png).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.equal(d.info.width,p.width);assert.equal(d.info.height,p.height);
+ for(let i=0;i<p.count;i++){let visible=0;for(let y=0;y<p.cell;y++)for(let x=0;x<p.cell;x++){const j=((Math.floor(i/p.columns)*p.cell+y)*p.width+i%p.columns*p.cell+x)*4,alpha=d.data[j+3];assert(alpha===0||alpha===255);if(alpha){visible++;assert(x>0&&x<p.cell-1&&y>0&&y<p.cell-1,p.file+' border '+i);}}assert(visible>5,p.file+' empty '+i);total++;}
+}
+const seen=roster.pages.map(()=>new Set());for(const [name,a] of Object.entries(roster.actors)){assert(a.animations.idle&&a.size>0);for(let i=a.start;i<a.start+a.count;i++){assert(!seen[a.page].has(i));seen[a.page].add(i);}for(const c of Object.values(a.animations))assert(c.frames.length&&c.frames.every(i=>i>=a.start&&i<a.start+a.count));}
+assert.equal(total,131);assert.equal(seen.reduce((s,x)=>s+x.size,0),131);console.log('PASS R4.2: 24 actors and 131 real PNG key poses; no blank or clipped cells.');
