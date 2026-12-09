@@ -316,7 +316,18 @@ setTimeout(()=>{
  assert.equal(g.save.checkpoints[4],1500);
  const cpMountain=g.level.checkpoints[0];assert.equal(cpMountain.supportKind,'ground');
  g.setHitboxes(true);assert.equal(g.collisionGeometry.player.w,26);assert.equal(g.collisionGeometry.player.h,38);
- assert.equal(g.collisionGeometry.attack.w,59);g.setHitboxes(false);
+ assert.equal(g.collisionGeometry.attack.w,59);
+ const geom=g.collisionGeometry;assert.equal(geom.playerHurt.w,32,'standing combat width');
+ for(const name of ['gallina','perro','cangrejo','motorista','mono','iguana','serpiente','abeja','planta','cocodrilo','caiman','roca','monogigante','abejagigante','lata','botella','gato','gallinagigante','radioloco']){
+  const a=g.animationPreviewGeometry(name,'idle',0);assert(a.body.w>0&&a.body.h>0,name+' body');
+  assert.equal(a.body.x+a.body.w/2,0,name+' centered combat profile');
+ }
+ const stand=g.animationPreviewGeometry('pipo','idle',0).body,low=g.animationPreviewGeometry('pipo','crouch',0).body,swim=g.animationPreviewGeometry('pipo','swim_forward',0).body;
+ assert(low.h<stand.h&&swim.h<stand.h,'pose-specific hurtboxes');
+ const ar=g.animationPreviewGeometry('pipo','attack_chancla',.23,false).attacks[0],al=g.animationPreviewGeometry('pipo','attack_chancla',.23,true).attacks[0];
+ assert.equal(ar.x+al.x+ar.w,0,'mirrored chancla');assert(ar.active&&al.active);
+ assert.equal(g.animationPreviewGeometry('pipo','throw_chancla',.23).attacks.length,0,'throw has no melee box');
+ g.setHitboxes(false);
  // A missed jump must cancel the pending melee impact.
  g.player.attackFlash=.5;g.player.attackHitDone=false;g.player.y=g.level.info.height+85;
  g.tick(1/60);assert.equal(g.player.attackHitDone,true,'fall cancels old attack');assert.equal(g.player.attackFlash,0);
