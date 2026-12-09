@@ -5,7 +5,8 @@
  const enemiesEnabled=combatEnabled&&(completeEnabled||params.get('enemies')==='r12');
  const specialsEnabled=enemiesEnabled&&(completeEnabled||params.get('specials')==='r12');
  const base='assets/r12/', biomes=['pueblo','colmado','monte','rio','montana'];
- const images=new Map(),timings=new WeakMap(),scales=new Map(),hits={};
+ const timings=new WeakMap(),scales=new Map(),hits={};
+ let images=new Map(),clipReady=new WeakMap(),preparedWorld=null,loading=false;
  let manifest=null, manifestTask=null, errors=[], generation=0;
  const safeStates=new Set(['idle','blink','walk','run','run_rice','start_run','brake','turn','jump_start','jump_loop','fall','land','crouch','slide','climb','interact','talk','listen','look','breathe','call_out','arms_crossed','scold','surprised','frozen','restock','panic','cast','line_tension','reel','shrug','laugh','scared','flee','celebrate','hurt','death','knockback']);
  const pipoCombatStates=new Set(['attack_chancla','throw_chancla']);
@@ -74,8 +75,6 @@
  function completeActor(context,id,state,x,y,flip,alpha,clock,progress,metric,meta,scale){
   if(!metric||!meta)return false;
   const sampled=completeSample(id,state,clock,progress);if(!sampled)return false;
-  const clip=manifest.entities[id].animations[sampled.clip];
-  if(!clip.frames.every(f=>images.has(f.page)))return false;
   return draw(context,id,sampled.clip,x,y,flip,alpha,0,metric.targetVisibleHeight,meta.frameWidth*metric.scale*1.4,scale/metric.scale,sampled.frame);
  }
  const bgLayers=['fondo','medio','cercano'];
@@ -84,15 +83,25 @@
  async function load(file,w,h){const im=new Image();im.src=base+file;await im.decode();if(w&& (im.naturalWidth!==w||im.naturalHeight!==h))throw Error('R1.2 dimensions '+file);return im;}
  async function prepare(names,index){
   if(!enabled)return;
-  const token=++generation;
+  if(!Number.isInteger(index)||index<0||index>=biomes.length)return;
+  const token=++generation,previous=images,localErrors=[];
+  // Publish only one coherent world snapshot. During loading, V8 is the fallback.
+  images=new Map();clipReady=new WeakMap();preparedWorld=null;loading=true;errors=[];
   try{
    const p=await loadManifest(), wanted=new Map();
    for(const id of [...names,...Object.values(fx)]){const e=p.entities[id];if(!e||(id==='radioloco'&&!completeEnabled))continue;for(const [state,a] of Object.entries(e.animations))if(isSafe(id,state)||enemyPreload(id,state)||finalPreload(id,state))for(const f of a.frames){const pg=p.pages[f.page];wanted.set(f.page,pg);}}
    for(const layer of bgLayers)wanted.set('bg:'+layer,{url:'arte/'+biomes[index]+'/'+layer+'.png',width:480,height:270});
    const next=new Map();const jobs=[...wanted];let cursor=0;
-   await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(cursor<jobs.length){const [id,pg]=jobs[cursor++];try{const im=id.startsWith('bg:')?null:images.get(id);next.set(id,im||await load(pg.url,pg.width,pg.height));}catch(e){errors.push(String(e.message||e));}}}));
-   if(token!==generation)return;images.clear();for(const [id,im] of next)images.set(id,im);
-  }catch(e){errors.push(String(e.message||e));}
+   await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(cursor<jobs.length){const [id,pg]=jobs[cursor++];try{const im=id.startsWith('bg:')?null:previous.get(id);next.set(id,im||await load(pg.url,pg.width,pg.height));}catch(e){localErrors.push(String(e.message||e));}}}));
+   if(token!==generation)return;
+   images=next;clipReady=new WeakMap();preparedWorld=index;
+  }catch(e){localErrors.push(String(e.message||e));}
+  finally{if(token===generation){errors=localErrors;loading=false;}}
+ }
+ // Cache eligibility per snapshot: missing pages cannot cause mixed V8/R1.2 animation.
+ function hasClipPages(clip){
+  if(!clipReady.has(clip))clipReady.set(clip,clip.frames.length>0&&clip.frames.every(f=>images.has(f.page)));
+  return clipReady.get(clip);
  }
  function clipTiming(clip){let t=timings.get(clip);if(!t){let total=0;const ends=clip.frames.map(f=>total+=f.durationMs??1000/clip.fps);t={total,ends};timings.set(clip,t);}return t;}
  function frameIndex(clip,ms){const t=clipTiming(clip);ms=Math.max(0,ms);if(clip.loop)ms%=t.total;else ms=Math.min(ms,t.total-0.0001);const i=t.ends.findIndex(v=>ms<v);return i<0?clip.frames.length-1:i;}
@@ -160,14 +169,12 @@
  function enemyActor(context,id,state,mode,progress,x,y,flip,alpha,metric,meta,scale){
   if(!metric||!meta)return false;
   const sampled=enemySample(id,state,mode,progress);if(!sampled)return false;
-  const clip=manifest.entities[id].animations[sampled.clip];
-  if(!clip.frames.every(f=>images.has(f.page)))return false;
   return draw(context,id,sampled.clip,x,y,flip,alpha,0,metric.targetVisibleHeight,meta.frameWidth*metric.scale*1.4,scale/metric.scale,sampled.frame);
  }
  function draw(context,id,state,x,y,flip,alpha,clock,targetHeight,targetWidth,ratio=1,sampledFrame=null){
   if(!enabled||!manifest||(id==='radioloco'&&(!completeEnabled||sampledFrame===null))||!Number.isFinite(clock))return false;
   const e=manifest.entities[id],a=e?.animations[state];
-  if(!a||(sampledFrame===null&&!isSafe(id,state)))return false;
+  if(!a||(sampledFrame===null&&!isSafe(id,state))||!hasClipPages(a))return false;
   const combat=isCombat(id,state)?combatSample(state,clock):null;
   if(isCombat(id,state)&&!combat)return false;
   const f=a.frames[sampledFrame??(combat?combat.frame:frameIndex(a,Math.max(0,clock)*1000))],im=f&&images.get(f.page);if(!im)return false;
@@ -195,5 +202,5 @@
   ctx.restore();return true;
  }
  function particle(ctx,p,alpha){const id=fx[p.kind];if(!id)return false;return draw(ctx,id,'play',p.x,p.y,false,alpha,Math.max(0,1-p.life/p.maxLife)*.5,Math.max(8,p.size*3),Math.max(8,p.size*3));}
- window.PIPO_R12=Object.freeze({enabled,combatEnabled,enemiesEnabled,specialsEnabled,completeEnabled,completeSample,completeActor,combatSample,enemySample,enemyActor,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,enemiesEnabled,specialsEnabled,completeEnabled,ready:!!manifest,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
+ window.PIPO_R12=Object.freeze({enabled,combatEnabled,enemiesEnabled,specialsEnabled,completeEnabled,completeSample,completeActor,combatSample,enemySample,enemyActor,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,enemiesEnabled,specialsEnabled,completeEnabled,ready:!!manifest,preparedWorld,loading,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
 })();
