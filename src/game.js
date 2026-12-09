@@ -48,7 +48,9 @@ const r4ActorHits=Object.create(null),r4ActorFallbacks=new Set();
 const r4RosterLoad=r4PreviewEnabled?fetch('assets/r4/roster.json').then(r=>{if(!r.ok)throw Error('R4 roster');return r.json()}).then(async m=>{
  const images=await Promise.all(m.pages.map(p=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>im.naturalWidth===p.width&&im.naturalHeight===p.height?resolve(im):reject(Error('R4 dimensiones '+p.file));im.onerror=()=>reject(Error('R4 recurso '+p.file));im.src=p.file})));
  if(Object.keys(m.actors).length!==24)throw Error('R4 roster incomplete');
- r4Roster=m;r4RosterImages=images;r46SmoothCache.clear();return true;
+ r4Roster=m;r4RosterImages=images;r46SmoothCache.clear();
+ for(const actor of Object.values(m.actors))if(actor.smoothEdges)for(let i=actor.start;i<actor.start+actor.count;i++)r46SmoothCell(actor.page,i);
+ return true;
 }).catch(e=>{r4RosterError=String(e.message||e);return false}):Promise.resolve(false);
 function r4ActorFrame(name,state,clock,phase=1,progress=null){
  const actor=r4Roster?.actors[name];if(!actor)return null;
@@ -79,6 +81,28 @@ function r46SmoothPixels(data,w,h){
  }
  return out;
 }
+// R4.7: 4x local edge polish. Never bleed into transparent source pixels.
+ // Keep the large color clusters, facial detail and dark outlines instead of blurring the whole sprite.
+function r47PolishPixels(data,w,h){
+ const base=r46SmoothPixels(data,w,h),bw=w*2,bh=h*2,out=new Uint8ClampedArray(w*h*64);
+ const at=(x,y)=>4*(Math.max(0,Math.min(bh-1,y))*bw+Math.max(0,Math.min(bw-1,x)));
+ const delta=(a,b)=>Math.max(Math.abs(base[a]-base[b]),Math.abs(base[a+1]-base[b+1]),Math.abs(base[a+2]-base[b+2]));
+ for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){
+  const c=at(x,y),a=base[c+3];
+  for(let k=0;k<4;k++){
+   const u=at(x+(k&1?1:-1),y),v=at(x,y+(k&2?1:-1)),d=at(x+(k&1?1:-1),y+(k&2?1:-1));
+   const j=4*((y*2+(k>>1))*bw*2+x*2+(k&1));
+   if(!a)continue;
+   const round=base[u+3]===0&&base[v+3]===0&&base[d+3]===0;
+   let mix=0,n=0;const rgb=[0,0,0];
+   for(const z of [u,v])if(base[z+3]===a&&delta(c,z)>0&&delta(c,z)<=64){n++;for(let ch=0;ch<3;ch++)rgb[ch]+=base[z+ch];}
+   if(n)mix=.14;
+   for(let ch=0;ch<3;ch++)out[j+ch]=Math.round(base[c+ch]*(1-mix)+(n?rgb[ch]/n:0)*mix);
+   out[j+3]=round?Math.round(a*.77):a;
+  }
+ }
+ return out;
+}
 let r46SmoothCache=new Map();
 function r46SmoothCell(page,index){
  const key=page+':'+index;if(r46SmoothCache.has(key))return r46SmoothCache.get(key);
@@ -87,7 +111,7 @@ function r46SmoothCell(page,index){
   const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.imageSmoothingEnabled=false;
   cx.drawImage(r4RosterImages[page],index%p.columns*w,Math.floor(index/p.columns)*h,w,h,0,0,w,h);
   const pixels=cx.getImageData(0,0,w,h);
-  const target=document.createElement('canvas');target.width=w*2;target.height=h*2;const tx=target.getContext('2d'),im=tx.createImageData(w*2,h*2);im.data.set(r46SmoothPixels(pixels.data,w,h));tx.putImageData(im,0,0);
+  const target=document.createElement('canvas');target.width=w*4;target.height=h*4;const tx=target.getContext('2d'),im=tx.createImageData(w*4,h*4);im.data.set(r47PolishPixels(pixels.data,w,h));tx.putImageData(im,0,0);
   r46SmoothCache.set(key,target);return target;
  }catch(e){r46SmoothCache.set(key,null);return null;}
 }
@@ -97,7 +121,7 @@ function paintR4Actor(context,name,state,center,bottom,flip,alpha,clock,phase=1,
  const {actor,index}=sample,page=actor.page,p=r4Roster.pages[page],s=size??actor.size,k=s/p.cell,h=p.cellHeight??p.cell;
  context.save();context.imageSmoothingEnabled=false;context.globalAlpha=alpha;context.translate(Math.round(center),Math.round(bottom));if(flip)context.scale(-1,1);
  const softened=actor.smoothEdges?r46SmoothCell(page,index):null;
- if(softened)context.drawImage(softened,0,0,p.cell*2,h*2,-s/2,-(p.anchorY??(p.cell-2))*k,s,h*k);
+ if(softened)context.drawImage(softened,0,0,p.cell*4,h*4,-s/2,-(p.anchorY??(p.cell-2))*k,s,h*k);
  else context.drawImage(r4RosterImages[page],index%p.columns*p.cell,Math.floor(index/p.columns)*h,p.cell,h,-s/2,-(p.anchorY??(p.cell-2))*k,s,h*k);
  context.restore();return true;
 }
@@ -136,7 +160,7 @@ function drawR4Actor(entity,name,state,center,bottom,flip,alpha){
  let elapsed=entity.alive===false?deathPlayback(entity,name,state):animationTime(entity,name,state);
  if(name==='caiman'&&entity.alive){if(entity.landMode==='warn')elapsed=Math.max(0,.5-entity.landTimer);else if(entity.landMode==='attack')elapsed=Math.max(0,.6-entity.landTimer+1e-8);else if(entity.landMode==='recover'&&state!=='hurt')elapsed=Math.max(0,.67-entity.landTimer);}
  let progress=entity.alive!==false&&['attack','roll'].includes(entity.combatMode)?enemyCombatProgress(entity):null;
- if(r4Roster.actors[name].smoothEdges&&name!=='radioloco'){const pose=r46Visual(entity,name,state);state=r4Roster.actors[name].animations[pose.state]?pose.state:'attack';progress=pose.progress;}
+ if(r4Roster.actors[name].smoothEdges&&name!=='radioloco'&&name!=='caiman'){const pose=r46Visual(entity,name,state);state=r4Roster.actors[name].animations[pose.state]?pose.state:'attack';progress=pose.progress;}
  if(!paintR4Actor(ctx,name,state,center,bottom,flip,alpha,elapsed,entity.phase||1,progress))return false;
  r4ActorHits[name]=(r4ActorHits[name]||0)+1;return true;
 }
@@ -320,7 +344,7 @@ const dist=(x,y,x2,y2)=>Math.hypot(x-x2,y-y2);
  function playerAttackBox(p){const dir=p.attackFlash>0?(p.attackDir||p.dir):p.dir;const w=59;return {x:dir===1?p.x+30:p.x+18-w,y:p.y+9,w,h:39};}
  function stompCrosses(p,e,oldBottom){const b=enemyBody(e),foot=p.y+47;return !p.swimming&&p.vy>130&&oldBottom<=b.y+5&&foot>=b.y&&p.x+37>b.x&&p.x+11<b.x+b.w;}
  function enemyFacing(e){return e.aquatic||e.terrestrial?e.dir:((e.combatMode==='attack'||e.combatMode==='warn'||e.combatMode==='roll'||e.combatMode==='rollwarn')?(e.attackDir||e.dir):(e.dir||1));}
- let debugGeometry=typeof location!=='undefined'&&new URLSearchParams(location.search).get('hitboxes')==='1';
+ let debugGeometry=false; // internal explicit diagnostic only; URL never enables attack boxes.
 const rnd=(n)=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
 // Input sources stay independent: releasing a keyboard key must never cancel
 // a finger still holding the same action, nor vice versa.
@@ -2063,12 +2087,12 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  for(let e of level.enemies){if(e.x<cam.x-120||e.x>cam.x+W+120)continue;if(!e.alive&&e.deadClock<=0)continue;
  const state=enemyRenderState(e);
  let alpha=e.alive?1:Math.min(1,e.deadClock/.16);drawActor(e,e.type,state,enemyFacing(e)<0,alpha);
- if(e.alive&&e.warn>0){ctx.fillStyle='#fff0b9';ctx.fillRect(e.x+e.w/2-8,e.y-23,17,19);ctx.fillStyle='#cf5551';ctx.font='bold 18px monospace';ctx.fillText('!',e.x+e.w/2-4,e.y-7)}
- if(e.alive&&e.combatAttack&&e.warn>0&&['monogigante','abejagigante','roca'].includes(e.type)){
-  const z=e.combatAttack==='drop'?{x:e.x,y:e.y+e.h,w:e.w,h:Math.max(1,(getSurface(level,e.x+e.w/2)||e.y+150)-e.y-e.h)}:enemyStrikeBox(e);
-  ctx.fillStyle='rgba(255,191,89,.18)';ctx.fillRect(z.x,z.y,z.w,z.h);ctx.strokeStyle='#f7bd6a';ctx.strokeRect(z.x,z.y,z.w,z.h);
+ if(e.alive&&e.warn>0){ctx.save();ctx.font='bold 18px monospace';ctx.textAlign='center';ctx.fillStyle='#34242c';ctx.fillText('!',e.x+e.w/2+1,e.y-6);ctx.fillStyle='#fff0b9';ctx.fillText('!',e.x+e.w/2,e.y-8);ctx.restore();}
+ // Keep danger readable without drawing offensive hitbox rectangles.
+ if(e.alive&&e.warn>0&&e.combatAttack==='drop'){
+  const x=e.x+e.w/2,y=getSurface(level,x)||e.y+150;
+  dangerLine(x-10,y-3,x+10,y-3);dangerLine(x,y-19,x,y-7,true);
  }
- if(enemyStrikeActive(e)&&['monogigante','abejagigante','roca'].includes(e.type)){const z=enemyStrikeBox(e);ctx.strokeStyle='#f6c781';ctx.strokeRect(z.x,z.y,z.w,z.h);}
  if(e.stolen){sprite('coin','idle',e.x+e.w/2-9,e.y-14,false,1,1,e.clock)}}
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
  let state=!b.alive?'death':b.invuln>.95?'hurt':b.phaseFx>0?'phase':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
@@ -2084,13 +2108,11 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
    const pulse=.6+.4*Math.sin(frameClock*20);
    ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle='#fff0b0';ctx.font='bold 37px monospace';
    ctx.fillText('!!!',b.x+b.w/2-33,b.y-18);
-   ctx.strokeStyle='#ff9b65';ctx.lineWidth=3;
-   ctx.strokeRect(Math.round(b.x-5),Math.round(b.y-5),b.w+10,b.h+10);
    const heading=b.dir>0?1:-1;
-   ctx.fillStyle='#ffe09e';ctx.fillRect(b.x+b.w*.5+heading*54,b.y+34,heading*28,5);
+   dangerLine(b.x+b.w*.5+heading*40,b.y+34,b.x+b.w*.5+heading*68,b.y+34,true);
    ctx.restore();
   }
- if(b.invuln>0&&b.type!=='radioloco'){ctx.fillStyle='rgba(255,255,255,.11)';ctx.fillRect(b.x,b.y,b.w,b.h)}}
+ }
 }
 function drawRadioProjectile(p){
  const t=save.accessibility.reducedMotion?0:Math.floor(p.clock*12)%4,dir=p.vx<0?-1:1;
@@ -2099,18 +2121,22 @@ function drawRadioProjectile(p){
  else{for(let i=0;i<3;i++){const x=dir>0?4+i*7:p.w-5-i*7;ctx.strokeStyle=i===0?'#fff6bb':i===1?'#ffb55c':'#e867ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-3*dir,1+t%2);ctx.lineTo(x+2*dir,p.h*.25);ctx.lineTo(x+2*dir,p.h*.75);ctx.lineTo(x-3*dir,p.h-1);ctx.stroke();}}
  ctx.restore();
 }
+// Open lines/arrows rather than closed collision-shaped overlays.
+function dangerLine(x,y,u,v,arrow=false){
+ ctx.save();ctx.strokeStyle='#ffe5a3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);
+ if(arrow){const a=Math.atan2(v-y,u-x);ctx.moveTo(u-7*Math.cos(a-.55),v-7*Math.sin(a-.55));ctx.lineTo(u,v);ctx.lineTo(u-7*Math.cos(a+.55),v-7*Math.sin(a+.55));}
+ ctx.stroke();ctx.restore();
+}
 function drawRadioWarnings(b){
  if(!b.alive)return;const a=level.arena;
  if(b.mode==='telegraph'){
   ctx.save();ctx.fillStyle='#ffe5a3';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('! '+RADIO_NAMES[b.attackName],b.x+50,b.y-28);
-  ctx.strokeStyle='#ffbf70';ctx.lineWidth=2;ctx.strokeRect(b.x-4,b.y-4,b.w+8,b.h+8);
-  const mark=(x,y,w,h)=>{ctx.fillStyle='rgba(255,177,74,.19)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#ffce84';ctx.strokeRect(x,y,w,h);};
-  if(b.attackName==='rain')for(const x of b.rainX)mark(x-12,a.floor-230,24,230);
-  if(b.attackName==='beam')mark(b.beamBox.x,b.beamBox.y,b.beamBox.w,b.beamBox.h);
-  if(b.attackName==='charge')mark(b.dir>0?b.x+b.w:b.x-135,b.y+32,135,64);
-  if(b.attackName==='teleport')mark(b.teleportX,b.y,100,96);
-  if(['shock','overcharge'].includes(b.attackName))mark(a.left,a.floor-19,a.right-a.left,19);
-  if(b.attackName==='platform')for(const p of level.platforms.filter(p=>p.radioOptional&&!p.broken))mark(p.x,p.y,p.w,p.h);
+  if(b.attackName==='rain')for(const x of b.rainX){dangerLine(x,a.floor-36,x,a.floor-9,true);dangerLine(x-10,a.floor-3,x+10,a.floor-3);}
+  if(b.attackName==='beam'&&b.beamBox){const z=b.beamBox;dangerLine(z.x,z.y+z.h/2,z.x+z.w,z.y+z.h/2,true);}
+  if(b.attackName==='charge'){const x=b.dir>0?b.x+b.w:b.x;dangerLine(x,b.y+64,x+b.dir*135,b.y+64,true);}
+  if(b.attackName==='teleport'){const x=b.teleportX+50;dangerLine(x-12,a.floor-3,x+12,a.floor-3);dangerLine(x,a.floor-24,x,a.floor-7,true);}
+  if(['shock','overcharge'].includes(b.attackName))dangerLine(a.left,a.floor-5,a.right,a.floor-5);
+  if(b.attackName==='platform')for(const p of level.platforms.filter(p=>p.radioOptional&&!p.broken))dangerLine(p.x+3,p.y-3,p.x+p.w-3,p.y-3);
   ctx.restore();
  }
  if(b.vulnerable){ctx.save();ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillStyle='#b4f6bb';ctx.fillText('¡ATACA!',b.x+50,b.y-20);ctx.restore();}
@@ -2121,10 +2147,7 @@ function drawObjects(){for(let c of level.pickups){if(c.taken||c.x<cam.x-35||c.x
   if(cp.x<cam.x-60||cp.x>cam.x+W+60)continue;
   const glow=cp.hit?'#ffe48b':'#7dd8ef',p=1+Math.sin(frameClock*3)*.12;
   ctx.save();
-  ctx.fillStyle=cp.hit?'rgba(255,222,112,.13)':'rgba(115,210,246,.09)';
-  ctx.fillRect(cp.x-7,cp.y-13,47,66);
-  ctx.strokeStyle=glow;ctx.lineWidth=2;
-  ctx.strokeRect(cp.x-5,cp.y-11,43,64);
+  // The flag, status and small glow identify checkpoints without a collision-like frame.
   sprite('checkpoint','idle',cp.x,cp.y,false,1,cp.hit?1:.86,level.time);
   ctx.fillStyle=glow;ctx.fillRect(cp.x+12,cp.y-8,Math.round(7*p),5);
   ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillStyle='#fff7dd';
@@ -2226,7 +2249,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 window.addEventListener('visibilitychange',()=>{last=null;acc=0;previousCamera=null;clearInputs();});
-window.__PIPO_DEBUG={get r4Roster(){return {loaded:!!r4RosterImages,error:r4RosterError,actors:r4Roster?.actors||{},hits:{...r4ActorHits},fallbacks:[...r4ActorFallbacks],smoothCells:[...r46SmoothCache.values()].filter(Boolean).length}},renderR4ActorSample(c,name,state,clock,flip=false,phase=1){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Actor(context,name,state,c.width/2,c.height-20,flip,1,clock,phase);},get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4Images,renderHits:r4PreviewHits,state:r4PreviewState,states:Object.keys(R4_PIPO),missing:[...r4MissingStates],error:r4LoadError}},renderR4Sample(c,state,clock,flip=false){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Pipo(context,state,c.width/2,c.height-20,flip,1,clock);},r4Frame,get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyFacing,r46Visual,r45CombatFrame,enemyCombatProgress,r46SmoothPixels,enemyPatrolIntent,turnEnemy,buildLevel,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
+window.__PIPO_DEBUG={get r4Roster(){return {loaded:!!r4RosterImages,error:r4RosterError,actors:r4Roster?.actors||{},hits:{...r4ActorHits},fallbacks:[...r4ActorFallbacks],smoothCells:[...r46SmoothCache.values()].filter(Boolean).length,smoothActors:Object.entries(r4Roster?.actors||{}).filter(([name,a])=>a.smoothEdges&&Array.from({length:a.count},(_,i)=>r46SmoothCache.get(a.page+':'+(a.start+i))).every(Boolean)).map(([name])=>name)}},renderR4ActorSample(c,name,state,clock,flip=false,phase=1){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Actor(context,name,state,c.width/2,c.height-20,flip,1,clock,phase);},get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4Images,renderHits:r4PreviewHits,state:r4PreviewState,states:Object.keys(R4_PIPO),missing:[...r4MissingStates],error:r4LoadError}},renderR4Sample(c,state,clock,flip=false){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Pipo(context,state,c.width/2,c.height-20,flip,1,clock);},r4Frame,get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},get hitboxesVisible(){return debugGeometry},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyFacing,r46Visual,r45CombatFrame,enemyCombatProgress,r46SmoothPixels,r47PolishPixels,enemyPatrolIntent,turnEnemy,buildLevel,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
  if(!level)throw Error('Load a world first');
  iterations=clamp(Math.floor(iterations),20,180);
  // Diagnostic only: compare old and cached drawing at identical camera coordinates.

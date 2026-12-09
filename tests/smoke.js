@@ -445,6 +445,11 @@ setTimeout(()=>{
  const doubled=g.r46SmoothPixels(pixels,3,3);assert.equal(doubled.length,144);const palette=new Set(Array.from({length:9},(_,i)=>Array.from(pixels.subarray(i*4,i*4+4)).join(',')));let changed=0;
  for(let y=0;y<6;y++)for(let x=0;x<6;x++){const j=(y*6+x)*4,k=(Math.floor(y/2)*3+Math.floor(x/2))*4;assert.equal(doubled[j+3],pixels[k+3]);assert(palette.has(Array.from(doubled.subarray(j,j+4)).join(',')));if(doubled[j]!==pixels[k])changed++;}
  assert(changed>0,'filter rounds internal pixel corners');console.log('PASS: R4.6 pixel filter preserves palette and silhouette alpha');
+ // R4.7: selective pixel polish does not extend silhouettes or erase opaque pixels.
+ const polished=g.r47PolishPixels(pixels,3,3);assert.equal(polished.length,576);
+ for(let y=0;y<12;y++)for(let x=0;x<12;x++){const j=(y*12+x)*4,k=(Math.floor(y/4)*3+Math.floor(x/4))*4;assert.equal(polished[j+3]===0,pixels[k+3]===0);if(pixels[k+3])assert(polished[j+3]>=190);}
+ assert.equal(g.hitboxesVisible,false);g.setHitboxes(true);assert.equal(g.hitboxesVisible,true);g.setHitboxes(false);assert.equal(g.hitboxesVisible,false);
+ console.log('PASS: R4.7 pixel polish and explicit debug opt-in');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];defeated.combatMode='recover';g.damageEnemy(defeated,10);assert.equal(g.enemyRenderState(defeated),'death','recover cannot overwrite death');
  const beginning=g.deathPlayback(defeated,defeated.type,'death');g.tick(1/60);assert(g.deathPlayback(defeated,defeated.type,'death')>beginning,'death clock advances');
