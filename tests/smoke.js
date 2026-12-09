@@ -387,6 +387,38 @@ setTimeout(()=>{
  }
  g.save.coins=oldCoins;
  console.log('PASS: 13 species independently warn, attack, recover and cancel damage on death');
+ // R4.3: actual simulation, center crossings and patrol boundaries.
+ for(const [type,world] of [['gallina',0],['abejagigante',4],['abeja',2]]){
+  delete g.save.checkpoints[world];g.startLevel(world);const e=g.level.enemies.find(v=>v.type===type);g.level.enemies.splice(0,g.level.enemies.length,e);
+  e.cooldown=100;e.dir=1;g.player.invuln=100;let turns=0,last=g.enemyFacing(e);
+  for(let i=0;i<120;i++){g.player.x=e.x+e.w/2-24+(i%2?3:-3);g.player.y=e.y;g.player.vx=g.player.vy=0;g.camera.x=Math.max(0,e.x-450);g.tick(1/60);const dir=g.enemyFacing(e);if(dir!==last)turns++;last=dir;}
+  assert(turns<=1,type+' must not oscillate at center');
+  e.x=e.startX+e.patrol;e.dir=1;e.turnDelay=0;turns=0;last=g.enemyFacing(e);
+  for(let i=0;i<90;i++){g.player.x=e.x+e.w/2-24+90;g.player.y=e.y;g.player.vx=g.player.vy=0;g.tick(1/60);const dir=g.enemyFacing(e);if(dir!==last)turns++;last=dir;}
+  assert(turns<=1,type+' must not bounce at chase territory edge');
+ }
+ for(const type of ['cafe','platano','chancla']){
+  delete g.save.checkpoints[0];g.startLevel(0);g.level.enemies.length=0;const p=g.player;
+  p.setPower(type);for(let i=0;i<60*25;i++)g.tick(1/60);assert.equal(p.powerType,type);
+  p.invuln=2;const hp=p.hp;p.hurt(1);assert.equal(p.hp,hp);assert.equal(p.powerType,type);
+  p.invuln=0;p.hurt(0);assert.equal(p.powerType,type);p.hurt(1);assert.equal(p.hp,hp-1);assert.equal(p.powerType,'');
+ }
+ g.startLevel(0);g.player.setPower('cafe');g.player.setPower('platano');assert.equal(g.player.powerType,'platano');g.player.fall();assert.equal(g.player.powerType,'');
+ g.startLevel(1,'chancla');assert.equal(g.player.powerType,'chancla','successful world transition retains power');
+ const seeded=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const types=['cafe','platano','chancla','key','cd','empanada','specialcoin'];
+ const overlaps=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ for(let world=0;world<5;world++){
+  const layout=seed=>g.buildLevel(world,seeded(seed)),signature=l=>JSON.stringify(l.pickups.filter(c=>types.includes(c.type)).map(c=>[c.type,c.x,c.y]));
+  assert.equal(signature(layout(1)),signature(layout(1)));const variants=new Set();
+  for(let seed=1;seed<=12;seed++){const l=layout(seed),items=l.pickups.filter(c=>types.includes(c.type));variants.add(signature(l));
+   assert.equal(items.length,world===0?7:8);for(const t of ['key','cd','empanada'])assert.equal(items.filter(c=>c.type===t).length,1);
+   assert.equal(items.filter(c=>c.type==='specialcoin').length,3);
+   for(const c of items){assert(c.randomized,world+' no safe slot '+c.type);assert(!l.platforms.some(p=>overlaps(c,p)),world+' special inside platform');assert(c.x>=200&&c.y>=25);}
+   for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++)assert(!overlaps(items[i],items[j]),'specials overlap');
+  }assert(variants.size>1,'world randomization '+world);
+ }
+ console.log('PASS: stable enemy facing, permanent powers, damage loss and seeded safe special placement in all five worlds');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];defeated.combatMode='recover';g.damageEnemy(defeated,10);assert.equal(g.enemyRenderState(defeated),'death','recover cannot overwrite death');
  const beginning=g.deathPlayback(defeated,defeated.type,'death');g.tick(1/60);assert(g.deathPlayback(defeated,defeated.type,'death')>beginning,'death clock advances');

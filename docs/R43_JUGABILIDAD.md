@@ -1,0 +1,6 @@
+# R4.3 — IA y objetos especiales
+
+- Tolerancia horizontal de 18 unidades (26 para abeja gigante), intervalo mínimo de giro de 0.32 s, detención al límite de persecución, bloqueo breve al detectar un borde físico y dirección comprometida durante ataques. También ajustes en cocodrilo y caimán. No se cambian ventanas de daño.
+- Café, plátano y chancla duran hasta recibir daño real (incluida caída con pérdida de vida). Invulnerabilidad conserva el poder. Otro poder lo reemplaza. Siguiente mundo lo conserva; reiniciar o abandonar no. Se cancelan proyectiles propios de chancla al perder el poder. HUD sin segundos.
+- Posiciones nuevas y tipo de potenciador aleatorio por instancia de mundo; se mantienen cantidades de poderes, llaves, CD, empanadas y monedas especiales. Se prefieren secciones originales, superficies fijas o agua; se evitan plataformas, proximidad a checkpoints/jefe/salida y solapamientos. Si no existe candidato se conserva la ubicación original marcada randomized=false. Las monedas normales, checkpoints y progreso no se aleatorizan. Caer y reaparecer no vuelve a sortear objetos.
+- No se modifican sprites R4.2 ni hitboxes. Las pruebas de regresión incluyen oscilación, daño, invulnerabilidad y 60 mapas sembrados. No equivale a probar la campaña en navegador.
