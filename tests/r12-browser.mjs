@@ -216,6 +216,43 @@ try{
  assert.equal(earlier?.frame,4,'giant monkey punch unchanged');
  await specials.close();
 
+ // Consolidated preview: all prior flags, explicit timing, both directions, and fallback.
+ const full=await browser.newPage({viewport:{width:1280,height:800}});
+ observe(full);await menu(full,'?art=r12&complete=r12');
+ assert(await full.evaluate(()=>{const r=window.PIPO_R12;return r.completeEnabled&&r.combatEnabled&&r.enemiesEnabled&&r.specialsEnabled;}));
+ report.complete=[];
+ const groups=[
+  [0,['pipo'],[]],
+  [1,['gallinagigante'],[['gallinagigante','eggs','eggs',0,7],['gallinagigante','attack','attack',0,6],['gallinagigante','jump','jump',.5],['gallinagigante','land','land',.5]]],
+  [2,['mono','planta'],[]],
+  [3,['pipo','caiman','cocodrilo'],[
+   ['pipo','swim_forward','swim',null],['pipo','swim_enter','water_enter',null],
+   ['caiman','bite','bite',.399,3],['caiman','bite','bite',.40,4],['caiman','tail_attack','tail',.40,4],
+   ['caiman','tail_attack','tail',.78,8],['caiman','tail_attack','tail',.79,9],
+   ['cocodrilo','water_charge','bite',.17/.64,4],['cocodrilo','water_bite','bite',.46/.64,7],
+   ['cocodrilo','water_bite','bite',.73,8],['cocodrilo','water_patrol','swim_slow',null]]],
+  [4,['roca','radioloco'],[['roca','fall','fall',null],['roca','roll','roll',null],['roca','recover','recovery',.5],['radioloco','sound_wave','sound',0,7],['radioloco','gravity_attack','gravity',0,8],['radioloco','summon','summon',0,9],['radioloco','charge','charge',0,6],['radioloco','vulnerable','recovery',null]]]
+ ];
+ for(const [world,ids,cases] of groups){
+  await enterWorld(full,world);
+  const inspection=await full.evaluate(world=>window.__PIPO_DEBUG.mapInspection(world),world);
+  assert(!inspection.checks.length,JSON.stringify(inspection.checks));
+  const measured=await measure(full);assertMeasurement(measured);
+  report.complete.push({world,performance:measured,fpsRatio:measured.fps/baseline[world].fps});
+  await full.screenshot({path:path.join(qa,'complete-'+biome[world]+'.png')});
+  if(!cases.length)continue;
+  await full.evaluate(async({ids,world})=>window.PIPO_R12.prepare(ids,world),{ids,world});
+  for(const [actor,state,clip,progress,expected] of cases){
+   const mapped=await full.evaluate(({actor,state,progress})=>window.PIPO_R12.completeSample(actor,state,.13,progress),{actor,state,progress});
+   assert.equal(mapped?.clip,clip,actor+'/'+state);
+   if(expected!==undefined)assert.equal(mapped.frame,expected,actor+'/'+state+' @ '+progress);
+   report.complete.push({mapped,rendered:await sample(full,actor,state,true,1,.13,progress===null?null:{mode:'attack',progress})});
+  }
+ }
+ assert(await full.evaluate(()=>{const r=window.PIPO_R12;return r.completeSample('radioloco','interference_beam',.2,.5)===null&&r.completeSample('pipo','swim_attack',.2,.5)===null&&r.completeSample('caiman','bite',.2,NaN)===null;}));
+ for(let phase=1;phase<=3;phase++)report.complete.push(await sample(full,'radioloco','interference_beam',false,phase));
+ await full.close();
+
  // A missing background layer must never replace the complete V8 backdrop.
  const degraded=await browser.newPage();observe(degraded,false);
  await degraded.route('**/assets/r12/arte/pueblo/medio.png',route=>route.abort());
