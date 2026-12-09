@@ -718,11 +718,46 @@ function drawEnemyR12(context,name,state,x,y,flip,scale,alpha,mode,progress){
  const m=manifest[name];if(!m)return false;
  return !!window.PIPO_R12?.enemyActor(context,name,state,mode,progress,x+m.frameWidth*scale*.5,y+m.frameHeight*scale,flip,alpha,VISUAL_METRICS[name],m,scale);
 }
+// Visual-only state adapter; V8 owns all gameplay events.
+function drawCompleteR12(context,name,state,center,bottom,flip,scale,alpha,clock,progress=null){
+ if(!window.PIPO_R12?.completeEnabled)return false;
+ return window.PIPO_R12.completeActor(context,name,state,center,bottom,flip,alpha,clock,progress,VISUAL_METRICS[name],manifest[name],scale);
+}
+function completeVisual(entity,name,state,clock){
+ let progress=null;
+ if(name==='roca'&&entity.alive&&!(entity.invuln>0)){
+  if(entity.combatMode==='attack')state='fall';
+  else if(entity.combatMode==='roll')state='roll';
+  else if(entity.combatMode==='recover'){state='recover';progress=(entity.combatElapsed||0)/.8;}
+  else if(['warn','rollwarn'].includes(entity.combatMode))progress=(entity.combatElapsed||0)/(entity.combatMode==='warn'?.45:.50);
+ }
+ if(name==='caiman'){
+  if(entity.landMode==='attack')progress=(.60-entity.landTimer)/.60;
+  else if(entity.landMode==='warn')progress=(.50-entity.landTimer)/.50;
+  else if(entity.landMode==='recover')progress=(.67-entity.landTimer)/.67;
+ }
+ if(name==='cocodrilo'){
+  if(entity.attackTime>0&&['water_charge','water_bite','water_recover'].includes(state)){state='water_bite';progress=(.64-entity.attackTime)/.64;}
+  else if(state==='water_warn')progress=(.42-entity.warn)/.42;
+  else if(state==='water_recover')progress=(.32-(entity.recoverTime||0))/.32;
+ }
+ if(name==='gallinagigante'){
+  if(state==='warn')progress=(.70-entity.warning)/.70;
+  else if(state==='eggs')progress=(.90-entity.actionFx)/.90;
+  else if(['jump','attack'].includes(state))progress=(.60-entity.leap)/.60;
+  else if(state==='land')progress=(.30-entity.actionFx)/.30;
+  else if(state==='phase')progress=(1.55-entity.phaseFx)/1.55;
+ }
+ if(name==='radioloco'&&entity.mode==='execute')progress=entity.elapsed/Math.max(.001,entity.elapsed+entity.timer);
+ if(name==='radioloco'&&entity.mode==='telegraph')return null;
+ return {state,clock,progress};
+}
 function renderActorSample(canvas,name,state,clock,flip=false,original=false,phase=1,enemyPhase=null){
  const oldPreview=previewOriginalMotion,oldV7=previewV7Motion,oldPhase=previewMountainPhase;previewOriginalMotion=original===true;previewV7Motion=original==='v7';previewMountainPhase=clamp(phase,1,3);
  try{
  const m=manifest[name],metric=VISUAL_METRICS[name];if(!m||!metric)return false;
  const context=canvas.getContext('2d');context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas.width,canvas.height);
+ if(!original&&drawCompleteR12(context,name,state,canvas.width/2,canvas.height-20,flip,metric.scale,1,clock,enemyPhase?.progress??null))return true;
  if(RIVER_ART.actors[name]?.animations[state])return drawRiverActor(context,name,state,canvas.width/2,canvas.height/2,flip,1,clock);
  const x=canvas.width/2-m.frameWidth*metric.scale/2,y=canvas.height-20-m.frameHeight*metric.scale;
  if(enemyPhase&&drawEnemyR12(context,name,state,x,y,flip,metric.scale,1,enemyPhase.mode,enemyPhase.progress))return true;
@@ -806,8 +841,12 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
  if(entity.grounded||entity.on||['mama','dueno','pescador','vendedor','vecino','gato'].includes(name)){
   ctx.save();ctx.fillStyle='rgba(9,16,25,.28)';ctx.fillRect(Math.round(center-entity.w*.32),Math.round(bottom-2),Math.round(entity.w*.64),3);ctx.restore();
  }
+ if(window.PIPO_R12?.completeEnabled){
+  const elapsed=animationTime(entity,name,state),visual=completeVisual(entity,name,state,elapsed);
+  if(visual&&drawCompleteR12(ctx,name,visual.state,center,bottom,flip,scale,alpha,visual.clock,visual.progress))return;
+ }
  if(RIVER_ART.actors[name]?.animations[state]){
-  let elapsed=animationTime(entity,name,state);
+   let elapsed=animationTime(entity,name,state);
   if(state==='swim_attack')elapsed=Math.max(0,.64-entity.attackFlash);
   if(state==='water_warn')elapsed=.42-entity.warn;
   if(state==='water_charge')elapsed=.64-entity.attackTime;
@@ -1803,7 +1842,11 @@ function drawDecorActors(){for(let n of level.npcs){if(n.x<cam.x-80||n.x>cam.x+W
  if(level.boss&&(level.boss.alive||level.boss.deadClock>0)){let b=level.boss;let alpha=b.alive?1:Math.min(1,b.deadClock/.4);
  let state=!b.alive?'death':b.invuln>.95?'hurt':b.phaseFx>0?'phase':b.warning>0?'warn':b.actionFx>0?b.visualAction:'idle';
  if(b.alive&&b.type==='gallinagigante'&&b.actionFx>0&&['jump','attack'].includes(state)&&b.leap<=0)state='land';
- if(b.type==='radioloco'&&radioImage){drawRadioActor(ctx,radioVisualState(b),b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.elapsed||0,b.phase);drawRadioWarnings(b);}else drawActor(b,b.type,state,b.dir<0,alpha);
+ if(b.type==='radioloco'&&radioImage){
+  const radioState=radioVisualState(b),visual=completeVisual(b,b.type,radioState,b.elapsed||0);
+  if(!visual||!drawCompleteR12(ctx,b.type,visual.state,b.x+b.w*.5,b.y+b.h,b.dir<0,VISUAL_METRICS[b.type]?.scale||1,alpha,visual.clock,visual.progress))drawRadioActor(ctx,radioState,b.x+b.w*.5,b.y+b.h,b.dir<0,alpha,b.elapsed||0,b.phase);
+  drawRadioWarnings(b);
+ }else drawActor(b,b.type,state,b.dir<0,alpha);
  if(b.warning>0&&b.type!=='radioloco'){
    const pulse=.6+.4*Math.sin(frameClock*20);
    ctx.save();ctx.globalAlpha=pulse;ctx.fillStyle='#fff0b0';ctx.font='bold 37px monospace';
