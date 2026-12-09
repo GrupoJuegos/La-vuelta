@@ -357,7 +357,7 @@ setTimeout(()=>{
  const giant=g.level.enemies.find(e=>e.type==='monogigante');assert(giant);
  g.player.x=giant.x+150;g.player.y=giant.y;g.player.invuln=10;g.camera.x=giant.x-450;
  g.tick(1/60);assert(giant.warn>0);assert(!g.projectiles.some(p=>p.type==='banana_projectile'),'no throw during warning');
- for(let i=0;i<32;i++)g.tick(1/60);
+ for(let i=0;i<45;i++)g.tick(1/60);
  assert(g.projectiles.some(p=>p.type==='banana_projectile'),'banana released after warning');
  console.log('PASS: enemy warning, actual charge and delayed projectile');
  // V8 individual species transitions, separate isolated diagnostic setups.
@@ -433,6 +433,13 @@ setTimeout(()=>{
   g.damageEnemy(e,99);assert(!g.caimanHitActive(e));assert.equal(e.landMode,'death');
  }
  console.log('PASS: R4.4 caiman bite and tail, locked direction, active frames, mirrored boxes, dry territory');
+ // R4.5 geometry follows twelve-frame attack clips, mirrored around the physical center.
+ for(const [type,kind] of Object.entries({gallina:'peck',perro:'bite',cangrejo:'claw',motorista:'charge',mono:'steal',iguana:'tail',serpiente:'bite',abeja:'dive',planta:'stretch',lata:'charge',botella:'charge',monogigante:'punch',abejagigante:'dive'})){
+  const e={type,x:100,y:100,w:40,h:40,dir:1,attackDir:1,combatAttack:kind,combatMode:'attack',alive:true,strikeDone:false};
+  for(let i=0;i<12;i++){e.combatElapsed=(i+.25)/12;e.combatTimer=1-e.combatElapsed;assert.equal(g.combatFrame(g.enemyCombatProgress(e)),i);assert.equal(g.enemyStrikeActive(e),i>=4&&i<=8);const r=g.enemyStrikeBox(e),l=g.enemyStrikeBox({...e,attackDir:-1});assert(r.w>0&&r.h>0);assert.equal(r.x+l.x+r.w,240);assert.equal(g.r45Visual(e,type,'attack').state,kind);}
+  assert(!g.enemyStrikeActive({...e,alive:false}));assert(!g.enemyStrikeActive({...e,combatMode:'warn'}));assert(!g.enemyStrikeActive({...e,strikeDone:true}));
+ }
+ console.log('PASS: R4.5 per-species attack frames, mirrored boxes and terminal damage windows');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];defeated.combatMode='recover';g.damageEnemy(defeated,10);assert.equal(g.enemyRenderState(defeated),'death','recover cannot overwrite death');
  const beginning=g.deathPlayback(defeated,defeated.type,'death');g.tick(1/60);assert(g.deathPlayback(defeated,defeated.type,'death')>beginning,'death clock advances');
