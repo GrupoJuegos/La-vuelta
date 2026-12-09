@@ -436,7 +436,7 @@ setTimeout(()=>{
  // R4.5 geometry follows twelve-frame attack clips, mirrored around the physical center.
  for(const [type,kind] of Object.entries({gallina:'peck',perro:'bite',cangrejo:'claw',motorista:'charge',mono:'steal',iguana:'tail',serpiente:'bite',abeja:'dive',planta:'stretch',lata:'charge',botella:'charge',monogigante:'punch',abejagigante:'dive'})){
   const e={type,x:100,y:100,w:40,h:40,dir:1,attackDir:1,combatAttack:kind,combatMode:'attack',alive:true,strikeDone:false};
-  for(let i=0;i<12;i++){e.combatElapsed=(i+.25)/12;e.combatTimer=1-e.combatElapsed;assert.equal(g.combatFrame(g.enemyCombatProgress(e)),i);assert.equal(g.enemyStrikeActive(e),i>=4&&i<=8);const r=g.enemyStrikeBox(e),l=g.enemyStrikeBox({...e,attackDir:-1});assert(r.w>0&&r.h>0);assert.equal(r.x+l.x+r.w,240);assert.equal(g.r45Visual(e,type,'attack').state,kind);}
+  for(let i=0;i<12;i++){e.combatElapsed=(i+.25)/12;e.combatTimer=1-e.combatElapsed;assert.equal(g.r45CombatFrame(g.enemyCombatProgress(e)),i);assert.equal(g.enemyStrikeActive(e),i>=4&&i<=8);const r=g.enemyStrikeBox(e),l=g.enemyStrikeBox({...e,attackDir:-1});assert(r.w>0&&r.h>0);assert.equal(r.x+l.x+r.w,240);assert.equal(g.r45Visual(e,type,'attack').state,kind);}
   assert(!g.enemyStrikeActive({...e,alive:false}));assert(!g.enemyStrikeActive({...e,combatMode:'warn'}));assert(!g.enemyStrikeActive({...e,strikeDone:true}));
  }
  console.log('PASS: R4.5 per-species attack frames, mirrored boxes and terminal damage windows');

@@ -53,11 +53,11 @@ const r4RosterLoad=r4PreviewEnabled?fetch('assets/r4/roster.json').then(r=>{if(!
 function r4ActorFrame(name,state,clock,phase=1,progress=null){
  const actor=r4Roster?.actors[name];if(!actor)return null;
  const isRadio=name==='radioloco';
- const radioAlias={phase_transition:'idle',laugh:'idle',talk:'idle',move:'walk',vulnerable:'recover',recovery:'recover',shutdown:'death',teleport_out:'warn_teleport_in',turn:'walk'};
- const key=isRadio&&actor.phasePages?.length&&!/^p[123]_/.test(state)?'p'+Math.max(1,Math.min(3,Math.floor(phase)||1))+'_'+(radioAlias[state]||state):state;
+ const radioAlias={phase_transition:'idle',laugh:'idle',talk:'idle',move:'walk',vulnerable:'recover',recovery:'recover',shutdown:'death',teleport_out:'warn_teleport_in',turn:'walk',phase:'idle',warn:'warn_charge',attack:'charge',sound:'sound_wave',bananas:'projectile_attack',gravity:'gravity_attack',vanish:'teleport_in',autorun:'charge'};
+ const key=isRadio&&actor.phasePages?.length&&!/^p[123]_/.test(state)&&!/^phase_[123]$/.test(state)?'p'+Math.max(1,Math.min(3,Math.floor(phase)||1))+'_'+(radioAlias[state]||state):state;
  const clip=actor.animations[key]||actor.animations.idle;
  if(!actor.animations[key])r4ActorFallbacks.add(name+'/'+state);
- const n=clip.frames.length,t=Math.max(0,Number.isFinite(clock)?clock:0),f=progress!==null?Math.min(n-1,Math.max(0,Math.floor(progress*n))):clip.loop?Math.floor(t*clip.fps)%n:Math.min(n-1,Math.floor(t*clip.fps));
+ const n=clip.frames.length,t=Math.max(0,Number.isFinite(clock)?clock:0),f=progress!==null?Math.min(n-1,Math.max(0,Math.floor(progress*n+1e-8))):clip.loop?Math.floor(t*clip.fps)%n:Math.min(n-1,Math.floor(t*clip.fps));
  return {actor,index:clip.frames[f],clip};
 }
 function paintR4Actor(context,name,state,center,bottom,flip,alpha,clock,phase=1,progress=null,size=null){
@@ -70,7 +70,7 @@ function paintR4Actor(context,name,state,center,bottom,flip,alpha,clock,phase=1,
 }
 // All attack selection and damage windows share normalized simulation progress.
 function enemyCombatProgress(e){return clamp((e.combatElapsed||0)/Math.max(.001,(e.combatElapsed||0)+(e.combatTimer||0)),0,1);}
-function combatFrame(progress){return Math.min(11,Math.max(0,Math.floor(progress*12+1e-8)));}
+function r45CombatFrame(progress){return Math.min(11,Math.max(0,Math.floor(progress*12+1e-8)));}
 function r45Visual(e,name,state){
  if(e.alive===false)return {state:'death',progress:clamp(1-(e.deadClock||0)/(e.deathDuration||defeatDuration(e)),0,1)};
  if(e.invuln>0&&name!=='gallinagigante')return {state:'hurt',progress:null};
@@ -1245,8 +1245,8 @@ function damageBoss(b){if(!b||!b.alive||b.invuln>0)return;if(b.type==='radioloco
  else showTip('¡GOLPE '+(3-b.hp)+' DE 3!',1.35);
 }
 // The bite is a separate front-facing region, never the entire body or tail.
-function aquaticBiteBox(e){return r45Box(e,'water_bite',combatFrame(1-e.attackTime/.64),e.dir)||{x:e.dir>0?e.x+36:e.x-12,y:e.y+3,w:24,h:26}}
-function aquaticBiteActive(e){const frame=combatFrame(1-e.attackTime/.64);return e.alive&&e.warn<=0&&e.attackTime>0&&frame>=3&&frame<=8;}
+function aquaticBiteBox(e){return r45Box(e,'water_bite',r45CombatFrame(1-e.attackTime/.64),e.dir)||{x:e.dir>0?e.x+36:e.x-12,y:e.y+3,w:24,h:26}}
+function aquaticBiteActive(e){const frame=r45CombatFrame(1-e.attackTime/.64);return e.alive&&e.warn<=0&&e.attackTime>0&&frame>=3&&frame<=8;}
 function updateAquaticEnemy(e,dt){
  const w=e.waterZone;if(!w)return;
  const dx=player.x+24-(e.x+e.w/2),dy=player.y+27-(e.y+e.h/2);
@@ -1272,8 +1272,8 @@ function updateAquaticEnemy(e,dt){
  }
  const nx=e.x+e.vx*dt;e.x=clamp(nx,e.homeMin,e.homeMax);
  if(e.x!==nx){if(!near&&e.attackTime<=0&&e.warn<=0)turnEnemy(e,e.x===e.homeMin?1:-1);e.vx=0;}
- const depth=near?clamp(player.y+28-e.h/2,w.y+5,w.y+w.h-e.h-5):w.y+8+Math.sin(e.clock*2.2)*3;
- e.y=clamp(lerp(e.y,depth,Math.min(1,dt*(near?2.5:1.6))),w.y+4,w.y+w.h-e.h-4);e.vy=0;
+ const depth=near?clamp(player.y+24-e.h*.65,w.y+4,w.y+w.h-e.h-5):w.y+8+Math.sin(e.clock*2.2)*3;
+ e.y=clamp(lerp(e.y,depth,Math.min(1,dt*(near?5:1.6))),w.y+4,w.y+w.h-e.h-4);e.vy=0;
  if(aquaticBiteActive(e)&&!e.biteDone&&player.swimming&&overlap(playerDamageBox(player),aquaticBiteBox(e))){
   e.biteDone=true;audio.fx('bite');player.hurt(1,e.x+e.w/2);
  }
@@ -1361,7 +1361,7 @@ function r45Box(e,kind,frame,dir=e.attackDir||e.dir||1){
  return {x:e.x+e.w/2+(dir>0?b.x:-b.x-b.w),y:e.y+e.h+b.y,w:b.w,h:b.h};
 }
 function enemyStrikeBox(e){
- const poseBox=r45Box(e,e.combatAttack,combatFrame(enemyCombatProgress(e)));
+ const poseBox=r45Box(e,e.combatAttack,r45CombatFrame(enemyCombatProgress(e)));
  if(poseBox)return poseBox;
  const kind=e.combatAttack,dir=e.attackDir||e.dir||1,front=(reach,h,y)=>({x:dir>0?e.x+e.w-7:e.x-reach+7,y:e.y+y,w:reach,h});
  if(kind==='slam')return {x:e.x-38,y:e.y+e.h-15,w:e.w+76,h:16};
@@ -1377,7 +1377,7 @@ function enemyStrikeActive(e){
  if(!e.alive||!['attack','roll'].includes(e.combatMode)||e.strikeDone||e.combatAttack==='throw')return false;
  if(e.combatAttack==='drop')return e.vy>0;
  if(e.combatAttack==='roll')return e.combatElapsed>.08;
- const frame=combatFrame(enemyCombatProgress(e));return frame>=4&&frame<=8;
+ const frame=r45CombatFrame(enemyCombatProgress(e));return frame>=4&&frame<=8;
 }
 function enemyGroundStep(e,dt){
  const oldBottom=e.y+e.h,oldX=e.x;
@@ -1444,7 +1444,7 @@ function updateEnemyV8(e,dt,dx,dy){
   }
  }else if(e.combatMode==='attack'){
   const k=e.combatAttack;
-  if(k==='throw'&&!e.strikeDone&&combatFrame(enemyCombatProgress(e))>=3){const b=r45Box(e,k,combatFrame(enemyCombatProgress(e)));projectiles.push({type:'banana_projectile',x:(b?b.x+b.w/2:e.x+e.w/2)-12,y:(b?b.y:e.y+13)-12,vx:e.attackDir*190,vy:-190,life:3,w:24,h:24,own:'enemy',clock:0});e.strikeDone=true;}
+  if(k==='throw'&&!e.strikeDone&&r45CombatFrame(enemyCombatProgress(e))>=3){const b=r45Box(e,k,r45CombatFrame(enemyCombatProgress(e)));projectiles.push({type:'banana_projectile',x:(b?b.x+b.w/2:e.x+e.w/2)-12,y:(b?b.y:e.y+13)-12,vx:e.attackDir*190,vy:-190,life:3,w:24,h:24,own:'enemy',clock:0});e.strikeDone=true;}
   e.state=k==='slam'?'ground_slam':k==='tail'?'tail':k==='dive'?'dive':k==='stretch'?'stretch':k==='steal'?'steal':'attack';
   e.vx=e.attackDir*(k==='charge'?(e.type==='motorista'?310:135):k==='bite'?100:k==='dive'?(e.type==='abejagigante'?155:110):k==='peck'?55:0);
   if(k==='dive'&&c.fly)e.y+=clamp(e.targetY-e.y-e.h/2,-120,120)*dt*3;
@@ -1563,7 +1563,7 @@ function updateBoss(dt){const b=level.boss;if(!b)return;if(b.type==='radioloco')
  }
 
  if(b.type==='gallinagigante'&&b.warning<=0&&b.leap>0&&!b.henHit){
-  const f=combatFrame(1-b.leap/.6),area=r45Box(b,b.attack===2?'jump':'flap',f,b.dir)||{x:b.dir>0?b.x+b.w-12:b.x-20,y:b.y+42,w:32,h:50};
+  const f=r45CombatFrame(1-b.leap/.6),area=r45Box(b,b.attack===2?'jump':'flap',f,b.dir)||{x:b.dir>0?b.x+b.w-12:b.x-20,y:b.y+42,w:32,h:50};
   if(f>=4&&f<=8&&overlap(playerDamageBox(player),area)){b.henHit=true;player.hurt(1,b.x+b.w/2);}
  }
  if(b.leap>0)b.leap=Math.max(0,b.leap-dt);
@@ -2196,7 +2196,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 window.addEventListener('visibilitychange',()=>{last=null;acc=0;previousCamera=null;clearInputs();});
-window.__PIPO_DEBUG={get r4Roster(){return {loaded:!!r4RosterImages,error:r4RosterError,actors:r4Roster?.actors||{},hits:{...r4ActorHits},fallbacks:[...r4ActorFallbacks]}},renderR4ActorSample(c,name,state,clock,flip=false,phase=1){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Actor(context,name,state,c.width/2,c.height-20,flip,1,clock,phase);},get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4Images,renderHits:r4PreviewHits,state:r4PreviewState,states:Object.keys(R4_PIPO),missing:[...r4MissingStates],error:r4LoadError}},renderR4Sample(c,state,clock,flip=false){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Pipo(context,state,c.width/2,c.height-20,flip,1,clock);},r4Frame,get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyFacing,r45Visual,combatFrame,enemyCombatProgress,r45Box,enemyPatrolIntent,turnEnemy,buildLevel,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
+window.__PIPO_DEBUG={get r4Roster(){return {loaded:!!r4RosterImages,error:r4RosterError,actors:r4Roster?.actors||{},hits:{...r4ActorHits},fallbacks:[...r4ActorFallbacks]}},renderR4ActorSample(c,name,state,clock,flip=false,phase=1){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Actor(context,name,state,c.width/2,c.height-20,flip,1,clock,phase);},get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4Images,renderHits:r4PreviewHits,state:r4PreviewState,states:Object.keys(R4_PIPO),missing:[...r4MissingStates],error:r4LoadError}},renderR4Sample(c,state,clock,flip=false){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Pipo(context,state,c.width/2,c.height-20,flip,1,clock);},r4Frame,get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyFacing,r45Visual,r45CombatFrame,enemyCombatProgress,r45Box,enemyPatrolIntent,turnEnemy,buildLevel,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
  if(!level)throw Error('Load a world first');
  iterations=clamp(Math.floor(iterations),20,180);
  // Diagnostic only: compare old and cached drawing at identical camera coordinates.
