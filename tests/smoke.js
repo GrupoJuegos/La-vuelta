@@ -433,13 +433,18 @@ setTimeout(()=>{
   g.damageEnemy(e,99);assert(!g.caimanHitActive(e));assert.equal(e.landMode,'death');
  }
  console.log('PASS: R4.4 caiman bite and tail, locked direction, active frames, mirrored boxes, dry territory');
- // R4.5 geometry follows twelve-frame attack clips, mirrored around the physical center.
+ // R4.6 retains attack timing and prior-art mirrored collision geometry.
  for(const [type,kind] of Object.entries({gallina:'peck',perro:'bite',cangrejo:'claw',motorista:'charge',mono:'steal',iguana:'tail',serpiente:'bite',abeja:'dive',planta:'stretch',lata:'charge',botella:'charge',monogigante:'punch',abejagigante:'dive'})){
   const e={type,x:100,y:100,w:40,h:40,dir:1,attackDir:1,combatAttack:kind,combatMode:'attack',alive:true,strikeDone:false};
-  for(let i=0;i<12;i++){e.combatElapsed=(i+.25)/12;e.combatTimer=1-e.combatElapsed;assert.equal(g.r45CombatFrame(g.enemyCombatProgress(e)),i);assert.equal(g.enemyStrikeActive(e),i>=4&&i<=8);const r=g.enemyStrikeBox(e),l=g.enemyStrikeBox({...e,attackDir:-1});assert(r.w>0&&r.h>0);assert.equal(r.x+l.x+r.w,240);assert.equal(g.r45Visual(e,type,'attack').state,kind);}
+  for(let i=0;i<12;i++){e.combatElapsed=(i+.25)/12;e.combatTimer=1-e.combatElapsed;assert.equal(g.r45CombatFrame(g.enemyCombatProgress(e)),i);assert.equal(g.enemyStrikeActive(e),i>=4&&i<=8);const r=g.enemyStrikeBox(e),l=g.enemyStrikeBox({...e,attackDir:-1});assert(r.w>0&&r.h>0);assert.equal(r.x+l.x+r.w,240);assert(g.r46Visual(e,type,'attack').state);}
   assert(!g.enemyStrikeActive({...e,alive:false}));assert(!g.enemyStrikeActive({...e,combatMode:'warn'}));assert(!g.enemyStrikeActive({...e,strikeDone:true}));
  }
- console.log('PASS: R4.5 per-species attack frames, mirrored boxes and terminal damage windows');
+ console.log('PASS: R4.6 preserved attack windows, mirrored boxes and terminal damage windows');
+ // Scale2x must keep every original alpha quadrant and never invent palette colors.
+ const pixels=new Uint8ClampedArray([0,0,0,0,90,40,20,255,0,0,0,0,90,40,20,255,220,160,80,255,220,160,80,255,0,0,0,0,220,160,80,255,0,0,0,0]);
+ const doubled=g.r46SmoothPixels(pixels,3,3);assert.equal(doubled.length,144);const palette=new Set(Array.from({length:9},(_,i)=>Array.from(pixels.subarray(i*4,i*4+4)).join(',')));let changed=0;
+ for(let y=0;y<6;y++)for(let x=0;x<6;x++){const j=(y*6+x)*4,k=(Math.floor(y/2)*3+Math.floor(x/2))*4;assert.equal(doubled[j+3],pixels[k+3]);assert(palette.has(Array.from(doubled.subarray(j,j+4)).join(',')));if(doubled[j]!==pixels[k])changed++;}
+ assert(changed>0,'filter rounds internal pixel corners');console.log('PASS: R4.6 pixel filter preserves palette and silhouette alpha');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];defeated.combatMode='recover';g.damageEnemy(defeated,10);assert.equal(g.enemyRenderState(defeated),'death','recover cannot overwrite death');
  const beginning=g.deathPlayback(defeated,defeated.type,'death');g.tick(1/60);assert(g.deathPlayback(defeated,defeated.type,'death')>beginning,'death clock advances');

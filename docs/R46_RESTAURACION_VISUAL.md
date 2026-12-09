@@ -1,0 +1,5 @@
+# R4.6 — restauración del arte anterior
+
+Se restaura el manifiesto y los cuatro atlas activos exactos de R4.4 (base anterior al PR26), incluidos los 17 diseños R4.2 de enemigos/jefes y el caimán R4.4. Los PNG R4.5 permanecen en el repositorio como archivo pero no se solicitan ni dibujan. Pipo y NPC no cambian. Se aplica una variante conservadora de Scale2x por celda, cacheada, solo a los 17 enemigos restaurados: no añade colores ni altera el alfa de cada píxel original. Suaviza esquinas internas, no difumina el contorno ni cambia tamaños/anclajes. Si la creación del canvas falla, vuelve al PNG original.
+
+Se conserva el comportamiento R4.5: ventanas de ataque, prevención de giros, impactos tras movimiento, lanzamiento diferido, persecución acuática y giros de jefes. Se retiran las cajas específicas de los dibujos descartados y se recuperan las zonas ofensivas anteriores; las ventanas de daño nuevas se mantienen. Las poses R4.2 originales son cortas y varias se comparten. No se afirma que sean secuencias nuevas completas. Se conservan los poderes R4.3 y el caimán R4.4.
