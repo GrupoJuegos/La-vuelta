@@ -34,14 +34,28 @@ try{
  assert.equal(report.build.actors,24);assert.equal(report.build.frames,934);
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  observe(page);await menu(page);
- assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Preview.enabled),false,'default must remain unchanged');
+ assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Preview.enabled),true,'R4 default without query');
  const r4=await browser.newPage({viewport:{width:1280,height:800}});observe(r4);
- await r4.goto(url+'/?art=r4',{waitUntil:'load'});
+ await r4.goto(url,{waitUntil:'load'});
  await r4.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu'&&window.__PIPO_DEBUG.r4Preview.loaded,{timeout:30000});
  await r4.locator('[data-do=play]').first().click();
  await r4.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));await dismissDialogue(r4);
  await r4.waitForFunction(()=>window.__PIPO_DEBUG.r4Preview.renderHits>0);
- await r4.screenshot({path:path.join(qa,'r4-pipo-candidate.png')});await r4.close();
+ const r4Coverage=await r4.evaluate(()=>{
+ const g=window.__PIPO_DEBUG,c=document.createElement('canvas');c.width=144;c.height=128;const ctx=c.getContext('2d'),bad=[];
+ for(const state of g.r4Preview.states){for(const clock of [0,.12,.24,.45,.8])for(const flip of [false,true]){
+  const ok=g.renderR4Sample(c,state,clock,flip),data=ctx.getImageData(0,0,c.width,c.height).data;let count=0,edge=0;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>0){count++;if(x===0||y===0||x===c.width-1||y===c.height-1)edge++;}
+  if(!ok||count<30||edge)bad.push(state+'/'+clock+'/'+flip);
+ }}return {states:g.r4Preview.states.length,bad,missing:g.r4Preview.missing};
+});
+assert.equal(r4Coverage.states,49);assert.deepEqual(r4Coverage.bad,[]);assert.deepEqual(r4Coverage.missing,[]);
+await r4.keyboard.down('ArrowRight');await r4.waitForTimeout(250);await r4.keyboard.up('ArrowRight');
+await r4.keyboard.press('Space');await r4.waitForFunction(()=>['jump_start','jump_loop','fall'].includes(window.__PIPO_DEBUG.r4Preview.state));
+await r4.screenshot({path:path.join(qa,'r41-pipo-jump.png')});
+await r4.keyboard.press('KeyZ');await r4.waitForFunction(()=>window.__PIPO_DEBUG.r4Preview.state==='attack_chancla');
+await r4.screenshot({path:path.join(qa,'r41-pipo-attack.png')});await r4.close();
+const legacy=await browser.newPage();await legacy.goto(url+'/?art=v8',{waitUntil:'load'});await legacy.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu');assert.equal(await legacy.evaluate(()=>window.__PIPO_DEBUG.r4Preview.enabled),false);await legacy.close();
  await page.screenshot({path:path.join(qa,'01-menu.png')});
  await page.locator('[data-do=play]').first().click();
  await page.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));

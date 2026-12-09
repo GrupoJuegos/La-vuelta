@@ -1,0 +1,661 @@
+{
+  "version": "R4.1",
+  "default": true,
+  "pages": [
+    {
+      "file": "assets/r4/pipo-locomotion.png",
+      "width": 160,
+      "height": 120,
+      "cell": 40,
+      "columns": 4,
+      "anchorX": 20,
+      "anchorY": 39,
+      "count": 12
+    },
+    {
+      "file": "assets/r4/pipo-extra.png",
+      "width": 256,
+      "height": 160,
+      "cell": 32,
+      "columns": 8,
+      "anchorX": 16,
+      "anchorY": 31,
+      "count": 34
+    }
+  ],
+  "animations": {
+    "idle": {
+      "page": 0,
+      "frames": [
+        0,
+        1,
+        3,
+        1
+      ],
+      "fps": 5,
+      "loop": true,
+      "water": false,
+      "duration": 0.8
+    },
+    "breathe": {
+      "page": 0,
+      "frames": [
+        0,
+        1,
+        3,
+        1
+      ],
+      "fps": 5,
+      "loop": true,
+      "water": false,
+      "duration": 0.8
+    },
+    "blink": {
+      "page": 0,
+      "frames": [
+        0,
+        2,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "water": false,
+      "duration": 0.3333333333333333
+    },
+    "walk": {
+      "page": 0,
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": false,
+      "duration": 0.5
+    },
+    "run": {
+      "page": 0,
+      "frames": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 12,
+      "loop": true,
+      "water": false,
+      "duration": 0.3333333333333333
+    },
+    "run_rice": {
+      "page": 0,
+      "frames": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 12,
+      "loop": true,
+      "water": false,
+      "duration": 0.3333333333333333
+    },
+    "accelerate": {
+      "page": 0,
+      "frames": [
+        4,
+        5,
+        8,
+        9
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.4
+    },
+    "brake": {
+      "page": 0,
+      "frames": [
+        11,
+        8,
+        4,
+        0
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.4
+    },
+    "turn": {
+      "page": 0,
+      "frames": [
+        0,
+        1,
+        3
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.375
+    },
+    "jump_start": {
+      "page": 1,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.2
+    },
+    "jump_loop": {
+      "page": 1,
+      "frames": [
+        2
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.125
+    },
+    "jump_apex": {
+      "page": 1,
+      "frames": [
+        2
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.125
+    },
+    "double_jump": {
+      "page": 1,
+      "frames": [
+        1,
+        2,
+        3
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.3
+    },
+    "fall": {
+      "page": 1,
+      "frames": [
+        3,
+        4
+      ],
+      "fps": 9,
+      "loop": false,
+      "water": false,
+      "duration": 0.2222222222222222
+    },
+    "land": {
+      "page": 1,
+      "frames": [
+        4,
+        6,
+        8
+      ],
+      "fps": 12,
+      "loop": false,
+      "water": false,
+      "duration": 0.25
+    },
+    "crouch": {
+      "page": 1,
+      "frames": [
+        6,
+        7
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.25
+    },
+    "crouch_idle": {
+      "page": 1,
+      "frames": [
+        7
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.125
+    },
+    "stand_up": {
+      "page": 1,
+      "frames": [
+        7,
+        6,
+        8
+      ],
+      "fps": 12,
+      "loop": false,
+      "water": false,
+      "duration": 0.25
+    },
+    "slide": {
+      "page": 1,
+      "frames": [
+        6,
+        7,
+        6
+      ],
+      "fps": 10,
+      "loop": true,
+      "water": false,
+      "duration": 0.3
+    },
+    "climb": {
+      "page": 1,
+      "frames": [
+        1,
+        2,
+        3,
+        2
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": false,
+      "duration": 0.5
+    },
+    "attack_chancla": {
+      "page": 1,
+      "frames": [
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.64
+    },
+    "attack_air": {
+      "page": 1,
+      "frames": [
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.64
+    },
+    "throw_chancla": {
+      "page": 1,
+      "frames": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.64
+    },
+    "hurt": {
+      "page": 1,
+      "frames": [
+        18,
+        19,
+        20
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.3
+    },
+    "knockback": {
+      "page": 1,
+      "frames": [
+        18,
+        19,
+        20
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.3
+    },
+    "death": {
+      "page": 1,
+      "frames": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "fps": 5,
+      "loop": false,
+      "water": false,
+      "duration": 0.8
+    },
+    "interact": {
+      "page": 1,
+      "frames": [
+        9,
+        10,
+        9
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.375
+    },
+    "point": {
+      "page": 1,
+      "frames": [
+        9,
+        10,
+        9
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.375
+    },
+    "talk": {
+      "page": 0,
+      "frames": [
+        1,
+        3,
+        1,
+        0
+      ],
+      "fps": 7,
+      "loop": true,
+      "water": false,
+      "duration": 0.5714285714285714
+    },
+    "celebrate": {
+      "page": 1,
+      "frames": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": false,
+      "duration": 0.5
+    },
+    "scared": {
+      "page": 1,
+      "frames": [
+        18,
+        19,
+        20
+      ],
+      "fps": 9,
+      "loop": true,
+      "water": false,
+      "duration": 0.3333333333333333
+    },
+    "frozen": {
+      "page": 0,
+      "frames": [
+        0
+      ],
+      "fps": 5,
+      "loop": false,
+      "water": false,
+      "duration": 0.2
+    },
+    "recover": {
+      "page": 1,
+      "frames": [
+        12,
+        13
+      ],
+      "fps": 9,
+      "loop": false,
+      "water": false,
+      "duration": 0.2222222222222222
+    },
+    "stomp": {
+      "page": 1,
+      "frames": [
+        3,
+        4
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.2
+    },
+    "powerup": {
+      "page": 1,
+      "frames": [
+        21,
+        0,
+        1,
+        4
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.5
+    },
+    "swim_enter": {
+      "page": 1,
+      "frames": [
+        25,
+        26
+      ],
+      "fps": 9,
+      "loop": false,
+      "water": true,
+      "duration": 0.2222222222222222
+    },
+    "swim_idle": {
+      "page": 1,
+      "frames": [
+        25,
+        28
+      ],
+      "fps": 5,
+      "loop": true,
+      "water": true,
+      "duration": 0.4
+    },
+    "swim_forward": {
+      "page": 1,
+      "frames": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": true,
+      "duration": 0.5
+    },
+    "swim_move": {
+      "page": 1,
+      "frames": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": true,
+      "duration": 0.5
+    },
+    "swim_surface": {
+      "page": 1,
+      "frames": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": true,
+      "duration": 0.5
+    },
+    "swim_fast": {
+      "page": 1,
+      "frames": [
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "fps": 12,
+      "loop": true,
+      "water": true,
+      "duration": 0.4166666666666667
+    },
+    "swim_up": {
+      "page": 1,
+      "frames": [
+        25,
+        26,
+        27
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": true,
+      "duration": 0.375
+    },
+    "swim_down": {
+      "page": 1,
+      "frames": [
+        28,
+        27,
+        26
+      ],
+      "fps": 8,
+      "loop": true,
+      "water": true,
+      "duration": 0.375
+    },
+    "swim_turn": {
+      "page": 1,
+      "frames": [
+        28,
+        25
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": true,
+      "duration": 0.2
+    },
+    "swim_exit": {
+      "page": 1,
+      "frames": [
+        1,
+        2
+      ],
+      "fps": 9,
+      "loop": false,
+      "water": false,
+      "duration": 0.2222222222222222
+    },
+    "swim_jump": {
+      "page": 1,
+      "frames": [
+        2,
+        3
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.2
+    },
+    "swim_attack": {
+      "page": 1,
+      "frames": [
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "fps": 8,
+      "loop": false,
+      "water": false,
+      "duration": 0.64
+    },
+    "swim_hurt": {
+      "page": 1,
+      "frames": [
+        18,
+        19,
+        20
+      ],
+      "fps": 10,
+      "loop": false,
+      "water": false,
+      "duration": 0.3
+    },
+    "swim_death": {
+      "page": 1,
+      "frames": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "fps": 5,
+      "loop": false,
+      "water": false,
+      "duration": 0.8
+    }
+  },
+  "reusedPoses": [
+    "breathe",
+    "accelerate",
+    "brake",
+    "turn",
+    "jump_apex",
+    "double_jump",
+    "land",
+    "crouch_idle",
+    "stand_up",
+    "slide",
+    "climb",
+    "attack_air",
+    "knockback",
+    "interact",
+    "point",
+    "talk",
+    "celebrate",
+    "scared",
+    "frozen",
+    "recover",
+    "stomp",
+    "powerup",
+    "swim_enter",
+    "swim_idle",
+    "swim_move",
+    "swim_surface",
+    "swim_up",
+    "swim_down",
+    "swim_turn",
+    "swim_exit",
+    "swim_jump",
+    "swim_attack",
+    "swim_hurt",
+    "swim_death",
+    "run_rice"
+  ],
+  "notes": "46 extracted key poses total. Several states explicitly reuse existing R4 poses, especially aquatic damage/attack/death. No claim of fully authored animation cycles. Other actors and physics unchanged."
+}

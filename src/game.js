@@ -8,17 +8,39 @@
 const W=960,H=540,FIX=1/60,GRAVITY=1350,PLAYER_SPEED=180,JUMP_SPEED=480;
 const $=s=>document.querySelector(s);
 const canvas=$('#game'),ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;
-// R4 candidate: explicit opt-in only. Physics, combat and default art are unchanged.
-const r4PreviewEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('art')==='r4';
-const R4_PIPO={idle:{row:0,fps:5},walk:{row:1,fps:8},run:{row:2,fps:12}};
-let r4PipoImage=null,r4PreviewHits=0,r4PreviewState='not-rendered';
-if(r4PreviewEnabled){const im=new Image();im.onload=()=>{if(im.naturalWidth===160&&im.naturalHeight===120)r4PipoImage=im};im.src='assets/r4/pipo-locomotion.png';}
+// R4.1 is the default Pipo art. Explicit V8/R1.2 comparison modes still work.
+const r4Query=typeof location!=='undefined'?new URLSearchParams(location.search):null;
+const r4PreviewEnabled=!!r4Query&&(!r4Query.get('art')||r4Query.get('art')==='r4')&&r4Query.get('complete')!=='r12';
+const R4_PAGES=[{"file":"assets/r4/pipo-locomotion.png","width":160,"height":120,"cell":40,"columns":4,"anchorX":20,"anchorY":39,"count":12},{"file":"assets/r4/pipo-extra.png","width":256,"height":160,"cell":32,"columns":8,"anchorX":16,"anchorY":31,"count":34}];
+const R4_PIPO={"idle":{"page":0,"frames":[0,1,3,1],"fps":5,"loop":true,"water":false,"duration":0.8},"breathe":{"page":0,"frames":[0,1,3,1],"fps":5,"loop":true,"water":false,"duration":0.8},"blink":{"page":0,"frames":[0,2,3],"fps":9,"loop":false,"water":false,"duration":0.3333333333333333},"walk":{"page":0,"frames":[4,5,6,7],"fps":8,"loop":true,"water":false,"duration":0.5},"run":{"page":0,"frames":[8,9,10,11],"fps":12,"loop":true,"water":false,"duration":0.3333333333333333},"run_rice":{"page":0,"frames":[8,9,10,11],"fps":12,"loop":true,"water":false,"duration":0.3333333333333333},"accelerate":{"page":0,"frames":[4,5,8,9],"fps":10,"loop":false,"water":false,"duration":0.4},"brake":{"page":0,"frames":[11,8,4,0],"fps":10,"loop":false,"water":false,"duration":0.4},"turn":{"page":0,"frames":[0,1,3],"fps":8,"loop":false,"water":false,"duration":0.375},"jump_start":{"page":1,"frames":[0,1],"fps":10,"loop":false,"water":false,"duration":0.2},"jump_loop":{"page":1,"frames":[2],"fps":8,"loop":false,"water":false,"duration":0.125},"jump_apex":{"page":1,"frames":[2],"fps":8,"loop":false,"water":false,"duration":0.125},"double_jump":{"page":1,"frames":[1,2,3],"fps":10,"loop":false,"water":false,"duration":0.3},"fall":{"page":1,"frames":[3,4],"fps":9,"loop":false,"water":false,"duration":0.2222222222222222},"land":{"page":1,"frames":[4,6,8],"fps":12,"loop":false,"water":false,"duration":0.25},"crouch":{"page":1,"frames":[6,7],"fps":8,"loop":false,"water":false,"duration":0.25},"crouch_idle":{"page":1,"frames":[7],"fps":8,"loop":false,"water":false,"duration":0.125},"stand_up":{"page":1,"frames":[7,6,8],"fps":12,"loop":false,"water":false,"duration":0.25},"slide":{"page":1,"frames":[6,7,6],"fps":10,"loop":true,"water":false,"duration":0.3},"climb":{"page":1,"frames":[1,2,3,2],"fps":8,"loop":true,"water":false,"duration":0.5},"attack_chancla":{"page":1,"frames":[9,10,11,12,13],"fps":8,"loop":false,"water":false,"duration":0.64},"attack_air":{"page":1,"frames":[9,10,11,12,13],"fps":8,"loop":false,"water":false,"duration":0.64},"throw_chancla":{"page":1,"frames":[14,15,16,17],"fps":8,"loop":false,"water":false,"duration":0.64},"hurt":{"page":1,"frames":[18,19,20],"fps":10,"loop":false,"water":false,"duration":0.3},"knockback":{"page":1,"frames":[18,19,20],"fps":10,"loop":false,"water":false,"duration":0.3},"death":{"page":1,"frames":[21,22,23,24],"fps":5,"loop":false,"water":false,"duration":0.8},"interact":{"page":1,"frames":[9,10,9],"fps":8,"loop":false,"water":false,"duration":0.375},"point":{"page":1,"frames":[9,10,9],"fps":8,"loop":false,"water":false,"duration":0.375},"talk":{"page":0,"frames":[1,3,1,0],"fps":7,"loop":true,"water":false,"duration":0.5714285714285714},"celebrate":{"page":1,"frames":[0,1,2,4],"fps":8,"loop":true,"water":false,"duration":0.5},"scared":{"page":1,"frames":[18,19,20],"fps":9,"loop":true,"water":false,"duration":0.3333333333333333},"frozen":{"page":0,"frames":[0],"fps":5,"loop":false,"water":false,"duration":0.2},"recover":{"page":1,"frames":[12,13],"fps":9,"loop":false,"water":false,"duration":0.2222222222222222},"stomp":{"page":1,"frames":[3,4],"fps":10,"loop":false,"water":false,"duration":0.2},"powerup":{"page":1,"frames":[21,0,1,4],"fps":8,"loop":false,"water":false,"duration":0.5},"swim_enter":{"page":1,"frames":[25,26],"fps":9,"loop":false,"water":true,"duration":0.2222222222222222},"swim_idle":{"page":1,"frames":[25,28],"fps":5,"loop":true,"water":true,"duration":0.4},"swim_forward":{"page":1,"frames":[25,26,27,28],"fps":8,"loop":true,"water":true,"duration":0.5},"swim_move":{"page":1,"frames":[25,26,27,28],"fps":8,"loop":true,"water":true,"duration":0.5},"swim_surface":{"page":1,"frames":[25,26,27,28],"fps":8,"loop":true,"water":true,"duration":0.5},"swim_fast":{"page":1,"frames":[29,30,31,32,33],"fps":12,"loop":true,"water":true,"duration":0.4166666666666667},"swim_up":{"page":1,"frames":[25,26,27],"fps":8,"loop":true,"water":true,"duration":0.375},"swim_down":{"page":1,"frames":[28,27,26],"fps":8,"loop":true,"water":true,"duration":0.375},"swim_turn":{"page":1,"frames":[28,25],"fps":10,"loop":false,"water":true,"duration":0.2},"swim_exit":{"page":1,"frames":[1,2],"fps":9,"loop":false,"water":false,"duration":0.2222222222222222},"swim_jump":{"page":1,"frames":[2,3],"fps":10,"loop":false,"water":false,"duration":0.2},"swim_attack":{"page":1,"frames":[9,10,11,12,13],"fps":8,"loop":false,"water":false,"duration":0.64},"swim_hurt":{"page":1,"frames":[18,19,20],"fps":10,"loop":false,"water":false,"duration":0.3},"swim_death":{"page":1,"frames":[21,22,23,24],"fps":5,"loop":false,"water":false,"duration":0.8}};
+let r4Images=null,r4PreviewHits=0,r4PreviewState='not-rendered',r4MissingStates=new Set(),r4LoadError=null;
+const r4Load=r4PreviewEnabled?Promise.all(R4_PAGES.map(p=>new Promise((resolve,reject)=>{
+ const im=new Image();im.onload=()=>im.naturalWidth===p.width&&im.naturalHeight===p.height?resolve(im):reject(Error('R4 dimensiones: '+p.file));im.onerror=()=>reject(Error('R4 recurso: '+p.file));im.src=p.file;
+}))).then(images=>{r4Images=images;return true}).catch(e=>{r4LoadError=String(e.message||e);return false}):Promise.resolve(false);
+function r4Frame(state,clock){
+ const clip=R4_PIPO[state];if(!clip)return null;
+ const t=Math.max(0,clock),n=clip.frames.length;
+ let step;
+ // The third pose begins at the actual melee/throw release threshold (.22s).
+ if(state==='attack_chancla'||state==='throw_chancla'||state==='attack_air'||state==='swim_attack'){
+  const edges=n===4?[0,.11,.22,.40]:[0,.11,.22,.36,.50];step=edges.reduce((v,x,i)=>t>=x?i:v,0);
+ }else{const raw=Math.floor(t*clip.fps);step=clip.loop?raw%n:Math.min(raw,n-1);}
+ return {clip,index:clip.frames[step]};
+}
+function paintR4Pipo(context,state,center,bottom,flip,alpha,clock,size=54){
+ if(!r4PreviewEnabled||!r4Images)return false;
+ const sample=r4Frame(state,clock);if(!sample){r4MissingStates.add(state);return false;}
+ const {clip,index}=sample,p=R4_PAGES[clip.page],k=size/p.cell;
+ context.save();context.imageSmoothingEnabled=false;context.globalAlpha=alpha;
+ context.translate(Math.round(center),Math.round(clip.water?bottom-24:bottom));if(flip)context.scale(-1,1);
+ context.drawImage(r4Images[clip.page],index%p.columns*p.cell,Math.floor(index/p.columns)*p.cell,p.cell,p.cell,-p.anchorX*k,-(clip.water?p.cell/2:p.anchorY)*k,size,size);
+ context.restore();return true;
+}
 function drawR4Pipo(entity,state,center,bottom,flip,alpha){
- if(!r4PreviewEnabled||!r4PipoImage)return false;
- const clip=R4_PIPO[state==='blink'?'idle':state==='run_rice'?'run':state];if(!clip)return false;
- const elapsed=animationTime(entity,'pipo',state),frame=Math.floor(elapsed*clip.fps)%4;
- const size=54;ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=alpha;ctx.translate(Math.round(center),Math.round(bottom));if(flip)ctx.scale(-1,1);
- ctx.drawImage(r4PipoImage,frame*40,clip.row*40,40,40,-27,-53,size,size);ctx.restore();r4PreviewHits++;r4PreviewState=state;return true;
+ let elapsed=animationTime(entity,'pipo',state);
+ if(['attack_chancla','throw_chancla','swim_attack'].includes(state)&&entity.attackFlash>0)elapsed=Math.max(0,.64-entity.attackFlash);
+ if(!paintR4Pipo(ctx,state,center,bottom,flip,alpha,elapsed))return false;
+ r4PreviewHits++;r4PreviewState=state;return true;
 }
 const ui={overlay:$('#overlay'),panel:$('#panel-content'),hud:$('#hud'),hearts:$('#hearts'),coins:$('#coins'),name:$('#world-name'),power:$('#power'),boss:$('#boss-bar'),bossFill:$('#boss-fill'),bossLabel:$('#boss-label'),dialogue:$('#dialogue'),speaker:$('#speaker'),text:$('#dialogue-text'),portrait:$('#portrait'),tip:$('#tip'),touch:$('#touch')};
 const WORLD_INFO=[
@@ -683,7 +705,7 @@ async function launchLevel(index){
 async function loadArt(){ui.panel.innerHTML='<div class="eyebrow">LA RADIO ESTÁ SINTONIZANDO...</div><div class="main-title" style="font-size:52px">CARGANDO</div><p id="load-progress">0%</p>';
  const mf=window.PIPO_MANIFEST || await fetch('assets/sprites/manifest.json').then(r=>{if(!r.ok)throw new Error('No se encontró el manifiesto');return r.json()});manifest={...mf,caiman:{frameWidth:62,frameHeight:32,animations:CAIMAN_ART.animations}};
  if(window.PIPO_R12?.enabled)await window.PIPO_R12.prepare(['pipo','gallina'],0);
- await Promise.all([loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMountainV8('pipo'),loadMountainV8('gallina'),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
+ await Promise.all([r4Load,loadTerrainV7(),loadTileAsset(0),loadBackgroundAsset(0),...['pipo','gallina'].map(loadSpriteAsset),requireActorArt(loadPipoAuthored(),'Pipo'),loadPipoMoveV6(),loadMountainV8('pipo'),loadMountainV8('gallina'),loadMotionV6('pipo'),loadMotionV6('gallina'),requireActorArt(loadCombatAuthored(ENEMY_AUTHORED),'enemigos')]);
 }
 const ANIM_ALIASES={swim_idle:['jump_loop'],swim_move:['jump_loop'],swim_up:['jump_start'],swim_down:['fall'],warn:['warn','hide','accelerate','awaken','attack'],look:['look','awaken','idle'],run:['run','walk','attack'],attack:['attack','ground_slam','dive','stretch'],talk:['talk','look','idle']};
 function resolveAnimation(name,state){
@@ -1988,7 +2010,7 @@ function drawEndingCutscene(){
  const mom=sprites.mama,mm=manifest.mama,boy=sprites.pipo,pm=manifest.pipo;
  if(!drawMountainV8(cv,'mama','scold',90,103,false,1,frameClock-endingStarted)&&!drawNPCAuthored(cv,'mama','scold',90,103,false,VISUAL_METRICS.mama.scale*1.25,1,frameClock-endingStarted)&&mom&&mm){let a=mm.animations.scold||mm.animations.idle;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;const r=nativeRatio('mama');cv.drawImage(mom,i*mm.frameWidth*r,a.row*mm.frameHeight*r,mm.frameWidth*r,mm.frameHeight*r,63,28,55,75);}
  const endX=160+(Math.max(0,frameClock-endingStarted)*162)%430;
- if(drawMountainV8(cv,'pipo','run_rice',endX+33,103,false,1,frameClock-endingStarted)||drawPipoAuthored(cv,'run_rice',endX+33,103,false,1.4,1,frameClock-endingStarted))return;
+ if(paintR4Pipo(cv,'run_rice',endX+33,103,false,1,frameClock-endingStarted,66)||drawMountainV8(cv,'pipo','run_rice',endX+33,103,false,1,frameClock-endingStarted)||drawPipoAuthored(cv,'run_rice',endX+33,103,false,1.4,1,frameClock-endingStarted))return;
  if(boy&&pm){let a=pm.animations.run_rice||pm.animations.run;let i=Math.floor((frameClock-endingStarted)*a.fps)%a.frames;let x=160+(Math.max(0,frameClock-endingStarted)*162)%430;const r=nativeRatio('pipo');cv.drawImage(boy,i*pm.frameWidth*r,a.row*pm.frameHeight*r,pm.frameWidth*r,pm.frameHeight*r,x,32,67,71);}
 }
 function drawDebugGeometry(){
@@ -2009,7 +2031,7 @@ function drawDebugGeometry(){
  ctx.restore();
 }
 function render(){ctx.save();ctx.imageSmoothingEnabled=false;
- if(!level){ctx.fillStyle='#90d3e7';ctx.fillRect(0,0,W,H);drawReferenceBackdrop(0);ctx.fillStyle='#14251f';ctx.fillRect(0,463,W,77);ctx.fillStyle='#5a9b51';ctx.fillRect(0,460,W,5);sprite('pipo','run',420,382,false,VISUAL_METRICS.pipo.scale*1.2,1,frameClock);sprite('gallina','run',650,418,false,VISUAL_METRICS.gallina.scale,1,frameClock);ctx.restore();return}
+ if(!level){ctx.fillStyle='#90d3e7';ctx.fillRect(0,0,W,H);drawReferenceBackdrop(0);ctx.fillStyle='#14251f';ctx.fillRect(0,463,W,77);ctx.fillStyle='#5a9b51';ctx.fillRect(0,460,W,5);if(!paintR4Pipo(ctx,'run',444,460,false,1,frameClock,65))sprite('pipo','run',420,382,false,VISUAL_METRICS.pipo.scale*1.2,1,frameClock);sprite('gallina','run',650,418,false,VISUAL_METRICS.gallina.scale,1,frameClock);ctx.restore();return}
  drawBG();drawReferenceBackdrop(level.index);ctx.translate(-Math.floor(cam.x),-Math.floor(cam.y));
  if(screenShake>0&&!save.reduceShake&&!save.accessibility.reducedMotion)ctx.translate((Math.random()-.5)*screenShake,(Math.random()-.5)*screenShake);
  drawRiverWater(false);
@@ -2031,7 +2053,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 window.addEventListener('visibilitychange',()=>{last=null;acc=0;previousCamera=null;clearInputs();});
-window.__PIPO_DEBUG={get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4PipoImage,renderHits:r4PreviewHits,state:r4PreviewState}},get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
+window.__PIPO_DEBUG={get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4Images,renderHits:r4PreviewHits,state:r4PreviewState,states:Object.keys(R4_PIPO),missing:[...r4MissingStates],error:r4LoadError}},renderR4Sample(c,state,clock,flip=false){const context=c.getContext('2d');context.clearRect(0,0,c.width,c.height);return paintR4Pipo(context,state,c.width/2,c.height-20,flip,1,clock);},r4Frame,get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
  if(!level)throw Error('Load a world first');
  iterations=clamp(Math.floor(iterations),20,180);
  // Diagnostic only: compare old and cached drawing at identical camera coordinates.
