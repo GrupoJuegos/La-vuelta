@@ -1,0 +1,2608 @@
+{
+  "version": "R4.2",
+  "default": true,
+  "description": "131 candidate key poses extracted from previously generated R4 art; not finished animation cycles. Most enemy states share key poses.",
+  "pages": [
+    {
+      "file": "assets/r4/actors-0.png",
+      "width": 288,
+      "height": 120,
+      "cell": 24,
+      "columns": 12,
+      "count": 59,
+      "sha": "88c1e805ad63a766a9ce94162d64ca4f943f7e37"
+    },
+    {
+      "file": "assets/r4/actors-1.png",
+      "width": 288,
+      "height": 72,
+      "cell": 24,
+      "columns": 12,
+      "count": 36,
+      "sha": "6d0628f4f74f218685e653eda6b629a7212a281c"
+    },
+    {
+      "file": "assets/r4/actors-2.png",
+      "width": 336,
+      "height": 84,
+      "cell": 28,
+      "columns": 12,
+      "count": 36,
+      "sha": "c9298f4c69966b799bfb0a395c493f7d7833080c"
+    }
+  ],
+  "actors": {
+    "mama": {
+      "page": 0,
+      "start": 0,
+      "count": 9,
+      "size": 67,
+      "animations": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            3,
+            4,
+            5,
+            4
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "talk": {
+          "frames": [
+            6,
+            7,
+            8,
+            7
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "breathe": {
+          "frames": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "frozen": {
+          "frames": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "arms_crossed": {
+          "frames": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "point": {
+          "frames": [
+            6,
+            7,
+            8,
+            7
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "call_out": {
+          "frames": [
+            6,
+            7,
+            8,
+            7
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "scold": {
+          "frames": [
+            6,
+            7,
+            8,
+            7
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "surprised": {
+          "frames": [
+            6,
+            7,
+            8,
+            7
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "interact": {
+          "frames": [
+            6,
+            7,
+            8,
+            7
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            3,
+            4,
+            5,
+            4
+          ],
+          "fps": 8,
+          "loop": true
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "dueno": {
+      "page": 0,
+      "start": 9,
+      "count": 10,
+      "size": 67,
+      "animations": {
+        "idle": {
+          "frames": [
+            9,
+            10,
+            11,
+            10
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            12,
+            13,
+            14,
+            13
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "restock": {
+          "frames": [
+            15,
+            16,
+            17,
+            18
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "talk": {
+          "frames": [
+            9,
+            10,
+            11,
+            10
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            12,
+            13,
+            14,
+            13
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "slip": {
+          "frames": [
+            12,
+            13,
+            14,
+            13
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "interact": {
+          "frames": [
+            15,
+            16,
+            17,
+            18
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "panic": {
+          "frames": [
+            9,
+            10,
+            11,
+            10
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "recover": {
+          "frames": [
+            9,
+            10,
+            11,
+            10
+          ],
+          "fps": 7,
+          "loop": true
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "pescador": {
+      "page": 0,
+      "start": 19,
+      "count": 10,
+      "size": 48,
+      "animations": {
+        "idle": {
+          "frames": [
+            19,
+            20,
+            21,
+            20
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            22,
+            23,
+            24,
+            23
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "cast": {
+          "frames": [
+            25,
+            26,
+            27,
+            28
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "talk": {
+          "frames": [
+            19,
+            20,
+            21,
+            20
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "reel": {
+          "frames": [
+            28,
+            27,
+            26,
+            25
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "line_tension": {
+          "frames": [
+            25,
+            26,
+            27,
+            28
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "interact": {
+          "frames": [
+            25,
+            26,
+            27,
+            28
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "shrug": {
+          "frames": [
+            19,
+            20,
+            21,
+            20
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "laugh": {
+          "frames": [
+            19,
+            20,
+            21,
+            20
+          ],
+          "fps": 7,
+          "loop": true
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "vendedor": {
+      "page": 0,
+      "start": 29,
+      "count": 10,
+      "size": 60,
+      "animations": {
+        "idle": {
+          "frames": [
+            29,
+            30,
+            31,
+            30
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            32,
+            33,
+            34,
+            33
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "offer": {
+          "frames": [
+            35,
+            36,
+            37,
+            38
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "talk": {
+          "frames": [
+            35,
+            36,
+            37,
+            36
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            32,
+            33,
+            34,
+            33
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "flee": {
+          "frames": [
+            32,
+            33,
+            34,
+            33
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "scared": {
+          "frames": [
+            35,
+            36,
+            37,
+            36
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "interact": {
+          "frames": [
+            35,
+            36,
+            37,
+            38
+          ],
+          "fps": 8,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "vecino": {
+      "page": 0,
+      "start": 39,
+      "count": 10,
+      "size": 59,
+      "animations": {
+        "idle": {
+          "frames": [
+            39,
+            40,
+            41,
+            40
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            42,
+            43,
+            44,
+            43
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "wave": {
+          "frames": [
+            45,
+            46,
+            47,
+            48
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "talk": {
+          "frames": [
+            45,
+            46,
+            47,
+            46
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            42,
+            43,
+            44,
+            43
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "scared": {
+          "frames": [
+            45,
+            46,
+            47,
+            48
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "celebrate": {
+          "frames": [
+            45,
+            46,
+            47,
+            48
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "interact": {
+          "frames": [
+            45,
+            46,
+            47,
+            48
+          ],
+          "fps": 8,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "gato": {
+      "page": 0,
+      "start": 49,
+      "count": 10,
+      "size": 36,
+      "animations": {
+        "idle": {
+          "frames": [
+            49,
+            50,
+            51,
+            50
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            52,
+            53,
+            54,
+            53
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "jump": {
+          "frames": [
+            55,
+            56,
+            57,
+            58
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            58
+          ],
+          "fps": 5,
+          "loop": false
+        },
+        "awaken": {
+          "frames": [
+            49,
+            50,
+            51,
+            50
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "look": {
+          "frames": [
+            49,
+            50,
+            51,
+            50
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "hurt": {
+          "frames": [
+            49,
+            50,
+            51,
+            50
+          ],
+          "fps": 5,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            55,
+            56,
+            57,
+            58
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            52,
+            53,
+            54,
+            53
+          ],
+          "fps": 8,
+          "loop": true
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "gallina": {
+      "page": 1,
+      "start": 0,
+      "count": 4,
+      "size": 43,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            1
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            1,
+            2,
+            1
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            1,
+            0
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            2
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            3
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "walk": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "flee": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "perro": {
+      "page": 1,
+      "start": 4,
+      "count": 4,
+      "size": 56,
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            5
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            5,
+            6,
+            5
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            5,
+            4
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            6
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            7
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "accelerate": {
+          "frames": [
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "jump": {
+          "frames": [
+            5,
+            6,
+            5
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "bite": {
+          "frames": [
+            5,
+            6,
+            5
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "crash": {
+          "frames": [
+            7
+          ],
+          "fps": 6,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "cangrejo": {
+      "page": 1,
+      "start": 8,
+      "count": 4,
+      "size": 34,
+      "animations": {
+        "idle": {
+          "frames": [
+            8
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            8,
+            9
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            9
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            9,
+            10,
+            9
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            9,
+            8
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            10
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            11
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            8,
+            9
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            8,
+            9
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "hide": {
+          "frames": [
+            9
+          ],
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "motorista": {
+      "page": 1,
+      "start": 12,
+      "count": 4,
+      "size": 74,
+      "animations": {
+        "idle": {
+          "frames": [
+            12
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            12,
+            13
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            13
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            13,
+            14,
+            13
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            13,
+            12
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            14
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            15
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            12,
+            13
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "accelerate": {
+          "frames": [
+            12,
+            13
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "charge": {
+          "frames": [
+            13,
+            14,
+            13
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "brake": {
+          "frames": [
+            13,
+            12
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "crash": {
+          "frames": [
+            15
+          ],
+          "fps": 6,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "mono": {
+      "page": 1,
+      "start": 16,
+      "count": 4,
+      "size": 46,
+      "animations": {
+        "idle": {
+          "frames": [
+            16
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            16,
+            17
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            17
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            17,
+            18,
+            17
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            17,
+            16
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            18
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            19
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "walk": {
+          "frames": [
+            16,
+            17
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            16,
+            17
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "flee": {
+          "frames": [
+            16,
+            17
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "jump": {
+          "frames": [
+            17,
+            18,
+            17
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "steal": {
+          "frames": [
+            17,
+            18,
+            17
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "drop": {
+          "frames": [
+            17,
+            18,
+            17
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "iguana": {
+      "page": 1,
+      "start": 20,
+      "count": 4,
+      "size": 43,
+      "animations": {
+        "idle": {
+          "frames": [
+            20
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            20,
+            21
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            21
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            21,
+            22,
+            21
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            21,
+            20
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            22
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            23
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "walk": {
+          "frames": [
+            20,
+            21
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            20,
+            21
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "tail": {
+          "frames": [
+            21,
+            22,
+            21
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "tail_attack": {
+          "frames": [
+            21,
+            22,
+            21
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "serpiente": {
+      "page": 1,
+      "start": 24,
+      "count": 4,
+      "size": 40,
+      "animations": {
+        "idle": {
+          "frames": [
+            24
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            24,
+            25
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            25
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            25,
+            26,
+            25
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            25,
+            24
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            26
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            27
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            24,
+            25
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            24,
+            25
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "bite": {
+          "frames": [
+            25,
+            26,
+            25
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "abeja": {
+      "page": 1,
+      "start": 28,
+      "count": 4,
+      "size": 36,
+      "animations": {
+        "idle": {
+          "frames": [
+            28
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            28,
+            29
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            29
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            29,
+            30,
+            29
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            29,
+            28
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            30
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            31
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            28,
+            29
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "fly": {
+          "frames": [
+            28,
+            29
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "dive": {
+          "frames": [
+            29,
+            30,
+            29
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "planta": {
+      "page": 1,
+      "start": 32,
+      "count": 4,
+      "size": 34,
+      "animations": {
+        "idle": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            32,
+            33
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            33
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            33,
+            34,
+            33
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            33,
+            32
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            34
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            35
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            32,
+            33
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "stretch": {
+          "frames": [
+            33,
+            34,
+            33
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "bite": {
+          "frames": [
+            33,
+            34,
+            33
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "cocodrilo": {
+      "page": 2,
+      "start": 0,
+      "count": 4,
+      "size": 70,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            1
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            1,
+            2,
+            1
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            1,
+            0
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            2
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            3
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "breathe": {
+          "frames": [
+            0
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "awaken": {
+          "frames": [
+            1
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "water_idle": {
+          "frames": [
+            0
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "water_patrol": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "water_swim": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "water_turn": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "water_submerge": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "water_emerge": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "water_detect": {
+          "frames": [
+            1
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "water_warn": {
+          "frames": [
+            1
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "water_charge": {
+          "frames": [
+            1,
+            2,
+            1
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "water_bite": {
+          "frames": [
+            1,
+            2,
+            1
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "water_recover": {
+          "frames": [
+            1,
+            0
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "water_hurt": {
+          "frames": [
+            2
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "water_death": {
+          "frames": [
+            3
+          ],
+          "fps": 6,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "caiman": {
+      "page": 2,
+      "start": 4,
+      "count": 4,
+      "size": 75,
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            5
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            5,
+            6,
+            5
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            5,
+            4
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            6
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            7
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "breathe": {
+          "frames": [
+            4
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "turn": {
+          "frames": [
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "detect": {
+          "frames": [
+            5
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "crouch": {
+          "frames": [
+            5
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "charge": {
+          "frames": [
+            5,
+            6,
+            5
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "bite": {
+          "frames": [
+            5,
+            6,
+            5
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "tail_attack": {
+          "frames": [
+            5,
+            6,
+            5
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "knockback": {
+          "frames": [
+            6
+          ],
+          "fps": 8,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "roca": {
+      "page": 2,
+      "start": 8,
+      "count": 4,
+      "size": 42,
+      "animations": {
+        "idle": {
+          "frames": [
+            8
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            8,
+            9
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            9
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            9,
+            10,
+            9
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            9,
+            8
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            10
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            11
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            8,
+            9
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "roll": {
+          "frames": [
+            8,
+            9
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "drop": {
+          "frames": [
+            9,
+            10,
+            9
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "monogigante": {
+      "page": 2,
+      "start": 12,
+      "count": 4,
+      "size": 94,
+      "animations": {
+        "idle": {
+          "frames": [
+            12
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            12,
+            13
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            13
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            13,
+            14,
+            13
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            13,
+            12
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            14
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            15
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "throw": {
+          "frames": [
+            13,
+            14
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            12,
+            13
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "ground_slam": {
+          "frames": [
+            13,
+            14,
+            13
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "jump": {
+          "frames": [
+            13,
+            14,
+            13
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "abejagigante": {
+      "page": 2,
+      "start": 16,
+      "count": 4,
+      "size": 80,
+      "animations": {
+        "idle": {
+          "frames": [
+            16
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            16,
+            17
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            17
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            17,
+            18,
+            17
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            17,
+            16
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            18
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            19
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            16,
+            17
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "dive": {
+          "frames": [
+            17,
+            18,
+            17
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "charge": {
+          "frames": [
+            17,
+            18,
+            17
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "lata": {
+      "page": 2,
+      "start": 20,
+      "count": 4,
+      "size": 36,
+      "animations": {
+        "idle": {
+          "frames": [
+            20
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            20,
+            21
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            21
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            21,
+            22,
+            21
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            21,
+            20
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            22
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            23
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            20,
+            21
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "roll": {
+          "frames": [
+            20,
+            21
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "fall": {
+          "frames": [
+            21,
+            22,
+            21
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "charge": {
+          "frames": [
+            21,
+            22,
+            21
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "botella": {
+      "page": 2,
+      "start": 24,
+      "count": 4,
+      "size": 39,
+      "animations": {
+        "idle": {
+          "frames": [
+            24
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            24,
+            25
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            25
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            25,
+            26,
+            25
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            25,
+            24
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            26
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            27
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            24,
+            25
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "jump": {
+          "frames": [
+            25,
+            26,
+            25
+          ],
+          "fps": 9,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "gallinagigante": {
+      "page": 2,
+      "start": 28,
+      "count": 4,
+      "size": 132,
+      "animations": {
+        "idle": {
+          "frames": [
+            28
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            28,
+            29
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            29
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            29,
+            30,
+            29
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            29,
+            28
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            30
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            31
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            28,
+            29
+          ],
+          "fps": 7,
+          "loop": true
+        },
+        "jump": {
+          "frames": [
+            29,
+            30,
+            29
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "eggs": {
+          "frames": [
+            29,
+            30,
+            29
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "flap": {
+          "frames": [
+            29,
+            30,
+            29
+          ],
+          "fps": 9,
+          "loop": false
+        },
+        "land": {
+          "frames": [
+            29,
+            28
+          ],
+          "fps": 7,
+          "loop": false
+        },
+        "phase": {
+          "frames": [
+            29
+          ],
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    },
+    "radioloco": {
+      "page": 2,
+      "start": 32,
+      "count": 4,
+      "size": 130,
+      "animations": {
+        "idle": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "phase_1": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "phase_2": {
+          "frames": [
+            33
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "phase_3": {
+          "frames": [
+            34
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "death": {
+          "frames": [
+            35
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "shutdown": {
+          "frames": [
+            35
+          ],
+          "fps": 6,
+          "loop": false
+        },
+        "laugh": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "talk": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "bananas": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "summon": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "gravity": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "vanish": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "sound": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "autorun": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "hurt": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "phase": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "charge": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "sound_wave": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "shockwave": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "projectile_attack": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "interference_beam": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "gravity_attack": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "platform_attack": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "teleport_in": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "teleport_out": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "overcharge": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "phase_transition": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "vulnerable": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "recovery": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "turn": {
+          "frames": [
+            32
+          ],
+          "fps": 6,
+          "loop": true
+        }
+      },
+      "source": "R4 prior generated art, extracted candidate key poses"
+    }
+  }
+}
