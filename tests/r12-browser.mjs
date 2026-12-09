@@ -240,8 +240,12 @@ try{
   const measured=await measure(full);assertMeasurement(measured);
   report.complete.push({world,performance:measured,fpsRatio:measured.fps/baseline[world].fps});
   await full.screenshot({path:path.join(qa,'complete-'+biome[world]+'.png')});
+  const snapshot=await full.evaluate(()=>window.PIPO_R12.stats());
+  assert.equal(snapshot.preparedWorld,world,'automatic world preload');
+  assert.equal(snapshot.loading,false);assert.deepEqual(snapshot.errors,[]);
+  assert(['fondo','medio','cercano'].every(l=>snapshot.pages.includes('bg:'+l)));
   if(!cases.length)continue;
-  await full.evaluate(async({ids,world})=>window.PIPO_R12.prepare(ids,world),{ids,world});
+  // Sample the actual world preload; do not replace it with a manual actor list.
   for(const [actor,state,clip,progress,expected] of cases){
    const mapped=await full.evaluate(({actor,state,progress})=>window.PIPO_R12.completeSample(actor,state,.13,progress),{actor,state,progress});
    assert.equal(mapped?.clip,clip,actor+'/'+state);
@@ -266,6 +270,7 @@ try{
  assert(partial.stats.errors.length>0);assert(!partial.rendered&&!partial.modified,'partial backgrounds must fall back atomically');
  await enterWorld(degraded,1);
  assert(await degraded.evaluate(()=>window.__PIPO_DEBUG.scene==='play'),'next world still playable');
+ assert(await degraded.evaluate(()=>{const r=window.PIPO_R12,s=r.stats();const c=document.createElement('canvas');return s.preparedWorld===1&&!s.loading&&!s.errors.length&&r.background(c.getContext('2d'),96,54,0);}), 'next world restores all layers and clears obsolete errors');
  report.fallbacks.push({partialBackground:partial});await degraded.close();
 
  // A failed optional manifest is not allowed to block V8.
