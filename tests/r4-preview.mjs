@@ -21,3 +21,13 @@ for(const a of Object.values(m.animations)){
  assert.equal(distinct.size,4,'four actual distinct poses per row');
 }
 assert.equal(n,12);console.log('PASS R4 candidate atlas: 12 real transparent frames, exact file checksum, all three clips.');
+
+const full=JSON.parse(fs.readFileSync('assets/r4/pipo-r41.json','utf8')),extra=fs.readFileSync(full.pages[1].file);
+assert.equal(createHash('sha1').update('blob '+extra.length+'\0').update(extra).digest('hex'),'ec9c0edf6c7caf9fb3d4081ec34f917e39bd4433');
+const d=await sharp(extra).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.equal(d.info.width,256);assert.equal(d.info.height,160);const distinct=new Set();
+for(let i=0;i<34;i++){const h=createHash('sha256');let pixels=0;for(let y=0;y<32;y++)for(let x=0;x<32;x++){const j=((Math.floor(i/8)*32+y)*256+i%8*32+x)*4,a=d.data[j+3];assert(a===0||a===255);if(a){pixels++;assert(x>0&&x<31&&y>0&&y<31);}h.update(d.data.subarray(j,j+4));}assert(pixels>10);distinct.add(h.digest('hex'));}
+assert.equal(distinct.size,34);
+const native=JSON.parse(fs.readFileSync('assets/sprites/manifest.json','utf8')),river=JSON.parse(fs.readFileSync('assets/hd/river/river-art-v4.json','utf8'));
+for(const state of [...Object.keys(native.pipo.animations),...Object.keys(river.actors.pipo.animations),'brake'])assert(full.animations[state],state+' missing');
+for(const [name,a] of Object.entries(full.animations)){assert(a.frames.length>0&&a.fps>0);assert(a.frames.every(i=>Number.isInteger(i)&&i>=0&&i<full.pages[a.page].count),name+' invalid frame');}
+console.log('PASS R4.1: 46 real source poses; '+Object.keys(full.animations).length+' mapped states; all native and river Pipo states covered. Shared key poses are not fully authored cycles.');
