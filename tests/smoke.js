@@ -419,6 +419,20 @@ setTimeout(()=>{
   }assert(variants.size>1,'world randomization '+world);
  }
  console.log('PASS: stable enemy facing, permanent powers, damage loss and seeded safe special placement in all five worlds');
+ // R4.4: attack choice, direction lock and frame-synchronous hit regions.
+ for(const kind of ['bite','tail_attack']){
+  delete g.save.checkpoints[3];g.startLevel(3);const e=g.level.enemies.find(v=>v.terrestrial);g.level.enemies.splice(0,g.level.enemies.length,e);
+  e.dir=1;e.turnDelay=0;e.cooldown=0;const p=g.player;p.x=e.x+e.w/2-24+(kind==='bite'?65:-43);p.y=e.groundY-48;p.invuln=20;g.camera.x=0;
+  g.tick(1/60);assert.equal(e.landAttack,kind);assert.equal(e.landMode,'warn');assert(!g.caimanHitActive(e));let active=false,recovered=false;
+  for(let i=0;i<150;i++){p.x=e.x+e.w/2-24+(i%2?65:-65);p.y=e.groundY-48;p.vx=p.vy=0;g.tick(1/60);
+   if(e.landMode==='warn'||e.landMode==='attack')assert.equal(e.dir,1,'committed direction');
+   if(e.landMode==='attack'){const f=g.caimanAttackFrame(e),copy={...e,biteDone:false};assert.equal(g.caimanHitActive(copy),f>=4&&f<=7);if(g.caimanHitActive(copy))active=true;}
+   assert(e.x>=e.homeMin&&e.x<=e.homeMax);if(e.landMode==='recover'){recovered=true;break;}
+  }assert(active&&recovered,kind+' completes');
+  const a={...e,landAttack:kind,landAttackDir:1,landMode:'attack',landTimer:.35,biteDone:false},b={...a,landAttackDir:-1};const r=g.caimanHitBox(a),l=g.caimanHitBox(b);assert.equal(r.x+l.x+r.w,2*e.x+e.w);assert(kind==='bite'?r.x>e.x+e.w/2:r.x+r.w<e.x+e.w/2);
+  g.damageEnemy(e,99);assert(!g.caimanHitActive(e));assert.equal(e.landMode,'death');
+ }
+ console.log('PASS: R4.4 caiman bite and tail, locked direction, active frames, mirrored boxes, dry territory');
  // Regression: expired death animations must never restart.
  g.startLevel(0);const defeated=g.level.enemies[0];defeated.combatMode='recover';g.damageEnemy(defeated,10);assert.equal(g.enemyRenderState(defeated),'death','recover cannot overwrite death');
  const beginning=g.deathPlayback(defeated,defeated.type,'death');g.tick(1/60);assert(g.deathPlayback(defeated,defeated.type,'death')>beginning,'death clock advances');

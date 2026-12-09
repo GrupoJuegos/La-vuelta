@@ -29,6 +29,17 @@
       "columns": 12,
       "count": 36,
       "sha": "c9298f4c69966b799bfb0a395c493f7d7833080c"
+    },
+    {
+      "file": "assets/r4/caiman-r44.png",
+      "width": 768,
+      "height": 432,
+      "cell": 96,
+      "cellHeight": 48,
+      "anchorY": 42,
+      "columns": 8,
+      "count": 70,
+      "sha": "e2df6566a429a5bc14b36475bfe431b00ddac831"
     }
   ],
   "actors": {
@@ -1666,145 +1677,277 @@
       "source": "R4 prior generated art, extracted candidate key poses"
     },
     "caiman": {
-      "page": 2,
-      "start": 4,
-      "count": 4,
-      "size": 75,
+      "page": 3,
+      "start": 0,
+      "count": 70,
+      "size": 96,
       "animations": {
         "idle": {
           "frames": [
-            4
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
+            0,
+            1,
+            2,
+            3,
             4,
-            5
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            5
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
             5,
             6,
-            5
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            5,
-            4
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            6
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
             7
           ],
-          "fps": 6,
-          "loop": false
-        },
-        "breathe": {
-          "frames": [
-            4
-          ],
-          "fps": 6,
+          "fps": 8,
           "loop": true
         },
         "walk": {
           "frames": [
-            4,
-            5
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
           ],
-          "fps": 7,
+          "fps": 12,
           "loop": true
         },
-        "run": {
+        "bite_warn": {
           "frames": [
-            4,
-            5
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "turn": {
-          "frames": [
-            4,
-            5
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "detect": {
-          "frames": [
-            5
-          ],
-          "fps": 7,
+          "fps": 12,
           "loop": false
         },
-        "crouch": {
+        "tail_warn": {
           "frames": [
-            5
+            22,
+            23,
+            24,
+            25,
+            26,
+            27
           ],
-          "fps": 7,
-          "loop": false
-        },
-        "charge": {
-          "frames": [
-            5,
-            6,
-            5
-          ],
-          "fps": 9,
+          "fps": 12,
           "loop": false
         },
         "bite": {
           "frames": [
-            5,
-            6,
-            5
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
           ],
-          "fps": 9,
+          "fps": 20,
           "loop": false
         },
         "tail_attack": {
           "frames": [
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51
+          ],
+          "fps": 20,
+          "loop": false
+        },
+        "recover": {
+          "frames": [
+            52,
+            53,
+            54,
+            55,
+            56,
+            57
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            58,
+            59,
+            60,
+            61
+          ],
+          "fps": 16,
+          "loop": false
+        },
+        "death": {
+          "frames": [
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "breathe": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
             5,
             6,
-            5
+            7
           ],
-          "fps": 9,
+          "fps": 8,
+          "loop": true
+        },
+        "turn": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "detect": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "fps": 12,
+          "loop": true
+        },
+        "run": {
+          "frames": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "fps": 12,
+          "loop": true
+        },
+        "warn": {
+          "frames": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "crouch": {
+          "frames": [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "fps": 20,
+          "loop": false
+        },
+        "charge": {
+          "frames": [
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "fps": 20,
           "loop": false
         },
         "knockback": {
           "frames": [
-            6
+            58,
+            59,
+            60,
+            61
           ],
-          "fps": 8,
+          "fps": 16,
           "loop": false
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.4 original raster pixel art: separate jaw/tail and articulated feet"
     },
     "roca": {
       "page": 2,
