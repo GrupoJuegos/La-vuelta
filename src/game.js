@@ -8,6 +8,18 @@
 const W=960,H=540,FIX=1/60,GRAVITY=1350,PLAYER_SPEED=180,JUMP_SPEED=480;
 const $=s=>document.querySelector(s);
 const canvas=$('#game'),ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=false;
+// R4 candidate: explicit opt-in only. Physics, combat and default art are unchanged.
+const r4PreviewEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('art')==='r4';
+const R4_PIPO={idle:{row:0,fps:5},walk:{row:1,fps:8},run:{row:2,fps:12}};
+let r4PipoImage=null,r4PreviewHits=0,r4PreviewState='not-rendered';
+if(r4PreviewEnabled){const im=new Image();im.onload=()=>{if(im.naturalWidth===160&&im.naturalHeight===120)r4PipoImage=im};im.src='assets/r4/pipo-locomotion.png';}
+function drawR4Pipo(entity,state,center,bottom,flip,alpha){
+ if(!r4PreviewEnabled||!r4PipoImage)return false;
+ const clip=R4_PIPO[state==='blink'?'idle':state==='run_rice'?'run':state];if(!clip)return false;
+ const elapsed=animationTime(entity,'pipo',state),frame=Math.floor(elapsed*clip.fps)%4;
+ const size=54;ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=alpha;ctx.translate(Math.round(center),Math.round(bottom));if(flip)ctx.scale(-1,1);
+ ctx.drawImage(r4PipoImage,frame*40,clip.row*40,40,40,-27,-53,size,size);ctx.restore();r4PreviewHits++;r4PreviewState=state;return true;
+}
 const ui={overlay:$('#overlay'),panel:$('#panel-content'),hud:$('#hud'),hearts:$('#hearts'),coins:$('#coins'),name:$('#world-name'),power:$('#power'),boss:$('#boss-bar'),bossFill:$('#boss-fill'),bossLabel:$('#boss-label'),dialogue:$('#dialogue'),speaker:$('#speaker'),text:$('#dialogue-text'),portrait:$('#portrait'),tip:$('#tip'),touch:$('#touch')};
 const WORLD_INFO=[
  {name:'EL PUEBLO ALBOROTADO',short:'EL PUEBLO',tag:'El barrio se volvió loco',width:4350,height:540,bg:'#8bd6de',floor:460,music:0},
@@ -863,6 +875,7 @@ function drawActor(entity,name,state,flip=false,alpha=1,offsetX=0){
  if(entity.grounded||entity.on||['mama','dueno','pescador','vendedor','vecino','gato'].includes(name)){
   ctx.save();ctx.fillStyle='rgba(9,16,25,.28)';ctx.fillRect(Math.round(center-entity.w*.32),Math.round(bottom-2),Math.round(entity.w*.64),3);ctx.restore();
  }
+ if(name==='pipo'&&drawR4Pipo(entity,state,center,bottom,flip,alpha))return;
  if(window.PIPO_R12?.completeEnabled){
   const elapsed=entity.alive===false?deathPlayback(entity,name,state):animationTime(entity,name,state),visual=completeVisual(entity,name,state,elapsed);
   if(visual&&drawCompleteR12(ctx,name,visual.state,center,bottom,flip,scale,alpha,visual.clock,visual.progress))return;
@@ -2018,7 +2031,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 window.addEventListener('visibilitychange',()=>{last=null;acc=0;previousCamera=null;clearInputs();});
-window.__PIPO_DEBUG={get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
+window.__PIPO_DEBUG={get r4Preview(){return {enabled:r4PreviewEnabled,loaded:!!r4PipoImage,renderHits:r4PreviewHits,state:r4PreviewState}},get scene(){return scene},get world(){return worldIndex},get level(){return level},get player(){return player},get save(){return save},get metrics(){return VISUAL_METRICS},get camera(){return cam},get projectiles(){return projectiles},get loadedSprites(){return Object.keys(sprites)},get scaledActors(){return Object.keys(sprites).filter(n=>nativeRatio(n)===2)},get controls(){return {...held}},setHitboxes(enabled){debugGeometry=!!enabled},enemyStrikeBox,enemyStrikeActive,enemyRenderState,deathPlayback,enemyCombat:ENEMY_COMBAT,mapInspection,benchmarkTerrain(iterations=90){
  if(!level)throw Error('Load a world first');
  iterations=clamp(Math.floor(iterations),20,180);
  // Diagnostic only: compare old and cached drawing at identical camera coordinates.
