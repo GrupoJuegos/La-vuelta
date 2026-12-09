@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import {createHash} from 'node:crypto';
+import {defeatArt} from '../assets/r2/defeat-art.mjs';
 const round=Math.round,D='#242632',R=(x,y,w,h,c)=>'<rect x="'+round(x)+'" y="'+round(y)+'" width="'+Math.max(1,round(w))+'" height="'+Math.max(1,round(h))+'" fill="'+c+'"/>';
 const P=(v,c)=>'<polygon points="'+v.map(([x,y])=>round(x)+','+round(y)).join(' ')+'" fill="'+c+'"/>';
 const B=(x,y,w,h,c,l,d)=>R(x,y,w,h,D)+R(x+2,y+2,w-4,h-4,c)+R(x+3,y+3,w-6,2,l)+R(x+w-4,y+6,2,h-8,d)+R(x+3,y+h-4,w-6,2,d);
@@ -132,11 +133,11 @@ const humanColors={
 };
 function human(s,t,name,head){
  const a=pose(s,t),c=humanColors[name],water=s.startsWith('swim_'),swim=water&&s!=='swim_exit'&&s!=='swim_jump',running=move(s),jump=/jump|fall/.test(s),crouch=/crouch|slide|land|slip/.test(s),atk=attack(s)||s==='interact'||s==='point'||s==='call_out',talk=/talk|scold|laugh|shrug/.test(s);
- const shift=crouch?7*a.p:dead(s)?t*18:0,bob=a.bob+shift,skinHi='#f1bd83',skinLo='#986341',shoeHi='#f7d7bb',shade='#41425a';
+ const shift=crouch?(/crouch|slide/.test(s)?11*Math.min(1,t*3):7*a.p):dead(s)?t*12:0,bob=a.bob+shift,skinHi='#f1bd83',skinLo='#986341',shoeHi='#f7d7bb',shade='#41425a';
  let v='';
  const headAt=(x,y)=>'<image x="'+round(x)+'" y="'+round(y)+'" width="'+head.w+'" height="'+head.h+'" xlink:href="data:image/png;base64,'+head.data+'"/>';
  if(swim){
-  const cy=66+(s==='swim_up'?-4*a.p:s==='swim_down'?4*a.p:0),hx=79,stroke=Q(t)*11,kick=Q(t+.3)*7;
+  const cy=66+(s==='swim_up'?-4*a.p:s==='swim_down'?4*a.p:0),hx=79,stroke=Q(t)*11*(dead(s)?1-t:1),kick=Q(t+.3)*7*(dead(s)?1-t:1);
   v+=L(40,cy+4,22,cy+9+kick,9,c.pants,'#6984aa')+B(13,cy+6+kick,14,8,c.shoe,shoeHi,'#89443d')+L(43,cy+10,24,cy+19-kick,9,c.pants,'#6984aa')+B(15,cy+16-kick,14,8,c.shoe,shoeHi,'#89443d');
   v+=B(40,cy-7,34,25,c.shirt,'#fff3dc',shade)+B(41,cy-16,22,12,c.accent,'#ea8a73','#74343d')+R(60,cy-2,5,18,c.accent)+R(65,cy+2,6,5,'#365c91');
   v+=L(64,cy+8,82+(atk?12:0),cy+12+stroke,9,c.skin,skinHi)+B(79+(atk?12:0),cy+8+stroke,11,8,c.skin,skinHi,skinLo)+L(60,cy-4,75,cy-10-stroke,8,c.skin,skinHi);
@@ -149,7 +150,7 @@ function human(s,t,name,head){
   let kneeX=x+st*.62,kneeY=hip+7-(running?Math.max(0,st)*.27:0),footX=x+st;
   v+=L(x,hip,kneeX,kneeY,10,c.pants,'#7290b0')+L(kneeX,kneeY,footX,footY-6,9,c.pants,'#7290b0')+B(footX-5,footY-7,15,7,c.shoe,shoeHi,'#77443e');}
  if(name==='pipo'||name==='vecino')v+=B(43,torsoY-2,15,28,c.accent,'#ef9b83','#71363e')+R(47,torsoY+4,3,15,'#f1ae82');
- v+=B(49,torsoY,31,25,c.shirt,'#fff0dd',shade);
+ v+=B(49,torsoY,31,25,c.shirt,'#fff0dd',shade)+R(57,torsoY+3,12,2,c.accent)+R(51,torsoY+19,27,2,shade);
  if(name==='mama'){v+=P([[50,torsoY+18],[78,torsoY+18],[84,hip+10],[45,hip+10]],D)+P([[52,torsoY+20],[76,torsoY+20],[81,hip+8],[48,hip+8]],c.pants)+B(56,torsoY+7,20,21,c.accent,'#fff8dc','#c8b8a1');}
  else if(name==='dueno'){v+=B(55,torsoY+10,21,24,c.accent,'#7da4bd','#354b66')+R(55,torsoY+2,4,12,c.accent)+R(72,torsoY+2,4,12,c.accent);}
  else {v+=R(53,torsoY+1,4,19,c.accent)+R(73,torsoY+1,4,19,c.accent)+R(59,torsoY+8,11,8,'#f2e3c9')+R(59,torsoY+8,5,3,'#365c91')+R(65,torsoY+12,5,3,'#c1494b');}
@@ -158,7 +159,7 @@ function human(s,t,name,head){
  if(s==='celebrate'||s==='scared'){ax=43;fx=86;ay=fy=torsoY-12-6*a.p;}
  if(s==='cast'||s==='reel'||s==='line_tension'){fx=88+Q(t)*3;fy=torsoY+3-Q(t)*5;}
  v+=L(50,torsoY+4,ax,ay,9,c.skin,skinHi)+B(ax-5,ay-4,10,10,c.skin,skinHi,skinLo)+L(79,torsoY+5,fx,fy,9,c.skin,skinHi)+B(fx-4,fy-4,11,10,c.skin,skinHi,skinLo);
- if(name==='pipo'&&/chancla/.test(s))v+=B(fx+4,fy-8,15,7,'#b77954','#f1c6a0','#6e473b')+R(fx+7,fy-6,8,2,'#613a36');
+ if(name==='pipo'&&/chancla/.test(s)&&!(s==='throw_chancla'&&t>.36))v+=B(fx+4,fy-8,15,7,'#b77954','#f1c6a0','#6e473b')+R(fx+7,fy-6,8,2,'#613a36')+R(fx+12,fy-7,3,3,'#e7ad77');
  if(name==='vendedor'){v+=B(66,torsoY+15,35,16,'#a8794b','#d3ac72','#6c4934');for(let i=0;i<4;i++)v+=B(70+i*7,torsoY+10+(i%2)*2,6,8,i%2?'#dfac3d':'#71a553','#f7d374','#825b39');}
  if(name==='dueno'&&s==='restock')v+=B(fx-2,fy-13,11,13,'#b9844e','#edd29d','#744f34');
  if(name==='pescador'){const rodX=fx+22,rodY=fy-26-Q(t)*7;v+=L(fx,fy,rodX,rodY,3,'#b38b58','#e2c08b')+L(rodX,rodY,rodX+7,rodY-9,2,'#b38b58','#e2c08b')+L(rodX+7,rodY-9,rodX+7,rodY+30,1,'#d3d7c5','#d3d7c5')+R(rodX+5,rodY+29,4,6,'#e98166');}
@@ -192,18 +193,18 @@ export async function buildActorRigsV8(root,output){
  gallinagigante:{draw:(s,t)=>chicken(s,t,true),scale:1.36}
  };
  const dir=path.join(output,'assets/hd/v8');fs.mkdirSync(dir,{recursive:true});
- const manifest={},report={source:'Original articulated pixel geometry for bodies and species; original head/cap crops conserved for six humans. Not hand-drawn frame by frame.',actors:{}};
+ const manifest={},report={source:'R2.0: articulated pixel geometry, improved movement cadence, species-specific defeat poses and effects; original identity head crops conserved. Procedural source art, not hand-drawn frame by frame.',actors:{}};
  for(const [name,c] of Object.entries(actors)){
   const states=[...new Set([...Object.keys(base[name]?.animations||{}),...(c.extra||[]),...(!heads[name]&&!['gato','caiman','cocodrilo','gallinagigante'].includes(name)?['warn','recover']:[])])];
-  const W=160,H=144,cols=name==='pipo'?16:12,clips={},cells=[];let idx=0;
+  const W=160,H=144,cols=name==='pipo'?20:14,clips={},cells=[];let idx=0;
   for(const state of states){
    const native=base[name]?.animations[state],aquatic=river.actors[name]?.animations[state],ca=name==='caiman'?caiman.animations[state]:null;
-   const count=dead(state)?12:attack(state)||move(state)?12:8;
+   const count=dead(state)?20:move(state)?16:attack(state)?12:8;
    const loop=aquatic?.loop??ca?.loop??native?.loop??['idle','breathe','walk','run','hover'].includes(state);
    const fps=attack(state)?20:move(state)?18:12;
-   const duration=name==='pipo'&&['attack_chancla','throw_chancla','swim_attack'].includes(state)?.64:count/fps;
+   const duration=name==='pipo'&&['attack_chancla','throw_chancla','swim_attack'].includes(state)?.64:dead(state)?(name==='gallinagigante'?2.2:1.35):count/fps;
    clips[state]={start:idx,count,fps:count/duration,loop:!!loop,duration,water:!!aquatic};
-   for(let i=0;i<count;i++,idx++){const t=loop?i/count:i/(count-1);cells.push('<g transform="translate('+(idx%cols*W+8)+' '+(Math.floor(idx/cols)*H+24)+')">'+c.draw(state,t)+'</g>');}
+   for(let i=0;i<count;i++,idx++){const t=loop?i/count:i/(count-1);cells.push('<g transform="translate('+(idx%cols*W+8)+' '+(Math.floor(idx/cols)*H+24)+')">'+defeatArt(name,state,t,c.draw(state,t),67)+'</g>');}
   }
   const rows=Math.ceil(idx/cols),width=W*cols,height=rows*H,svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+width+'" height="'+height+'" shape-rendering="crispEdges">'+cells.join('')+'</svg>';
   if(height>4096)throw Error('V8 atlas exceeds texture dimensions '+name);

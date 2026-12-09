@@ -382,11 +382,14 @@ setTimeout(()=>{
   p.invuln=0;p.x=e.x+4;p.y=e.y;p.vx=p.vy=0;const before=p.hp;g.tick(1/60);
   assert.equal(p.hp,before,type+' recovery has no passive contact damage');
   g.damageEnemy(e,99);assert(!e.alive&&!g.enemyStrikeActive(e),type+' death cancels attack');
+  assert.equal(e.hp,0);assert.equal(e.combatMode,'death');assert.equal(e.warn,0);assert.equal(e.attackTime,0);assert.equal(g.enemyRenderState(e),'death');
+  const remaining=e.deadClock;g.damageEnemy(e,99);assert.equal(e.deadClock,remaining,'no restart on repeated lethal hit');
  }
  g.save.coins=oldCoins;
  console.log('PASS: 13 species independently warn, attack, recover and cancel damage on death');
  // Regression: expired death animations must never restart.
- g.startLevel(0);const defeated=g.level.enemies[0];g.damageEnemy(defeated,10);
+ g.startLevel(0);const defeated=g.level.enemies[0];defeated.combatMode='recover';g.damageEnemy(defeated,10);assert.equal(g.enemyRenderState(defeated),'death','recover cannot overwrite death');
+ const beginning=g.deathPlayback(defeated,defeated.type,'death');g.tick(1/60);assert(g.deathPlayback(defeated,defeated.type,'death')>beginning,'death clock advances');
  for(let i=0;i<160;i++)g.tick(1/60);
  assert.equal(defeated.deadClock,0,'enemy death animation must expire once');
  // V7: real platform transport in both axes, plus departure on jumping.
