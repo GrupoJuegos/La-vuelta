@@ -1,9 +1,9 @@
 /* R1.2 visual-only preview. Original V8 remains the default and fallback. */
 (() => {
  const params=new URLSearchParams(location.search);
- const enabled=params.get('art')==='r12',combatEnabled=enabled&&params.get('combat')==='r12';
- const enemiesEnabled=combatEnabled&&params.get('enemies')==='r12';
- const specialsEnabled=enemiesEnabled&&params.get('specials')==='r12';
+ const enabled=params.get('art')==='r12',completeEnabled=enabled&&params.get('complete')==='r12',combatEnabled=enabled&&(completeEnabled||params.get('combat')==='r12');
+ const enemiesEnabled=combatEnabled&&(completeEnabled||params.get('enemies')==='r12');
+ const specialsEnabled=enemiesEnabled&&(completeEnabled||params.get('specials')==='r12');
  const base='assets/r12/', biomes=['pueblo','colmado','monte','rio','montana'];
  const images=new Map(),timings=new WeakMap(),scales=new Map(),hits={};
  let manifest=null, manifestTask=null, errors=[], generation=0;
@@ -33,6 +33,51 @@
   return null;
  }
  function enemyPreload(id,state){const aliases=enemyAliases(id);return enemiesEnabled&&!!aliases&&(['warn','recovery'].includes(state)||Object.values(aliases).includes(state));}
+ // Explicit equivalents only; V8 continues to own every gameplay event.
+ const finalClips={
+  pipo:{swim_forward:'swim',swim_fast:'swim',swim_enter:'water_enter',swim_exit:'water_exit'},
+  roca:{warn:'warn',fall:'fall',roll:'roll',recover:'recovery'},
+  caiman:{warn:'warn',bite:'bite',tail_attack:'tail',recover:'recovery'},
+  cocodrilo:{water_idle:'idle',water_patrol:'swim_slow',water_swim:'swim_fast',water_warn:'warn',water_charge:'bite',water_bite:'bite',water_recover:'recovery',water_hurt:'hurt',water_death:'death'},
+  gallinagigante:{warn:'warn',eggs:'eggs',jump:'jump',attack:'attack',land:'land',phase:'phase'},
+  radioloco:{idle:'idle',laugh:'laugh',move:'walk',sound_wave:'sound',gravity_attack:'gravity',summon:'summon',charge:'charge',phase_transition:'phase',vulnerable:'recovery',hurt:'hurt',death:'death'}
+ };
+ function finalAlias(id,state){const aliases=Object.hasOwn(finalClips,id)?finalClips[id]:null;return completeEnabled&&aliases&&Object.hasOwn(aliases,state)?aliases[state]:null;}
+ function finalPreload(id,state){return completeEnabled&&Object.hasOwn(finalClips,id)&&Object.values(finalClips[id]).includes(state);}
+ function completeSample(id,state,clock,progress=null){
+  const name=finalAlias(id,state),clip=name&&manifest?.entities[id]?.animations[name];
+  if(!clip||!clip.frames.length||!Number.isFinite(clock)||(progress!==null&&!Number.isFinite(progress)))return null;
+  const t=clipTiming(clip);if(!Number.isFinite(t.total)||t.total<=0)return null;
+  let ms=Math.max(0,clock)*1000;
+  const p=progress===null?null:Math.max(0,Math.min(1,progress));
+  if(p!==null&&!clip.loop)ms=p*t.total;
+  let window=null;
+  if(id==='caiman'&&['bite','tail_attack'].includes(state))window=[.24/.60,.47/.60];
+  if(id==='cocodrilo'&&['water_charge','water_bite'].includes(state))window=[.17/.64,.46/.64];
+  const release=(id==='gallinagigante'&&['eggs','attack'].includes(state))||(id==='radioloco'&&['sound_wave','gravity_attack','summon','charge'].includes(state));
+  if(window||release){
+   if(p===null||clip.loop)return null;
+   const event=type=>{const xs=(clip.events||[]).filter(e=>e.type===type);return xs.length===1&&Number.isInteger(xs[0].frame)?xs[0].frame:-1;};
+   const on=event(window?'hitbox_on':'active_start'),off=event(window?'hitbox_off':'active_end');
+   if(on<=0||off<=on||off>=clip.frames.length)return null;
+   const start=t.ends[on-1],end=t.ends[off-1];
+   if(!(start>0&&end>start&&t.total>end))return null;
+   if(release)ms=start+(t.total-start)*p;
+   else {const [lo,hi]=window;
+    if(p<lo)ms=Math.min(start-1e-7,start*p/lo);
+    else if(p<hi||(id==='cocodrilo'&&p<=hi))ms=Math.min(end-1e-7,start+(end-start)*(p-lo)/(hi-lo));
+    else ms=end+(t.total-end)*(p-hi)/(1-hi);
+   }
+  }
+  return {clip:name,frame:frameIndex(clip,ms),atlasMs:ms};
+ }
+ function completeActor(context,id,state,x,y,flip,alpha,clock,progress,metric,meta,scale){
+  if(!metric||!meta)return false;
+  const sampled=completeSample(id,state,clock,progress);if(!sampled)return false;
+  const clip=manifest.entities[id].animations[sampled.clip];
+  if(!clip.frames.every(f=>images.has(f.page)))return false;
+  return draw(context,id,sampled.clip,x,y,flip,alpha,0,metric.targetVisibleHeight,meta.frameWidth*metric.scale*1.4,scale/metric.scale,sampled.frame);
+ }
  const bgLayers=['fondo','medio','cercano'];
  const fx={dust:'vfx:dust_run',spark:'vfx:sparks',leaf_fx:'vfx:leaf_drift',explosion:'vfx:explosion'};
  function loadManifest(){if(!manifestTask)manifestTask=fetch(base+'manifest.json').then(r=>{if(!r.ok)throw Error('R1.2 manifest '+r.status);return r.json()}).then(p=>manifest=p).catch(e=>{manifestTask=null;throw e});return manifestTask;}
@@ -42,7 +87,7 @@
   const token=++generation;
   try{
    const p=await loadManifest(), wanted=new Map();
-   for(const id of [...names,...Object.values(fx)]){const e=p.entities[id];if(!e||id==='radioloco')continue;for(const [state,a] of Object.entries(e.animations))if(isSafe(id,state)||enemyPreload(id,state))for(const f of a.frames){const pg=p.pages[f.page];wanted.set(f.page,pg);}}
+   for(const id of [...names,...Object.values(fx)]){const e=p.entities[id];if(!e||(id==='radioloco'&&!completeEnabled))continue;for(const [state,a] of Object.entries(e.animations))if(isSafe(id,state)||enemyPreload(id,state)||finalPreload(id,state))for(const f of a.frames){const pg=p.pages[f.page];wanted.set(f.page,pg);}}
    for(const layer of bgLayers)wanted.set('bg:'+layer,{url:'arte/'+biomes[index]+'/'+layer+'.png',width:480,height:270});
    const next=new Map();const jobs=[...wanted];let cursor=0;
    await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(cursor<jobs.length){const [id,pg]=jobs[cursor++];try{const im=id.startsWith('bg:')?null:images.get(id);next.set(id,im||await load(pg.url,pg.width,pg.height));}catch(e){errors.push(String(e.message||e));}}}));
@@ -120,7 +165,7 @@
   return draw(context,id,sampled.clip,x,y,flip,alpha,0,metric.targetVisibleHeight,meta.frameWidth*metric.scale*1.4,scale/metric.scale,sampled.frame);
  }
  function draw(context,id,state,x,y,flip,alpha,clock,targetHeight,targetWidth,ratio=1,sampledFrame=null){
-  if(!enabled||!manifest||id==='radioloco'||!Number.isFinite(clock))return false;
+  if(!enabled||!manifest||(id==='radioloco'&&(!completeEnabled||sampledFrame===null))||!Number.isFinite(clock))return false;
   const e=manifest.entities[id],a=e?.animations[state];
   if(!a||(sampledFrame===null&&!isSafe(id,state)))return false;
   const combat=isCombat(id,state)?combatSample(state,clock):null;
@@ -150,5 +195,5 @@
   ctx.restore();return true;
  }
  function particle(ctx,p,alpha){const id=fx[p.kind];if(!id)return false;return draw(ctx,id,'play',p.x,p.y,false,alpha,Math.max(0,1-p.life/p.maxLife)*.5,Math.max(8,p.size*3),Math.max(8,p.size*3));}
- window.PIPO_R12=Object.freeze({enabled,combatEnabled,enemiesEnabled,specialsEnabled,combatSample,enemySample,enemyActor,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,enemiesEnabled,specialsEnabled,ready:!!manifest,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
+ window.PIPO_R12=Object.freeze({enabled,combatEnabled,enemiesEnabled,specialsEnabled,completeEnabled,completeSample,completeActor,combatSample,enemySample,enemyActor,prepare,actor,background,particle,stats:()=>({enabled,combatEnabled,enemiesEnabled,specialsEnabled,completeEnabled,ready:!!manifest,pages:[...images.keys()],hits:{...hits},errors:[...errors]})});
 })();
