@@ -15,7 +15,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npm run test:r2
-      - run: node tests/r3-pipo.mjs
+      - run: node tests/r4-preview.mjs
       - run: node tests/smoke.js
       - run: npm run build
       - run: test -f dist/index.html

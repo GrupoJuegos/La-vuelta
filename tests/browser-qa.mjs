@@ -34,6 +34,14 @@ try{
  assert.equal(report.build.actors,24);assert.equal(report.build.frames,934);
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  observe(page);await menu(page);
+ assert.equal(await page.evaluate(()=>window.__PIPO_DEBUG.r4Preview.enabled),false,'default must remain unchanged');
+ const r4=await browser.newPage({viewport:{width:1280,height:800}});observe(r4);
+ await r4.goto(url+'/?art=r4',{waitUntil:'load'});
+ await r4.waitForFunction(()=>window.__PIPO_DEBUG?.scene==='menu'&&window.__PIPO_DEBUG.r4Preview.loaded,{timeout:30000});
+ await r4.locator('[data-do=play]').first().click();
+ await r4.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));await dismissDialogue(r4);
+ await r4.waitForFunction(()=>window.__PIPO_DEBUG.r4Preview.renderHits>0);
+ await r4.screenshot({path:path.join(qa,'r4-pipo-candidate.png')});await r4.close();
  await page.screenshot({path:path.join(qa,'01-menu.png')});
  await page.locator('[data-do=play]').first().click();
  await page.waitForFunction(()=>['play','dialogue'].includes(window.__PIPO_DEBUG.scene));

@@ -1,0 +1,30 @@
+{
+  "version": "R4.0-candidate",
+  "source": "generated cartoon pixel-art reference B; manually separated and palette-indexed",
+  "file": "assets/r4/pipo-locomotion.png",
+  "width": 160,
+  "height": 120,
+  "cellWidth": 40,
+  "cellHeight": 40,
+  "columns": 4,
+  "anchorX": 20,
+  "anchorY": 39,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "count": 4,
+      "fps": 5
+    },
+    "walk": {
+      "row": 1,
+      "count": 4,
+      "fps": 8
+    },
+    "run": {
+      "row": 2,
+      "count": 4,
+      "fps": 12
+    }
+  },
+  "status": "preview-only; other states use existing V8 art; no collision changes"
+}
