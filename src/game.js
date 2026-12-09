@@ -70,7 +70,7 @@ function paintR4Actor(context,name,state,center,bottom,flip,alpha,clock,phase=1,
 function drawR4Actor(entity,name,state,center,bottom,flip,alpha){
  if(!r4Roster?.actors[name])return false;
  let elapsed=entity.alive===false?deathPlayback(entity,name,state):animationTime(entity,name,state);
- if(name==='caiman'&&entity.alive){if(entity.landMode==='warn')elapsed=Math.max(0,.5-entity.landTimer);else if(entity.landMode==='attack')elapsed=Math.max(0,.6-entity.landTimer);else if(entity.landMode==='recover')elapsed=Math.max(0,.67-entity.landTimer);}
+ if(name==='caiman'&&entity.alive){if(entity.landMode==='warn')elapsed=Math.max(0,.5-entity.landTimer);else if(entity.landMode==='attack')elapsed=Math.max(0,.6-entity.landTimer+1e-8);else if(entity.landMode==='recover'&&state!=='hurt')elapsed=Math.max(0,.67-entity.landTimer);}
  const progress=entity.alive!==false&&['attack','roll'].includes(entity.combatMode)?(entity.combatElapsed||0)/Math.max(.001,(entity.combatElapsed||0)+(entity.combatTimer||0)):null;
  if(!paintR4Actor(ctx,name,state,center,bottom,flip,alpha,elapsed,entity.phase||1,progress))return false;
  r4ActorHits[name]=(r4ActorHits[name]||0)+1;return true;
