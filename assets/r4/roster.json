@@ -1,5 +1,5 @@
 {
-  "version": "R4.2",
+  "version": "R4.5",
   "default": true,
   "description": "131 candidate key poses extracted from previously generated R4 art; not finished animation cycles. Most enemy states share key poses.",
   "pages": [
@@ -40,6 +40,94 @@
       "columns": 8,
       "count": 70,
       "sha": "e2df6566a429a5bc14b36475bfe431b00ddac831"
+    },
+    {
+      "cell": 144,
+      "cellHeight": 112,
+      "anchorY": 94,
+      "columns": 8,
+      "count": 200,
+      "width": 1152,
+      "height": 2800,
+      "file": "assets/r4/enemies-r45-0.png",
+      "sha": "3149536ab7a7260e78284b8332bf638f9a751016"
+    },
+    {
+      "cell": 144,
+      "cellHeight": 112,
+      "anchorY": 94,
+      "columns": 8,
+      "count": 250,
+      "width": 1152,
+      "height": 3584,
+      "file": "assets/r4/enemies-r45-1.png",
+      "sha": "40e5c42d9dae969ce584c1e9fd37ca8302588a48"
+    },
+    {
+      "cell": 144,
+      "cellHeight": 112,
+      "anchorY": 94,
+      "columns": 8,
+      "count": 218,
+      "width": 1152,
+      "height": 3136,
+      "file": "assets/r4/enemies-r45-2.png",
+      "sha": "63c5c7948302fd42fda5a2c7d9e5beb182b293e8"
+    },
+    {
+      "cell": 224,
+      "cellHeight": 176,
+      "anchorY": 158,
+      "columns": 8,
+      "count": 136,
+      "width": 1792,
+      "height": 2992,
+      "file": "assets/r4/enemies-r45-3.png",
+      "sha": "70e37ff694dd14579017c80890777b5fea97ba6f"
+    },
+    {
+      "cell": 224,
+      "cellHeight": 176,
+      "anchorY": 158,
+      "columns": 8,
+      "count": 86,
+      "width": 1792,
+      "height": 1936,
+      "file": "assets/r4/enemies-r45-4.png",
+      "sha": "2db3b0d7e3d93ffa8983f97222c9682f741d1e63"
+    },
+    {
+      "cell": 256,
+      "cellHeight": 192,
+      "anchorY": 174,
+      "columns": 12,
+      "count": 152,
+      "width": 3072,
+      "height": 2496,
+      "file": "assets/r4/enemies-r45-5.png",
+      "sha": "b7bc797cbb6bd4f65472a0a36906d38429473f24"
+    },
+    {
+      "cell": 256,
+      "cellHeight": 192,
+      "anchorY": 174,
+      "columns": 12,
+      "count": 152,
+      "width": 3072,
+      "height": 2496,
+      "file": "assets/r4/enemies-r45-6.png",
+      "sha": "b33d27036bac09ed8c4a0938388e38652cc8c469"
+    },
+    {
+      "cell": 256,
+      "cellHeight": 192,
+      "anchorY": 174,
+      "columns": 12,
+      "count": 152,
+      "width": 3072,
+      "height": 2496,
+      "file": "assets/r4/enemies-r45-7.png",
+      "sha": "0ba755576d511abe5058dbae69aece34b34131ea"
     }
   ],
   "actors": {
@@ -645,1036 +733,2168 @@
       "source": "R4 prior generated art, extracted candidate key poses"
     },
     "gallina": {
-      "page": 1,
+      "page": 4,
       "start": 0,
-      "count": 4,
-      "size": 43,
+      "count": 50,
+      "size": 144,
       "animations": {
         "idle": {
           "frames": [
-            0
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
             0,
-            1
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            1
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
             1,
             2,
-            1
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            1,
-            0
+            3,
+            4,
+            5
           ],
           "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            2
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            3
-          ],
-          "fps": 6,
-          "loop": false
+          "loop": true,
+          "page": 4
         },
         "walk": {
           "frames": [
-            0,
-            1
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "recover": {
+          "frames": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 4
+        },
+        "hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 4
+        },
+        "death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 4
+        },
+        "warn_peck": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "peck": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
+        },
+        "move": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
         },
         "run": {
           "frames": [
-            0,
-            1
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "warn": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "attack": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
         },
         "flee": {
           "frames": [
-            0,
-            1
-          ],
-          "fps": 7,
-          "loop": true
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "perro": {
-      "page": 1,
-      "start": 4,
-      "count": 4,
-      "size": 56,
-      "animations": {
-        "idle": {
-          "frames": [
-            4
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            4,
-            5
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            5
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            5,
             6,
-            5
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            5,
-            4
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            6
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            7
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "run": {
-          "frames": [
-            4,
-            5
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "accelerate": {
-          "frames": [
-            4,
-            5
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "jump": {
-          "frames": [
-            5,
-            6,
-            5
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "bite": {
-          "frames": [
-            5,
-            6,
-            5
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "crash": {
-          "frames": [
-            7
-          ],
-          "fps": 6,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "cangrejo": {
-      "page": 1,
-      "start": 8,
-      "count": 4,
-      "size": 34,
-      "animations": {
-        "idle": {
-          "frames": [
-            8
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
+            7,
             8,
-            9
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            9
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
             9,
             10,
-            9
+            11,
+            12,
+            13
           ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "peck"
+      ],
+      "phasePages": [],
+      "displaySpan": 45
+    },
+    "perro": {
+      "page": 4,
+      "start": 50,
+      "count": 50,
+      "size": 144,
+      "animations": {
+        "idle": {
           "frames": [
-            9,
-            8
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
           ],
           "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            10
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            11
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "run": {
-          "frames": [
-            8,
-            9
-          ],
-          "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 4
         },
         "walk": {
           "frames": [
-            8,
-            9
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "recover": {
+          "frames": [
+            64,
+            65,
+            66,
+            67,
+            68,
+            69
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 4
+        },
+        "hurt": {
+          "frames": [
+            70,
+            71,
+            72,
+            73
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 4
+        },
+        "death": {
+          "frames": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 4
+        },
+        "warn_bite": {
+          "frames": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "bite": {
+          "frames": [
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
+        },
+        "move": {
+          "frames": [
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "run": {
+          "frames": [
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "warn": {
+          "frames": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "attack": {
+          "frames": [
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
+        },
+        "jump": {
+          "frames": [
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
+        },
+        "accelerate": {
+          "frames": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "crash": {
+          "frames": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 4
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "bite"
+      ],
+      "phasePages": [],
+      "displaySpan": 58
+    },
+    "cangrejo": {
+      "page": 4,
+      "start": 100,
+      "count": 50,
+      "size": 144,
+      "animations": {
+        "idle": {
+          "frames": [
+            100,
+            101,
+            102,
+            103,
+            104,
+            105
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 4
+        },
+        "walk": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "recover": {
+          "frames": [
+            114,
+            115,
+            116,
+            117,
+            118,
+            119
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 4
+        },
+        "hurt": {
+          "frames": [
+            120,
+            121,
+            122,
+            123
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 4
+        },
+        "death": {
+          "frames": [
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 4
+        },
+        "warn_claw": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "claw": {
+          "frames": [
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
+        },
+        "move": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "run": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "warn": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "attack": {
+          "frames": [
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
         },
         "hide": {
           "frames": [
-            9
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
           ],
-          "fps": 7,
-          "loop": false
+          "fps": 12,
+          "loop": false,
+          "page": 4
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "claw"
+      ],
+      "phasePages": [],
+      "displaySpan": 33
     },
     "motorista": {
-      "page": 1,
-      "start": 12,
-      "count": 4,
-      "size": 74,
+      "page": 4,
+      "start": 150,
+      "count": 50,
+      "size": 144,
       "animations": {
         "idle": {
           "frames": [
-            12
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            12,
-            13
+            150,
+            151,
+            152,
+            153,
+            154,
+            155
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 4
         },
-        "warn": {
+        "walk": {
           "frames": [
-            13
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
           ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            13,
-            14,
-            13
-          ],
-          "fps": 9,
-          "loop": false
+          "fps": 12,
+          "loop": true,
+          "page": 4
         },
         "recover": {
           "frames": [
-            13,
-            12
+            164,
+            165,
+            166,
+            167,
+            168,
+            169
           ],
-          "fps": 7,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 4
         },
         "hurt": {
           "frames": [
-            14
+            170,
+            171,
+            172,
+            173
           ],
-          "fps": 8,
-          "loop": false
+          "fps": 14,
+          "loop": false,
+          "page": 4
         },
         "death": {
           "frames": [
-            15
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180,
+            181
           ],
-          "fps": 6,
-          "loop": false
+          "fps": 8,
+          "loop": false,
+          "page": 4
         },
-        "run": {
+        "warn_charge": {
           "frames": [
-            12,
-            13
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "accelerate": {
-          "frames": [
-            12,
-            13
-          ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": false,
+          "page": 4
         },
         "charge": {
           "frames": [
-            13,
-            14,
-            13
+            188,
+            189,
+            190,
+            191,
+            192,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 4
+        },
+        "move": {
+          "frames": [
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "run": {
+          "frames": [
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 4
+        },
+        "warn": {
+          "frames": [
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
+        },
+        "attack": {
+          "frames": [
+            188,
+            189,
+            190,
+            191,
+            192,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 4
+        },
+        "accelerate": {
+          "frames": [
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 4
         },
         "brake": {
           "frames": [
-            13,
-            12
+            164,
+            165,
+            166,
+            167,
+            168,
+            169
           ],
-          "fps": 7,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 4
         },
         "crash": {
           "frames": [
-            15
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180,
+            181
           ],
-          "fps": 6,
-          "loop": false
+          "fps": 8,
+          "loop": false,
+          "page": 4
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "charge"
+      ],
+      "phasePages": [],
+      "displaySpan": 79
     },
     "mono": {
-      "page": 1,
-      "start": 16,
-      "count": 4,
-      "size": 46,
+      "page": 5,
+      "start": 0,
+      "count": 50,
+      "size": 144,
       "animations": {
         "idle": {
           "frames": [
-            16
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            16,
-            17
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
           ],
           "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            17
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            17,
-            18,
-            17
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            17,
-            16
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            18
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            19
-          ],
-          "fps": 6,
-          "loop": false
+          "loop": true,
+          "page": 5
         },
         "walk": {
           "frames": [
-            16,
-            17
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 5
         },
-        "run": {
+        "recover": {
           "frames": [
+            14,
+            15,
             16,
-            17
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "flee": {
-          "frames": [
-            16,
-            17
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "jump": {
-          "frames": [
             17,
             18,
-            17
+            19
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 5
+        },
+        "hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 5
+        },
+        "death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 5
+        },
+        "warn_steal": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
         },
         "steal": {
           "frames": [
-            17,
-            18,
-            17
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        },
+        "move": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "run": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "warn": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
+        },
+        "attack": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        },
+        "jump": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
         },
         "drop": {
           "frames": [
+            14,
+            15,
+            16,
             17,
             18,
-            17
+            19
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 5
+        },
+        "flee": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "steal"
+      ],
+      "phasePages": [],
+      "displaySpan": 37
     },
     "iguana": {
-      "page": 1,
-      "start": 20,
-      "count": 4,
-      "size": 43,
+      "page": 5,
+      "start": 50,
+      "count": 50,
+      "size": 144,
       "animations": {
         "idle": {
           "frames": [
-            20
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            20,
-            21
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
           ],
           "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            21
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            21,
-            22,
-            21
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            21,
-            20
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            22
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            23
-          ],
-          "fps": 6,
-          "loop": false
+          "loop": true,
+          "page": 5
         },
         "walk": {
           "frames": [
-            20,
-            21
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 5
         },
-        "run": {
+        "recover": {
           "frames": [
-            20,
-            21
+            64,
+            65,
+            66,
+            67,
+            68,
+            69
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 10,
+          "loop": false,
+          "page": 5
+        },
+        "hurt": {
+          "frames": [
+            70,
+            71,
+            72,
+            73
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 5
+        },
+        "death": {
+          "frames": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 5
+        },
+        "warn_tail": {
+          "frames": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
         },
         "tail": {
           "frames": [
-            21,
-            22,
-            21
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        },
+        "move": {
+          "frames": [
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "run": {
+          "frames": [
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "warn": {
+          "frames": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
+        },
+        "attack": {
+          "frames": [
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
         },
         "tail_attack": {
           "frames": [
-            21,
-            22,
-            21
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 5
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "tail"
+      ],
+      "phasePages": [],
+      "displaySpan": 47
     },
     "serpiente": {
-      "page": 1,
-      "start": 24,
-      "count": 4,
-      "size": 40,
+      "page": 5,
+      "start": 100,
+      "count": 50,
+      "size": 144,
       "animations": {
         "idle": {
           "frames": [
-            24
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            24,
-            25
+            100,
+            101,
+            102,
+            103,
+            104,
+            105
           ],
           "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            25
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            25,
-            26,
-            25
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            25,
-            24
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            26
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            27
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "run": {
-          "frames": [
-            24,
-            25
-          ],
-          "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 5
         },
         "walk": {
           "frames": [
-            24,
-            25
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "bite": {
-          "frames": [
-            25,
-            26,
-            25
-          ],
-          "fps": 9,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "abeja": {
-      "page": 1,
-      "start": 28,
-      "count": 4,
-      "size": 36,
-      "animations": {
-        "idle": {
-          "frames": [
-            28
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            28,
-            29
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            29
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            29,
-            30,
-            29
-          ],
-          "fps": 9,
-          "loop": false
+          "fps": 12,
+          "loop": true,
+          "page": 5
         },
         "recover": {
           "frames": [
-            29,
-            28
+            114,
+            115,
+            116,
+            117,
+            118,
+            119
           ],
-          "fps": 7,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 5
         },
         "hurt": {
           "frames": [
-            30
+            120,
+            121,
+            122,
+            123
           ],
-          "fps": 8,
-          "loop": false
+          "fps": 14,
+          "loop": false,
+          "page": 5
         },
         "death": {
           "frames": [
-            31
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131
           ],
-          "fps": 6,
-          "loop": false
+          "fps": 8,
+          "loop": false,
+          "page": 5
+        },
+        "warn_bite": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
+        },
+        "bite": {
+          "frames": [
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        },
+        "move": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
         },
         "run": {
           "frames": [
-            28,
-            29
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 5
         },
-        "fly": {
+        "warn": {
           "frames": [
-            28,
-            29
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
+        },
+        "attack": {
+          "frames": [
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "bite"
+      ],
+      "phasePages": [],
+      "displaySpan": 46
+    },
+    "abeja": {
+      "page": 5,
+      "start": 150,
+      "count": 50,
+      "size": 144,
+      "animations": {
+        "idle": {
+          "frames": [
+            150,
+            151,
+            152,
+            153,
+            154,
+            155
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 5
+        },
+        "walk": {
+          "frames": [
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "recover": {
+          "frames": [
+            164,
+            165,
+            166,
+            167,
+            168,
+            169
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 5
+        },
+        "hurt": {
+          "frames": [
+            170,
+            171,
+            172,
+            173
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 5
+        },
+        "death": {
+          "frames": [
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180,
+            181
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 5
+        },
+        "warn_dive": {
+          "frames": [
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
         },
         "dive": {
           "frames": [
-            29,
-            30,
-            29
+            188,
+            189,
+            190,
+            191,
+            192,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199
           ],
-          "fps": 9,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "planta": {
-      "page": 1,
-      "start": 32,
-      "count": 4,
-      "size": 34,
-      "animations": {
-        "idle": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 5
         },
         "move": {
           "frames": [
-            32,
-            33
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            33
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            33,
-            34,
-            33
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            33,
-            32
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            34
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            35
-          ],
-          "fps": 6,
-          "loop": false
+          "fps": 12,
+          "loop": true,
+          "page": 5
         },
         "run": {
           "frames": [
-            32,
-            33
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "warn": {
+          "frames": [
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
+        },
+        "attack": {
+          "frames": [
+            188,
+            189,
+            190,
+            191,
+            192,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        },
+        "fly": {
+          "frames": [
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "dive"
+      ],
+      "phasePages": [],
+      "displaySpan": 28
+    },
+    "planta": {
+      "page": 5,
+      "start": 200,
+      "count": 50,
+      "size": 144,
+      "animations": {
+        "idle": {
+          "frames": [
+            200,
+            201,
+            202,
+            203,
+            204,
+            205
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 5
+        },
+        "walk": {
+          "frames": [
+            206,
+            207,
+            208,
+            209,
+            210,
+            211,
+            212,
+            213
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "recover": {
+          "frames": [
+            214,
+            215,
+            216,
+            217,
+            218,
+            219
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 5
+        },
+        "hurt": {
+          "frames": [
+            220,
+            221,
+            222,
+            223
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 5
+        },
+        "death": {
+          "frames": [
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230,
+            231
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 5
+        },
+        "warn_stretch": {
+          "frames": [
+            232,
+            233,
+            234,
+            235,
+            236,
+            237
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
         },
         "stretch": {
           "frames": [
-            33,
-            34,
-            33
+            238,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244,
+            245,
+            246,
+            247,
+            248,
+            249
           ],
-          "fps": 9,
-          "loop": false
-        },
-        "bite": {
-          "frames": [
-            33,
-            34,
-            33
-          ],
-          "fps": 9,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "cocodrilo": {
-      "page": 2,
-      "start": 0,
-      "count": 4,
-      "size": 70,
-      "animations": {
-        "idle": {
-          "frames": [
-            0
-          ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 5
         },
         "move": {
           "frames": [
-            0,
-            1
+            206,
+            207,
+            208,
+            209,
+            210,
+            211,
+            212,
+            213
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            1
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            1,
-            2,
-            1
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            1,
-            0
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            2
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            3
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "breathe": {
-          "frames": [
-            0
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "awaken": {
-          "frames": [
-            1
-          ],
-          "fps": 7,
-          "loop": false
+          "fps": 12,
+          "loop": true,
+          "page": 5
         },
         "run": {
           "frames": [
-            0,
-            1
+            206,
+            207,
+            208,
+            209,
+            210,
+            211,
+            212,
+            213
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 5
+        },
+        "warn": {
+          "frames": [
+            232,
+            233,
+            234,
+            235,
+            236,
+            237
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 5
+        },
+        "attack": {
+          "frames": [
+            238,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244,
+            245,
+            246,
+            247,
+            248,
+            249
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        },
+        "bite": {
+          "frames": [
+            238,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244,
+            245,
+            246,
+            247,
+            248,
+            249
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 5
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "stretch"
+      ],
+      "phasePages": [],
+      "displaySpan": 35
+    },
+    "cocodrilo": {
+      "page": 6,
+      "start": 100,
+      "count": 50,
+      "size": 144,
+      "animations": {
+        "idle": {
+          "frames": [
+            100,
+            101,
+            102,
+            103,
+            104,
+            105
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 6
         },
-        "water_idle": {
+        "walk": {
           "frames": [
-            0
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 6
         },
-        "water_patrol": {
+        "recover": {
           "frames": [
-            0,
-            1
+            114,
+            115,
+            116,
+            117,
+            118,
+            119
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 10,
+          "loop": false,
+          "page": 6
         },
-        "water_swim": {
+        "hurt": {
           "frames": [
-            0,
-            1
+            120,
+            121,
+            122,
+            123
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 14,
+          "loop": false,
+          "page": 6
         },
-        "water_turn": {
+        "death": {
           "frames": [
-            0,
-            1
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 8,
+          "loop": false,
+          "page": 6
         },
-        "water_submerge": {
+        "warn_water_bite": {
           "frames": [
-            0,
-            1
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "water_emerge": {
-          "frames": [
-            0,
-            1
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "water_detect": {
-          "frames": [
-            1
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "water_warn": {
-          "frames": [
-            1
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "water_charge": {
-          "frames": [
-            1,
-            2,
-            1
-          ],
-          "fps": 9,
-          "loop": false
+          "fps": 12,
+          "loop": false,
+          "page": 6
         },
         "water_bite": {
           "frames": [
-            1,
-            2,
-            1
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        },
+        "move": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "run": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "warn": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "attack": {
+          "frames": [
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        },
+        "breathe": {
+          "frames": [
+            100,
+            101,
+            102,
+            103,
+            104,
+            105
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 6
+        },
+        "awaken": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "water_idle": {
+          "frames": [
+            100,
+            101,
+            102,
+            103,
+            104,
+            105
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 6
+        },
+        "water_patrol": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "water_swim": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "water_turn": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "water_submerge": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "water_emerge": {
+          "frames": [
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "water_detect": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "water_warn": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "water_charge": {
+          "frames": [
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
         },
         "water_recover": {
           "frames": [
-            1,
-            0
+            114,
+            115,
+            116,
+            117,
+            118,
+            119
           ],
-          "fps": 7,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 6
         },
         "water_hurt": {
           "frames": [
-            2
+            120,
+            121,
+            122,
+            123
           ],
-          "fps": 8,
-          "loop": false
+          "fps": 14,
+          "loop": false,
+          "page": 6
         },
         "water_death": {
           "frames": [
-            3
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131
           ],
-          "fps": 6,
-          "loop": false
+          "fps": 8,
+          "loop": false,
+          "page": 6
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "water_bite"
+      ],
+      "phasePages": [],
+      "displaySpan": 65
     },
     "caiman": {
       "page": 3,
@@ -1950,802 +3170,2846 @@
       "source": "R4.4 original raster pixel art: separate jaw/tail and articulated feet"
     },
     "roca": {
-      "page": 2,
-      "start": 8,
-      "count": 4,
-      "size": 42,
+      "page": 6,
+      "start": 150,
+      "count": 68,
+      "size": 144,
       "animations": {
         "idle": {
           "frames": [
-            8
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            8,
-            9
+            150,
+            151,
+            152,
+            153,
+            154,
+            155
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 6
         },
-        "warn": {
+        "walk": {
           "frames": [
-            9
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
           ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            9,
-            10,
-            9
-          ],
-          "fps": 9,
-          "loop": false
+          "fps": 12,
+          "loop": true,
+          "page": 6
         },
         "recover": {
           "frames": [
-            9,
-            8
+            164,
+            165,
+            166,
+            167,
+            168,
+            169
           ],
-          "fps": 7,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 6
         },
         "hurt": {
           "frames": [
-            10
+            170,
+            171,
+            172,
+            173
           ],
-          "fps": 8,
-          "loop": false
+          "fps": 14,
+          "loop": false,
+          "page": 6
         },
         "death": {
           "frames": [
-            11
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180,
+            181
           ],
-          "fps": 6,
-          "loop": false
+          "fps": 8,
+          "loop": false,
+          "page": 6
         },
-        "run": {
+        "warn_drop": {
           "frames": [
-            8,
-            9
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "roll": {
-          "frames": [
-            8,
-            9
-          ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": false,
+          "page": 6
         },
         "drop": {
           "frames": [
-            9,
-            10,
-            9
+            188,
+            189,
+            190,
+            191,
+            192,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199
           ],
-          "fps": 9,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "monogigante": {
-      "page": 2,
-      "start": 12,
-      "count": 4,
-      "size": 94,
-      "animations": {
-        "idle": {
-          "frames": [
-            12
-          ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 6
         },
-        "move": {
+        "warn_roll": {
           "frames": [
-            12,
-            13
+            200,
+            201,
+            202,
+            203,
+            204,
+            205
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            13
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            13,
-            14,
-            13
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            13,
-            12
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            14
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            15
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "throw": {
-          "frames": [
-            13,
-            14
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "run": {
-          "frames": [
-            12,
-            13
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "ground_slam": {
-          "frames": [
-            13,
-            14,
-            13
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "jump": {
-          "frames": [
-            13,
-            14,
-            13
-          ],
-          "fps": 9,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "abejagigante": {
-      "page": 2,
-      "start": 16,
-      "count": 4,
-      "size": 80,
-      "animations": {
-        "idle": {
-          "frames": [
-            16
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            16,
-            17
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            17
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            17,
-            18,
-            17
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            17,
-            16
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            18
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            19
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "run": {
-          "frames": [
-            16,
-            17
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "dive": {
-          "frames": [
-            17,
-            18,
-            17
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "charge": {
-          "frames": [
-            17,
-            18,
-            17
-          ],
-          "fps": 9,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "lata": {
-      "page": 2,
-      "start": 20,
-      "count": 4,
-      "size": 36,
-      "animations": {
-        "idle": {
-          "frames": [
-            20
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            20,
-            21
-          ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            21
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            21,
-            22,
-            21
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            21,
-            20
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            22
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            23
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "run": {
-          "frames": [
-            20,
-            21
-          ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": false,
+          "page": 6
         },
         "roll": {
           "frames": [
-            20,
-            21
+            206,
+            207,
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            215,
+            216,
+            217
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        },
+        "move": {
+          "frames": [
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "run": {
+          "frames": [
+            206,
+            207,
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            215,
+            216,
+            217
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        },
+        "warn": {
+          "frames": [
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "attack": {
+          "frames": [
+            188,
+            189,
+            190,
+            191,
+            192,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "drop",
+        "roll"
+      ],
+      "phasePages": [],
+      "displaySpan": 31
+    },
+    "monogigante": {
+      "page": 7,
+      "start": 0,
+      "count": 86,
+      "size": 224,
+      "animations": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 7
+        },
+        "walk": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 7
+        },
+        "recover": {
+          "frames": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 7
+        },
+        "hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 7
+        },
+        "death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 7
+        },
+        "warn_punch": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 7
+        },
+        "punch": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        },
+        "warn_slam": {
+          "frames": [
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 7
+        },
+        "slam": {
+          "frames": [
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        },
+        "warn_throw": {
+          "frames": [
+            68,
+            69,
+            70,
+            71,
+            72,
+            73
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 7
+        },
+        "throw": {
+          "frames": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        },
+        "move": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 7
+        },
+        "run": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 7
+        },
+        "warn": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 7
+        },
+        "attack": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        },
+        "ground_slam": {
+          "frames": [
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        },
+        "jump": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "punch",
+        "slam",
+        "throw"
+      ],
+      "phasePages": [],
+      "displaySpan": 84
+    },
+    "abejagigante": {
+      "page": 7,
+      "start": 86,
+      "count": 50,
+      "size": 224,
+      "animations": {
+        "idle": {
+          "frames": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 7
+        },
+        "walk": {
+          "frames": [
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 7
+        },
+        "recover": {
+          "frames": [
+            100,
+            101,
+            102,
+            103,
+            104,
+            105
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 7
+        },
+        "hurt": {
+          "frames": [
+            106,
+            107,
+            108,
+            109
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 7
+        },
+        "death": {
+          "frames": [
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 7
+        },
+        "warn_dive": {
+          "frames": [
+            118,
+            119,
+            120,
+            121,
+            122,
+            123
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 7
+        },
+        "dive": {
+          "frames": [
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        },
+        "move": {
+          "frames": [
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 7
+        },
+        "run": {
+          "frames": [
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 7
+        },
+        "warn": {
+          "frames": [
+            118,
+            119,
+            120,
+            121,
+            122,
+            123
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 7
+        },
+        "attack": {
+          "frames": [
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        },
+        "charge": {
+          "frames": [
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 7
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "dive"
+      ],
+      "phasePages": [],
+      "displaySpan": 55
+    },
+    "lata": {
+      "page": 6,
+      "start": 0,
+      "count": 50,
+      "size": 144,
+      "animations": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 6
+        },
+        "walk": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "recover": {
+          "frames": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 6
+        },
+        "hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 6
+        },
+        "death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 6
+        },
+        "warn_charge": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "charge": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        },
+        "move": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "run": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "warn": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "attack": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        },
+        "roll": {
+          "frames": [
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
         },
         "fall": {
           "frames": [
-            21,
-            22,
-            21
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 6
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "charge"
+      ],
+      "phasePages": [],
+      "displaySpan": 24
+    },
+    "botella": {
+      "page": 6,
+      "start": 50,
+      "count": 50,
+      "size": 144,
+      "animations": {
+        "idle": {
+          "frames": [
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 6
+        },
+        "walk": {
+          "frames": [
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "recover": {
+          "frames": [
+            64,
+            65,
+            66,
+            67,
+            68,
+            69
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 6
+        },
+        "hurt": {
+          "frames": [
+            70,
+            71,
+            72,
+            73
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 6
+        },
+        "death": {
+          "frames": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 6
+        },
+        "warn_charge": {
+          "frames": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
         },
         "charge": {
           "frames": [
-            21,
-            22,
-            21
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
           ],
-          "fps": 9,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "botella": {
-      "page": 2,
-      "start": 24,
-      "count": 4,
-      "size": 39,
-      "animations": {
-        "idle": {
-          "frames": [
-            24
-          ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 6
         },
         "move": {
           "frames": [
-            24,
-            25
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
           ],
-          "fps": 7,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            25
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            25,
-            26,
-            25
-          ],
-          "fps": 9,
-          "loop": false
-        },
-        "recover": {
-          "frames": [
-            25,
-            24
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "hurt": {
-          "frames": [
-            26
-          ],
-          "fps": 8,
-          "loop": false
-        },
-        "death": {
-          "frames": [
-            27
-          ],
-          "fps": 6,
-          "loop": false
+          "fps": 12,
+          "loop": true,
+          "page": 6
         },
         "run": {
           "frames": [
-            24,
-            25
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 6
+        },
+        "warn": {
+          "frames": [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 6
+        },
+        "attack": {
+          "frames": [
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 6
         },
         "jump": {
           "frames": [
-            25,
-            26,
-            25
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 6
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "charge"
+      ],
+      "phasePages": [],
+      "displaySpan": 38
     },
     "gallinagigante": {
-      "page": 2,
-      "start": 28,
-      "count": 4,
-      "size": 132,
+      "page": 8,
+      "start": 0,
+      "count": 86,
+      "size": 224,
       "animations": {
         "idle": {
           "frames": [
-            28
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "move": {
-          "frames": [
-            28,
-            29
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
           ],
           "fps": 7,
-          "loop": true
+          "loop": true,
+          "page": 8
         },
-        "warn": {
+        "walk": {
           "frames": [
-            29
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
           ],
-          "fps": 7,
-          "loop": false
-        },
-        "attack": {
-          "frames": [
-            29,
-            30,
-            29
-          ],
-          "fps": 9,
-          "loop": false
+          "fps": 12,
+          "loop": true,
+          "page": 8
         },
         "recover": {
           "frames": [
-            29,
-            28
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
           ],
-          "fps": 7,
-          "loop": false
+          "fps": 10,
+          "loop": false,
+          "page": 8
         },
         "hurt": {
           "frames": [
-            30
+            20,
+            21,
+            22,
+            23
           ],
-          "fps": 8,
-          "loop": false
+          "fps": 14,
+          "loop": false,
+          "page": 8
         },
         "death": {
           "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
             31
           ],
-          "fps": 6,
-          "loop": false
+          "fps": 8,
+          "loop": false,
+          "page": 8
         },
-        "run": {
+        "warn_jump": {
           "frames": [
-            28,
-            29
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
           ],
-          "fps": 7,
-          "loop": true
+          "fps": 12,
+          "loop": false,
+          "page": 8
         },
         "jump": {
           "frames": [
-            29,
-            30,
-            29
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 8
+        },
+        "warn_eggs": {
+          "frames": [
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 8
         },
         "eggs": {
           "frames": [
-            29,
-            30,
-            29
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
           ],
-          "fps": 9,
-          "loop": false
+          "fps": 20,
+          "loop": false,
+          "page": 8
+        },
+        "warn_flap": {
+          "frames": [
+            68,
+            69,
+            70,
+            71,
+            72,
+            73
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 8
         },
         "flap": {
           "frames": [
-            29,
-            30,
-            29
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85
           ],
-          "fps": 9,
-          "loop": false
-        },
-        "land": {
-          "frames": [
-            29,
-            28
-          ],
-          "fps": 7,
-          "loop": false
-        },
-        "phase": {
-          "frames": [
-            29
-          ],
-          "fps": 7,
-          "loop": false
-        }
-      },
-      "source": "R4 prior generated art, extracted candidate key poses"
-    },
-    "radioloco": {
-      "page": 2,
-      "start": 32,
-      "count": 4,
-      "size": 130,
-      "animations": {
-        "idle": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "phase_1": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "phase_2": {
-          "frames": [
-            33
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "phase_3": {
-          "frames": [
-            34
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "death": {
-          "frames": [
-            35
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "shutdown": {
-          "frames": [
-            35
-          ],
-          "fps": 6,
-          "loop": false
-        },
-        "laugh": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "talk": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "bananas": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "summon": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "gravity": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "vanish": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "sound": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "autorun": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "warn": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "attack": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "hurt": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
-        },
-        "phase": {
-          "frames": [
-            32
-          ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 8
         },
         "move": {
           "frames": [
-            32
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 8
+        },
+        "run": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 8
+        },
+        "warn": {
+          "frames": [
+            32,
+            33,
+            34,
+            35,
+            36,
+            37
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 8
+        },
+        "attack": {
+          "frames": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 8
+        },
+        "land": {
+          "frames": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 8
+        },
+        "phase": {
+          "frames": [
+            68,
+            69,
+            70,
+            71,
+            72,
+            73
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 8
+        }
+      },
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "jump",
+        "eggs",
+        "flap"
+      ],
+      "phasePages": [],
+      "displaySpan": 122
+    },
+    "radioloco": {
+      "page": 9,
+      "start": 0,
+      "count": 152,
+      "size": 256,
+      "animations": {
+        "p1_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 9
+        },
+        "p1_walk": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 9
+        },
+        "p1_recover": {
+          "frames": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 9
+        },
+        "p1_hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 9
+        },
+        "p1_death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_sound_wave": {
+          "frames": [
+            32,
+            33,
+            34,
+            35
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_sound_wave": {
+          "frames": [
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_shockwave": {
+          "frames": [
+            44,
+            45,
+            46,
+            47
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_shockwave": {
+          "frames": [
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_projectile_attack": {
+          "frames": [
+            56,
+            57,
+            58,
+            59
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_projectile_attack": {
+          "frames": [
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_charge": {
+          "frames": [
+            68,
+            69,
+            70,
+            71
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_charge": {
+          "frames": [
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_interference_beam": {
+          "frames": [
+            80,
+            81,
+            82,
+            83
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_interference_beam": {
+          "frames": [
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_summon": {
+          "frames": [
+            92,
+            93,
+            94,
+            95
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_summon": {
+          "frames": [
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_platform_attack": {
+          "frames": [
+            104,
+            105,
+            106,
+            107
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_platform_attack": {
+          "frames": [
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_gravity_attack": {
+          "frames": [
+            116,
+            117,
+            118,
+            119
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_gravity_attack": {
+          "frames": [
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_teleport_in": {
+          "frames": [
+            128,
+            129,
+            130,
+            131
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_teleport_in": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "p1_warn_overcharge": {
+          "frames": [
+            140,
+            141,
+            142,
+            143
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "p1_overcharge": {
+          "frames": [
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 9
+        },
+        "p2_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 10
+        },
+        "p2_walk": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 10
+        },
+        "p2_recover": {
+          "frames": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 10
+        },
+        "p2_hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 10
+        },
+        "p2_death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_sound_wave": {
+          "frames": [
+            32,
+            33,
+            34,
+            35
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_sound_wave": {
+          "frames": [
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_shockwave": {
+          "frames": [
+            44,
+            45,
+            46,
+            47
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_shockwave": {
+          "frames": [
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_projectile_attack": {
+          "frames": [
+            56,
+            57,
+            58,
+            59
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_projectile_attack": {
+          "frames": [
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_charge": {
+          "frames": [
+            68,
+            69,
+            70,
+            71
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_charge": {
+          "frames": [
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_interference_beam": {
+          "frames": [
+            80,
+            81,
+            82,
+            83
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_interference_beam": {
+          "frames": [
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_summon": {
+          "frames": [
+            92,
+            93,
+            94,
+            95
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_summon": {
+          "frames": [
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_platform_attack": {
+          "frames": [
+            104,
+            105,
+            106,
+            107
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_platform_attack": {
+          "frames": [
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_gravity_attack": {
+          "frames": [
+            116,
+            117,
+            118,
+            119
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_gravity_attack": {
+          "frames": [
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_teleport_in": {
+          "frames": [
+            128,
+            129,
+            130,
+            131
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_teleport_in": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p2_warn_overcharge": {
+          "frames": [
+            140,
+            141,
+            142,
+            143
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 10
+        },
+        "p2_overcharge": {
+          "frames": [
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 10
+        },
+        "p3_idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 11
+        },
+        "p3_walk": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 11
+        },
+        "p3_recover": {
+          "frames": [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 10,
+          "loop": false,
+          "page": 11
+        },
+        "p3_hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 11
+        },
+        "p3_death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_sound_wave": {
+          "frames": [
+            32,
+            33,
+            34,
+            35
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_sound_wave": {
+          "frames": [
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_shockwave": {
+          "frames": [
+            44,
+            45,
+            46,
+            47
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_shockwave": {
+          "frames": [
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_projectile_attack": {
+          "frames": [
+            56,
+            57,
+            58,
+            59
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_projectile_attack": {
+          "frames": [
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_charge": {
+          "frames": [
+            68,
+            69,
+            70,
+            71
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_charge": {
+          "frames": [
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_interference_beam": {
+          "frames": [
+            80,
+            81,
+            82,
+            83
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_interference_beam": {
+          "frames": [
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_summon": {
+          "frames": [
+            92,
+            93,
+            94,
+            95
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_summon": {
+          "frames": [
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_platform_attack": {
+          "frames": [
+            104,
+            105,
+            106,
+            107
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_platform_attack": {
+          "frames": [
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_gravity_attack": {
+          "frames": [
+            116,
+            117,
+            118,
+            119
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_gravity_attack": {
+          "frames": [
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_teleport_in": {
+          "frames": [
+            128,
+            129,
+            130,
+            131
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_teleport_in": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "p3_warn_overcharge": {
+          "frames": [
+            140,
+            141,
+            142,
+            143
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 11
+        },
+        "p3_overcharge": {
+          "frames": [
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 11
+        },
+        "phase_1": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 9
+        },
+        "phase_2": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 10
+        },
+        "phase_3": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 11
+        },
+        "death": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 9
+        },
+        "shutdown": {
+          "frames": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          "fps": 8,
+          "loop": false,
+          "page": 9
+        },
+        "laugh": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 9
+        },
+        "talk": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 9
+        },
+        "bananas": {
+          "frames": [
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "summon": {
+          "frames": [
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "gravity": {
+          "frames": [
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "vanish": {
+          "frames": [
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "sound": {
+          "frames": [
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "autorun": {
+          "frames": [
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "warn": {
+          "frames": [
+            68,
+            69,
+            70,
+            71
+          ],
+          "fps": 12,
+          "loop": false,
+          "page": 9
+        },
+        "attack": {
+          "frames": [
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
+          ],
+          "fps": 20,
+          "loop": false,
+          "page": 9
+        },
+        "hurt": {
+          "frames": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "fps": 14,
+          "loop": false,
+          "page": 9
+        },
+        "phase": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "fps": 7,
+          "loop": true,
+          "page": 9
+        },
+        "move": {
+          "frames": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "fps": 12,
+          "loop": true,
+          "page": 9
         },
         "charge": {
           "frames": [
-            32
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "sound_wave": {
           "frames": [
-            32
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "shockwave": {
           "frames": [
-            32
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "projectile_attack": {
           "frames": [
-            32
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "interference_beam": {
           "frames": [
-            32
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "gravity_attack": {
           "frames": [
-            32
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "platform_attack": {
           "frames": [
-            32
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "teleport_in": {
           "frames": [
-            32
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "teleport_out": {
           "frames": [
-            32
+            128,
+            129,
+            130,
+            131
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 12,
+          "loop": false,
+          "page": 9
         },
         "overcharge": {
           "frames": [
-            32
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 20,
+          "loop": false,
+          "page": 9
         },
         "phase_transition": {
           "frames": [
-            32
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 7,
+          "loop": true,
+          "page": 9
         },
         "vulnerable": {
           "frames": [
-            32
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 10,
+          "loop": false,
+          "page": 9
         },
         "recovery": {
           "frames": [
-            32
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 10,
+          "loop": false,
+          "page": 9
         },
         "turn": {
           "frames": [
-            32
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
           ],
-          "fps": 6,
-          "loop": true
+          "fps": 12,
+          "loop": true,
+          "page": 9
         }
       },
-      "source": "R4 prior generated art, extracted candidate key poses"
+      "source": "R4.5 original species-specific raster art",
+      "combatKinds": [
+        "sound_wave",
+        "shockwave",
+        "projectile_attack",
+        "charge",
+        "interference_beam",
+        "summon",
+        "platform_attack",
+        "gravity_attack",
+        "teleport_in",
+        "overcharge"
+      ],
+      "phasePages": [
+        {
+          "page": 9,
+          "start": 0,
+          "count": 152
+        },
+        {
+          "page": 10,
+          "start": 0,
+          "count": 152
+        },
+        {
+          "page": 11,
+          "start": 0,
+          "count": 152
+        }
+      ],
+      "displaySpan": 133
     }
   }
 }
